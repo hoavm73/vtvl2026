@@ -7,7 +7,7 @@ import { AuditIssue, AuditReportResult, AuditSheetCode, HcmuteUnit } from '@/typ
 
 export type LiveWorkbookAuditOutcome =
   | { ok: true; report: AuditReportResult; revision: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; notInitialized?: boolean };
 
 function mapSheetKeyToAuditCode(sheetKey: ExcelSheetKey): AuditSheetCode {
   if (sheetKey === 'DU_BAO') return 'DU_BAO';
@@ -68,10 +68,25 @@ export async function runLiveWorkbookAudit(opts: {
     /* fallback to local cache if network unavailable or timed out */
   }
 
+  if (remoteRev === null && (!localData || (localRev ?? 0) <= 0)) {
+    return {
+      ok: false,
+      notInitialized: true,
+      error: 'Đơn vị chưa có phiên bảng tính để kiểm tra.'
+    };
+  }
+
   let chosenData: Record<ExcelSheetKey, GenericGridRow[]> | null = null;
   let chosenRev = 0;
 
   if (typeof opts.expectedRevision === 'number') {
+    if (opts.expectedRevision <= 0 && remoteRev === null) {
+      return {
+        ok: false,
+        notInitialized: true,
+        error: 'Đơn vị chưa có phiên bảng tính để kiểm tra.'
+      };
+    }
     if (localData && localRev === opts.expectedRevision) {
       chosenData = localData;
       chosenRev = localRev;
@@ -87,15 +102,18 @@ export async function runLiveWorkbookAudit(opts: {
   } else if (remoteData && (remoteRev ?? 0) >= (localRev ?? -1)) {
     chosenData = remoteData;
     chosenRev = remoteRev ?? 0;
-  } else if (localData) {
+  } else if (localData && (localRev ?? 0) > 0) {
     chosenData = localData;
     chosenRev = localRev ?? 0;
   }
 
-  if (!chosenData) {
+  if (!chosenData || chosenRev <= 0) {
     return {
       ok: false,
-      error: 'Không tìm thấy dữ liệu kiểm tra cho phiên hiện tại.'
+      notInitialized: chosenRev <= 0 && remoteRev === null,
+      error: chosenRev <= 0 && remoteRev === null
+        ? 'Đơn vị chưa có phiên bảng tính để kiểm tra.'
+        : 'Không tìm thấy dữ liệu kiểm tra cho phiên hiện tại.'
     };
   }
 

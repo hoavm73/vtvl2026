@@ -10,6 +10,7 @@ import { resolveDeleteTargetLabel } from './excel-grid-delete-guards';
 import { ArrowUpDown, Plus, Trash2, Copy, ChevronUp, ChevronDown, Info } from 'lucide-react';
 import { useQueryFilter } from '@/services/query/use-query-filter';
 import { ShadcnSelectOption } from '@/components/ui/ShadcnSelect';
+import { useTargetCellScroll } from './useTargetCellScroll';
 
 interface ExcelTableRendererProps {
   meta: ExcelSheetMeta;
@@ -21,6 +22,8 @@ interface ExcelTableRendererProps {
   isReadOnly?: boolean;
   touchedCells?: Set<string>;
   cellErrors?: Record<string, string>;
+  targetRowId?: string;
+  targetField?: string;
   a1Actions?: React.ReactNode;
   onCellTouch?: (cellKey: string) => void;
   onCellChange: (rowId: string, field: string, value: string | number) => void;
@@ -43,7 +46,7 @@ type TableQueryFilterParams = {
 
 export function ExcelTableRenderer({
   meta, rows, dynamicOptionsMap,
-  isC1Unlocked = false, isReadOnly = false, touchedCells, cellErrors, a1Actions, onCellTouch, onCellChange,
+  isC1Unlocked = false, isReadOnly = false, touchedCells, cellErrors, targetRowId, targetField, a1Actions, onCellTouch, onCellChange,
   onAddRow, onSplitRow, onMoveRow, onRestoreRow, onDeleteRow
 }: ExcelTableRendererProps) {
   const [density, setDensity] = useState<'compact' | 'comfortable'>('comfortable');
@@ -57,6 +60,7 @@ export function ExcelTableRenderer({
   const pageSize = 50;
 
   const isLocked = isReadOnly || (meta.key === 'C1' && !isC1Unlocked);
+  const missingTargetNotice = useTargetCellScroll({ targetRowId, targetField, rows, processedRows: rows, columns: meta.columns, pageSize, isLocked, setPage });
 
   const { params, setParam, setParams, data: processedRows } = useQueryFilter<GenericGridRow, TableQueryFilterParams>({
     queryKey: ['excel-sheet-rows', meta.key],
@@ -91,12 +95,8 @@ export function ExcelTableRenderer({
   });
 
   const handleSort = (field: string) => {
-    if (params.sort === field) {
-      if (params.order === 'asc') setParam('order', 'desc');
-      else setParams({ sort: '', order: 'asc' });
-    } else {
-      setParams({ sort: field, order: 'asc' });
-    }
+    if (params.sort === field) setParams(params.order === 'asc' ? { order: 'desc' } : { sort: '', order: 'asc' });
+    else setParams({ sort: field, order: 'asc' });
   };
 
   const totalPages = Math.max(1, Math.ceil(processedRows.length / pageSize));
@@ -183,6 +183,7 @@ export function ExcelTableRenderer({
       )}
 
       {/* BẢNG DỮ LIỆU CHÍNH (Cuộn ngang trên mobile/tablet/desktop, giữ khả năng đối chiếu dòng/cột) */}
+      {missingTargetNotice && <div role="alert" className="mx-3 my-2 px-3 py-2 rounded-lg bg-[#fdeceb] border border-[#f8b4af] text-xs font-medium text-[#b42318]">{missingTargetNotice}</div>}
       <div className={`${mobileViewMode === 'cards' ? 'hidden md:block' : 'block'} flex-1 overflow-x-auto overflow-y-auto max-h-[650px] select-text w-full max-w-full`}>
         <table className="w-full text-[13.5px] border-collapse">
           <thead className="sticky top-0 z-10">
@@ -211,7 +212,7 @@ export function ExcelTableRenderer({
               pagedRows.map((row, idxInPage) => {
                 const rIdx = startRowOffset + idxInPage;
                 return (
-                <tr key={`${meta.key}-${row.id || 'row'}-${rIdx}`} className="odd:bg-white even:bg-[#fafcff] hover:bg-[#f0f7ff] transition-colors group">
+                <tr key={`${meta.key}-${row.id || 'row'}-${rIdx}`} data-row-id={row.id} className={`odd:bg-white even:bg-[#fafcff] hover:bg-[#f0f7ff] transition-colors group ${targetRowId === row.id ? 'bg-[#eef5ff]/80 ring-1 ring-[#006cee]/40' : ''}`}>
                   <td className="w-10 py-1.5 px-2 text-center border-r border-[#f1f5f9] sticky left-0 z-2 bg-inherit">
                     <input type="checkbox" checked={selectedRowIds.has(row.id)} onChange={() => toggleSelectRow(row.id)} aria-label={`Chọn dòng ${rIdx + 1}`} className="rounded border-[#cbd5e1] text-[#004776] focus:ring-[#004776] cursor-pointer" />
                   </td>

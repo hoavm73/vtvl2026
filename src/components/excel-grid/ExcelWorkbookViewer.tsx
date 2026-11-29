@@ -29,13 +29,10 @@ import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { shouldApplyRemoteWorkbook, persistUnitGridCache } from './workbook-sync-queue';
 
 interface ExcelWorkbookViewerProps {
-  initialUnitCode?: string;
-  requestedUnitCode?: string;
-  initialSheet?: ExcelSheetKey;
-  hideUnitSelector?: boolean;
+  initialUnitCode?: string; requestedUnitCode?: string; initialSheet?: ExcelSheetKey; hideUnitSelector?: boolean; targetRowId?: string; targetField?: string;
 }
 
-export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCode, initialSheet, hideUnitSelector = false }: ExcelWorkbookViewerProps) {
+export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCode, initialSheet, hideUnitSelector = false, targetRowId, targetField }: ExcelWorkbookViewerProps) {
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [showQualityModal, setShowQualityModal] = useState(false);
   const [showGuidanceModal, setShowGuidanceModal] = useState(false);
@@ -246,7 +243,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         key={`${unitCode.toUpperCase()}-${activeSheet}`}
         meta={activeMeta} rows={activeRows} dynamicOptionsMap={dynamicOptionsMap} lastSaved={lastSaved} lastSavedSheet={lastSavedSheet}
         isC1Unlocked={effectiveC1Unlocked} isReadOnly={isReadOnlyViewer} touchedCells={touchedCells}
-        cellErrors={a1Flow.cellErrors}
+        cellErrors={a1Flow.cellErrors} targetRowId={targetRowId} targetField={targetField}
         a1Actions={activeSheet === 'A1' ? <A1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={a1Flow.handleDownloadA1Template} onExportA1={a1Flow.handleExportA1} onOpenImport={() => a1Flow.setShowA1ImportModal(true)} onSortByCode={() => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } }} /> : activeSheet === 'D1' ? <D1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, currentUnit.nameVi, data.C1 || [])} onExportD1={() => exportD1RowsToExcel(unitCode, currentUnit.nameVi, data.D1 || [])} onOpenImport={() => setShowD1Import(true)} /> : undefined}
         onCellTouch={markCellTouched}
         onCellChange={(rowId, field, val) => { if (isReadOnlyViewer) return; const key = `${rowId}_${field}`; markCellTouched(key); clearCellError(key); markSheetDirty(activeSheet); updateCell(activeSheet, rowId, field, val); }}

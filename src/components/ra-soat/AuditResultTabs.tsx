@@ -153,12 +153,17 @@ export function AuditResultTabs({ report, onQuickFixIssue }: Props) {
                     <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0">
                       <code title={issue.currentValue} className="text-xs bg-[#f1f5f9] px-2 py-0.5 rounded-[6px] max-w-[160px] truncate">{issue.currentValue}</code>
                       {onQuickFixIssue && <InlineIssueQuickFix issue={issue} onSaveFix={onQuickFixIssue} />}
-                      <Link href={`/bang-tinh?unit=${encodeURIComponent(issue.unitCode)}&sheet=${sheetParam}&cell=${encodeURIComponent(issue.cellRef)}`} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] hover:bg-[#eef5ff] text-xs font-semibold text-[#006cee] transition-colors">
+                      <Link
+                        href={`/bang-tinh?unit=${encodeURIComponent(issue.unitCode)}&sheet=${sheetParam}${issue.rowId ? `&row=${encodeURIComponent(issue.rowId)}` : ''}${issue.field ? `&field=${encodeURIComponent(issue.field)}` : ''}`}
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] hover:bg-[#eef5ff] text-xs font-semibold text-[#006cee] transition-colors"
+                      >
                         <ExternalLink className="w-3.5 h-3.5" /><span>Mở biểu {issue.sheet}</span>
                       </Link>
-                      <button type="button" onClick={() => setActiveTab(issue.severity === 'evidence' ? 'evidence' : 'rules')} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] hover:bg-[#f1f5f9] text-xs font-medium text-[#476885] hover:text-[#004776] cursor-pointer transition-colors">
-                        <span>{issue.severity === 'evidence' ? 'Bổ sung' : 'Quy tắc'}</span>
-                      </button>
+                      {(!issue.rowId || !issue.field) && (
+                        <button type="button" onClick={() => setActiveTab('rules')} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] hover:bg-[#f1f5f9] text-xs font-medium text-[#476885] hover:text-[#004776] cursor-pointer transition-colors">
+                          <span>Quy tắc</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

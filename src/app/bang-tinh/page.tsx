@@ -12,10 +12,12 @@ function BangTinhContent() {
   const rawUnit = searchParams.get('unit')?.trim() || undefined;
   const rawSheet = searchParams.get('sheet')?.trim().toUpperCase();
   const initialSheet = rawSheet && rawSheet in EXCEL_SHEET_METAS ? (rawSheet as ExcelSheetKey) : undefined;
+  const targetRowId = searchParams.get('row')?.trim() || undefined;
+  const targetField = searchParams.get('field')?.trim() || undefined;
 
   return (
     <div className="w-full max-w-none min-w-0 overflow-x-clip px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-4">
-      <ExcelWorkbookViewer initialUnitCode={rawUnit || 'TCNS'} requestedUnitCode={rawUnit} initialSheet={initialSheet} />
+      <ExcelWorkbookViewer initialUnitCode={rawUnit || 'TCNS'} requestedUnitCode={rawUnit} initialSheet={initialSheet} targetRowId={targetRowId} targetField={targetField} />
     </div>
   );
 }

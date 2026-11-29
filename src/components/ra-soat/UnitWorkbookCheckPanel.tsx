@@ -52,6 +52,7 @@ export function UnitWorkbookCheckPanel({
   const [report, setReport] = useState<AuditReportResult | null>(null);
   const [checkedAtTime, setCheckedAtTime] = useState<string>('--:--');
   const [contextError, setContextError] = useState<string | null>(null);
+  const [notInitialized, setNotInitialized] = useState(false);
   const [submitState, setSubmitState] = useState<{ status: 'idle' | 'submitting' | 'ok' | 'err'; msg?: string }>({ status: 'idle' });
   const mountedAuditRef = useRef<string>('');
 
@@ -73,23 +74,18 @@ export function UnitWorkbookCheckPanel({
         });
         if (!liveOutcome.ok) {
           setReport(null);
+          setNotInitialized(Boolean(liveOutcome.notInitialized));
           setContextError(liveOutcome.error);
           return;
         }
+        setNotInitialized(false);
         res = liveOutcome.report;
         onRevisionSynced?.(liveOutcome.revision);
       } else {
         const split = await generateUnitFiles({
-          kind: unitToAudit.group,
-          unitCode: 'X99',
-          unitNameVi: 'Đơn vị giả định minh họa (X99)',
-          unitNameEn: unitToAudit.nameEn,
-          period: HD07_CONSTANTS.STATISTICAL_PERIOD,
-          exportDate: getRealtimeDateYYYYMMDD(),
-          includeZipPerPosition: false,
-          ngachOverrides: {},
-          actorEmail: op?.email || session.actorEmail,
-          actorTitle: op?.title || session.actorTitle
+          kind: unitToAudit.group, unitCode: 'X99', unitNameVi: 'Đơn vị giả định minh họa (X99)', unitNameEn: unitToAudit.nameEn,
+          period: HD07_CONSTANTS.STATISTICAL_PERIOD, exportDate: getRealtimeDateYYYYMMDD(), includeZipPerPosition: false,
+          ngachOverrides: {}, actorEmail: op?.email || session.actorEmail, actorTitle: op?.title || session.actorTitle
         });
         const fileToAudit = new File([split.unitBlob], split.unitFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         res = await auditUnitWorkbooks([fileToAudit], true);
@@ -225,7 +221,7 @@ export function UnitWorkbookCheckPanel({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-[#004776]">Đơn vị: [{activeUnit.code}] {activeUnit.nameVi}</span>
             <span>·</span>
-            <span className="tabular-nums">Phiên đang kiểm tra: {report?.unitSummaries[0]?.version || (typeof revision === 'number' ? `v${revision}` : 'Đang đồng bộ...')}</span>
+            <span className="tabular-nums">Phiên đang kiểm tra: {notInitialized ? 'Chưa có phiên' : report?.unitSummaries[0]?.version || (typeof revision === 'number' && revision > 0 ? `v${revision}` : 'Đang đồng bộ...')}</span>
             {reviewStatusLabel && <span className="px-2 py-0.5 rounded-full bg-[#eef5ff] text-[#004776] font-semibold">{reviewStatusLabel}</span>}
           </div>
           <div className="inline-flex items-center gap-1.5">
@@ -264,8 +260,13 @@ export function UnitWorkbookCheckPanel({
         </div>
 
         {contextError && (
-          <div role="alert" className="rounded-[10px] bg-[#fdeceb] border border-[#f8b4af] px-3.5 py-2.5 text-xs font-medium text-[#b42318]">
-            {contextError}
+          <div role="alert" className="rounded-[10px] bg-[#fdeceb] border border-[#f8b4af] px-3.5 py-2.5 text-xs font-medium text-[#b42318] flex flex-wrap items-center justify-between gap-2">
+            <span>{contextError}</span>
+            {notInitialized && userRole !== 'staff' && (
+              <Link href={`/bang-tinh?unit=${encodeURIComponent(activeUnit.code)}`} className="inline-flex items-center gap-1 px-3 py-1 rounded-[8px] bg-[#006cee] hover:bg-[#0058c4] text-white font-semibold whitespace-nowrap">
+                <span>Tạo / nạp hồ sơ bảng tính</span>
+              </Link>
+            )}
           </div>
         )}
         {submitState.status !== 'idle' && submitState.msg && (

@@ -1,11 +1,12 @@
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 const D1_HEADERS = [
   'Mã nguồn lực (*)',
   'Mã VTVL (*)',
   'Loại nhân lực (*)',
-  'Giờ quy đổi/năm (tự lấy)',
+  'Giờ quy đổi/năm (tự tính)',
   'Giờ dành cho VTVL (*)',
   'Giờ việc khác (*)',
   'Nơi tính BC (*)',
@@ -15,26 +16,94 @@ const D1_HEADERS = [
   'Giờ riêng theo chế độ'
 ];
 
+const LOAI_NHAN_LUC_OPTS = 'Viên chức,Hợp đồng lao động,Hợp đồng khoán việc,Thuê dịch vụ';
+const TRANG_THAI_OPTS = 'Đã kiểm chứng,Chưa kiểm chứng,Đang rà soát';
+const D1_MAX_TEMPLATE_ROW = 200;
+
 export interface D1ImportResult {
   ok: boolean;
   rows: GenericGridRow[];
   errors: string[];
 }
 
-export function downloadD1TemplateExcel(unitCode: string, unitNameVi: string, c1Rows: GenericGridRow[]): void {
+export async function downloadD1TemplateExcel(
+  unitCode: string,
+  unitNameVi: string,
+  c1Rows: GenericGridRow[]
+): Promise<void> {
   const uc = unitCode.trim().toUpperCase();
-  const sampleVtvl = String(c1Rows[0]?.maVtvl || `${uc}.QL31`);
+  const safeUnitName = (unitNameVi || uc).replace(/"/g, '""');
+  const refRows = c1Rows.length > 0
+    ? c1Rows.map((c) => [String(c.maVtvl || '').trim(), Number(c.gioChuanPp2) || 1904, String(c.tenVtvl || '')])
+    : [[`${uc}.QL31`, 1904, 'Trưởng đơn vị']];
+  const refEnd = refRows.length + 1;
+  const sampleVtvl = String(refRows[0][0] || `${uc}.QL31`);
+  const sampleStd = Number(refRows[0][1] || 1904);
+
   const wb = XLSX.utils.book_new();
   const aoa: (string | number)[][] = [
     [`BIỂU 9. D1_NHANLUC — MẪU NHẬP NHÂN LỰC ĐƠN VỊ ${uc} (${unitNameVi})`],
-    ['Lưu ý: Giữ nguyên dòng tiêu đề cột (dòng 3). Nhập dữ liệu từ dòng 4. Cột D và J tự tính trên hệ thống.'],
+    ['Hướng dẫn: Giữ nguyên dòng 3. Nhập từ dòng 4. Cột B, C, I có dropdown chọn. Cột D, G, J có hàm tự nhảy (không cần nhập).'],
     D1_HEADERS,
-    [`${uc}-NL01`, sampleVtvl, 'Viên chức', 1904, 1904, 0, unitNameVi || uc, 'Danh sách nhân sự chốt 30/9/2026', 'Đã kiểm chứng', 'Đạt', '']
+    [`${uc}-NL01`, sampleVtvl, 'Viên chức', sampleStd, sampleStd, 0, unitNameVi || uc, 'Danh sách nhân sự chốt ngày 30/9/2026', 'Đã kiểm chứng', 'Đạt', '']
   ];
+  for (let r = 5; r <= D1_MAX_TEMPLATE_ROW; r += 1) {
+    aoa.push(['', '', '', '', '', '', '', '', '', '', '']);
+  }
+
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 26 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
+  ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 22 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 28 }, { wch: 30 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
+
+  for (let r = 4; r <= D1_MAX_TEMPLATE_ROW; r += 1) {
+    ws[`D${r}`] = {
+      t: 'n',
+      ...(r === 4 ? { v: sampleStd } : {}),
+      f: `IF(B${r}="","",IF(ISNUMBER(K${r}),K${r},IFERROR(INDEX(DM_C1_VTVL!$B$2:$B$${refEnd},MATCH(B${r},DM_C1_VTVL!$A$2:$A$${refEnd},0)),"")))`
+    };
+    if (r >= 5) {
+      ws[`G${r}`] = { t: 's', f: `IF(A${r}="","","${safeUnitName}")` };
+    }
+    ws[`J${r}`] = {
+      t: 's',
+      ...(r === 4 ? { v: 'Đạt' } : {}),
+      f: `IF(A${r}="","",IF(COUNTIF($A$4:$A$${D1_MAX_TEMPLATE_ROW},A${r})>1,"TRÙNG MÃ NGUỒN LỰC",IF(G${r}="","THIẾU NƠI TÍNH BIÊN CHẾ",IF(OR(D${r}="",E${r}="",F${r}="",H${r}="",I${r}<>"Đã kiểm chứng"),"Chưa đủ căn cứ",IF(E${r}+F${r}>D${r},"Vượt quỹ giờ","Đạt")))))`
+    };
+  }
+
   XLSX.utils.book_append_sheet(wb, ws, '9. D1_NhanLuc');
-  XLSX.writeFile(wb, `Mau_D1_NhanLuc_${uc}.xlsx`);
+  const wsRef = XLSX.utils.aoa_to_sheet([['Mã VTVL', 'Giờ chuẩn PP2', 'Tên VTVL'], ...refRows]);
+  wsRef['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 42 }];
+  XLSX.utils.book_append_sheet(wb, wsRef, 'DM_C1_VTVL');
+
+  const rawBuf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const zip = await JSZip.loadAsync(rawBuf);
+  const sheetFile = zip.file('xl/worksheets/sheet1.xml');
+  if (sheetFile) {
+    let xml = await sheetFile.async('string');
+    const dvXml =
+      `<dataValidations count="3">` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Mã VTVL" prompt="Chọn Mã VTVL từ danh mục C1 của đơn vị." errorTitle="Mã VTVL không hợp lệ" error="Vui lòng chọn đúng Mã VTVL trong danh mục." sqref="B4:B${D1_MAX_TEMPLATE_ROW}"><formula1>DM_C1_VTVL!$A$2:$A$${refEnd}</formula1></dataValidation>` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Loại nhân lực" prompt="Chọn 1 trong 4 loại nhân lực." errorTitle="Giá trị không hợp lệ" error="Vui lòng chọn đúng trong danh sách." sqref="C4:C${D1_MAX_TEMPLATE_ROW}"><formula1>"${LOAI_NHAN_LUC_OPTS}"</formula1></dataValidation>` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Trạng thái" prompt="Chọn trạng thái kiểm chứng." errorTitle="Giá trị không hợp lệ" error="Vui lòng chọn đúng trong danh sách." sqref="I4:I${D1_MAX_TEMPLATE_ROW}"><formula1>"${TRANG_THAI_OPTS}"</formula1></dataValidation>` +
+      `</dataValidations>`;
+    if (!xml.includes('<dataValidations')) {
+      xml = xml.replace('</sheetData>', `</sheetData>${dvXml}`);
+    }
+    zip.file('xl/worksheets/sheet1.xml', xml);
+  }
+
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Mau_D1_NhanLuc_${uc}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function exportD1RowsToExcel(unitCode: string, unitNameVi: string, rows: GenericGridRow[]): void {
@@ -66,7 +135,7 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
   const aoa = XLSX.utils.sheet_to_json<(string | number | undefined)[]>(wb.Sheets[sheetName], { header: 1, defval: '' });
   const headerIdx = aoa.findIndex((r) => String(r[0] || '').toLowerCase().includes('mã nguồn lực'));
   const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
-  const validVtvlSet = new Set(c1Rows.map((r) => String(r.maVtvl || '').trim().toUpperCase()).filter(Boolean));
+  const c1StdMap = new Map(c1Rows.map((r) => [String(r.maVtvl || '').trim().toUpperCase(), Number(r.gioChuanPp2) || 1904]));
   const seenNl = new Set<string>();
   const rows: GenericGridRow[] = [];
   const errors: string[] = [];
@@ -81,7 +150,7 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
     if (seenNl.has(maNguonLuc.toUpperCase())) { errors.push(`Dòng ${lineNo}: Trùng Mã nguồn lực "${maNguonLuc}".`); continue; }
     seenNl.add(maNguonLuc.toUpperCase());
     if (!maVtvl) { errors.push(`Dòng ${lineNo}: Thiếu Mã VTVL.`); continue; }
-    if (validVtvlSet.size > 0 && !validVtvlSet.has(maVtvl)) {
+    if (c1StdMap.size > 0 && !c1StdMap.has(maVtvl)) {
       errors.push(`Dòng ${lineNo}: Mã VTVL "${maVtvl}" chưa khai báo ở Biểu C1 của đơn vị ${unitCode}.`);
       continue;
     }
@@ -93,11 +162,11 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
       maNguonLuc,
       maVtvl,
       loaiNhanLuc: String(r[2] || 'Viên chức').trim() || 'Viên chức',
-      gioQuyDoiNam: Number(r[3] || 1904),
+      gioQuyDoiNam: Number(r[3]) || c1StdMap.get(maVtvl) || 1904,
       gioChoVtvl: Number.isFinite(gioChoVtvl) ? gioChoVtvl : 0,
       gioViecKhac: Number.isFinite(gioViecKhac) ? gioViecKhac : 0,
       noiTinhBc: String(r[6] || '').trim(),
-      nguon: String(r[7] || 'Danh sách nhân sự chốt 30/9/2026').trim(),
+      nguon: String(r[7] || 'Danh sách nhân sự chốt ngày 30/9/2026').trim(),
       trangThai: String(r[8] || 'Đã kiểm chứng').trim() || 'Đã kiểm chứng',
       canhBao: '',
       ...(gioRiengRaw !== '' && Number.isFinite(gioRiengRaw) ? { gioRieng: gioRiengRaw } : {})

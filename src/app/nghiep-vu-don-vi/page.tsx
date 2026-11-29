@@ -281,7 +281,7 @@ export default function NghiepVuDonViPage() {
         <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
       )}
       {activeTab === 'check' && (
-        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} />
+        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
       )}
     </div>
   );

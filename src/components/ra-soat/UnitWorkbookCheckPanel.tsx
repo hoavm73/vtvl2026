@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { UploadCloud, RefreshCw, Download, FlaskConical, Briefcase, Send, ExternalLink } from 'lucide-react';
-import { AuditReportResult, HcmuteUnit } from '@/types/vtvl';
+import { AuditIssue, AuditReportResult, HcmuteUnit } from '@/types/vtvl';
 import { auditUnitWorkbooks, exportAuditReportToExcel } from '@/services/excel-audit/audit-engine';
 import { generateUnitFiles } from '@/services/excel-split/workbook-builder';
 import { HD07_CONSTANTS } from '@/configs/hcmute-hd07-catalog';
@@ -19,7 +19,7 @@ import {
 import { syncAuditResultToSupabase } from '@/services/storage/vtvl-sync';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { getCanonicalWorkbookId, verifyWorkbookContextMatch } from '@/services/context/workbook-context';
-import { runLiveWorkbookAudit } from '@/services/ra-soat/live-workbook-audit';
+import { applyQuickFixToLiveWorkbook, runLiveWorkbookAudit } from '@/services/ra-soat/live-workbook-audit';
 
 interface UnitWorkbookCheckPanelProps {
   unitCode: string;
@@ -30,6 +30,7 @@ interface UnitWorkbookCheckPanelProps {
   reviewStatusLabel?: string;
   onSubmittedToTcns?: () => void;
   onAuditCompleted?: (report: AuditReportResult) => void;
+  onRevisionSynced?: (revision: number) => void;
 }
 
 export function UnitWorkbookCheckPanel({
@@ -40,7 +41,8 @@ export function UnitWorkbookCheckPanel({
   userRole = 'staff',
   reviewStatusLabel,
   onSubmittedToTcns,
-  onAuditCompleted
+  onAuditCompleted,
+  onRevisionSynced
 }: UnitWorkbookCheckPanelProps) {
   const activeUnit: HcmuteUnit = findHcmuteUnit(unitCode || 'TCNS');
   const canonicalWbId = workbookId || getCanonicalWorkbookId(activeUnit.code);
@@ -53,7 +55,7 @@ export function UnitWorkbookCheckPanel({
   const [submitState, setSubmitState] = useState<{ status: 'idle' | 'submitting' | 'ok' | 'err'; msg?: string }>({ status: 'idle' });
   const mountedAuditRef = useRef<string>('');
 
-  const handleAuditActiveUnit = useCallback(async (unitToAudit: HcmuteUnit, asSampleDemo = false) => {
+  const handleAuditActiveUnit = useCallback(async (unitToAudit: HcmuteUnit, asSampleDemo = false, isManualRecheck = false) => {
     setAuditing(true);
     setContextError(null);
     try {
@@ -67,7 +69,7 @@ export function UnitWorkbookCheckPanel({
         const liveOutcome = await runLiveWorkbookAudit({
           unit: unitToAudit,
           canonicalWbId,
-          expectedRevision: revision
+          expectedRevision: isManualRecheck ? undefined : revision
         });
         if (!liveOutcome.ok) {
           setReport(null);
@@ -75,6 +77,7 @@ export function UnitWorkbookCheckPanel({
           return;
         }
         res = liveOutcome.report;
+        onRevisionSynced?.(liveOutcome.revision);
       } else {
         const split = await generateUnitFiles({
           kind: unitToAudit.group,
@@ -91,19 +94,10 @@ export function UnitWorkbookCheckPanel({
         const fileToAudit = new File([split.unitBlob], split.unitFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         res = await auditUnitWorkbooks([fileToAudit], true);
         res.issues.unshift(
-          {
-            id: 'demo-fix-1', ruleId: 'R-TT31-40', fileName: fileToAudit.name, unitCode: 'X99', sheet: 'A2', cellRef: 'A2_CongViec!H5',
-            severity: 'fix', title: '[Ví dụ minh họa] Căn cứ pháp lý còn dẫn chiếu Thông tư 40/2020/TT-BGDĐT đã hết hiệu lực theo khoản 2 Điều 17 TT 31/2026/TT-BGDĐT',
-            currentValue: 'Thông tư 40/2020/TT-BGDĐT', suggestion: 'Thay bằng: Nghị định số 232/2026/NĐ-CP & Thông tư số 31/2026/TT-BGDĐT ngày 14/4/2026.'
-          },
-          {
-            id: 'demo-fix-2', ruleId: 'R-D1-VUOTGIO', fileName: fileToAudit.name, unitCode: 'X99', sheet: 'D1', cellRef: 'D1_NhanLuc!E4',
-            severity: 'fix', title: '[Ví dụ minh họa] VƯỢT QUỸ GIỜ: Tổng giờ phân bổ (2.120h) vượt quỹ giờ chuẩn năm (1.760h)',
-            currentValue: '2.120h > 1.760h', suggestion: 'Điều chỉnh lại phân bổ giờ thực tế không vượt quá quỹ giờ chuẩn.'
-          }
+          { id: 'demo-fix-1', ruleId: 'R-TT31-40', fileName: fileToAudit.name, unitCode: 'X99', sheet: 'A2', cellRef: 'A2_CongViec!H5', severity: 'fix', title: '[Ví dụ minh họa] Căn cứ pháp lý còn dẫn chiếu Thông tư 40/2020/TT-BGDĐT đã hết hiệu lực theo khoản 2 Điều 17 TT 31/2026/TT-BGDĐT', currentValue: 'Thông tư 40/2020/TT-BGDĐT', suggestion: 'Thay bằng: Nghị định số 232/2026/NĐ-CP & Thông tư số 31/2026/TT-BGDĐT ngày 14/4/2026.' },
+          { id: 'demo-fix-2', ruleId: 'R-D1-VUOTGIO', fileName: fileToAudit.name, unitCode: 'X99', sheet: 'D1', cellRef: 'D1_NhanLuc!E4', severity: 'fix', title: '[Ví dụ minh họa] VƯỢT QUỸ GIỜ: Tổng giờ phân bổ (2.120h) vượt quỹ giờ chuẩn năm (1.760h)', currentValue: '2.120h > 1.760h', suggestion: 'Điều chỉnh lại phân bổ giờ thực tế không vượt quá quỹ giờ chuẩn.' }
         );
-        res.countsBySeverity.fix += 2;
-        res.totalIssues += 2;
+        res.countsBySeverity.fix += 2; res.totalIssues += 2;
         if (res.unitSummaries[0]) res.unitSummaries[0].fixCount += 2;
       }
 
@@ -121,7 +115,7 @@ export function UnitWorkbookCheckPanel({
       }
     } catch (err) { setReport(null); setContextError(err instanceof Error ? err.message : 'Không thể kiểm tra dữ liệu phiên hiện tại.'); }
     finally { setAuditing(false); }
-  }, [canonicalWbId, mode, onAuditCompleted, revision]);
+  }, [canonicalWbId, mode, onAuditCompleted, onRevisionSynced, revision]);
 
   useEffect(() => {
     const key = `${activeUnit.code}::${canonicalWbId}::${revision ?? 'none'}`;
@@ -206,6 +200,15 @@ export function UnitWorkbookCheckPanel({
     }
   };
 
+  const handleQuickFixIssue = useCallback(async (issue: AuditIssue, newValue: string) => {
+    if (!issue.rowId || !issue.field) return;
+    const outcome = await applyQuickFixToLiveWorkbook({
+      unit: activeUnit, canonicalWbId, sheet: issue.sheet, rowId: issue.rowId, field: issue.field, value: newValue
+    });
+    if (!outcome.ok) { setContextError(outcome.error); return; }
+    await handleAuditActiveUnit(activeUnit, false, true);
+  }, [activeUnit, canonicalWbId, handleAuditActiveUnit]);
+
   const currentFileName = report?.unitSummaries[0]?.fileName || `${activeUnit.code}_Bo_bieu_HD07.xlsx`;
   const canSubmit = mode === 'unit' && (userRole === 'unit_leader' || userRole === 'admin');
   const fixCount = report?.countsBySeverity.fix ?? 0;
@@ -232,7 +235,7 @@ export function UnitWorkbookCheckPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button id="task-5-run" type="button" onClick={() => void handleAuditActiveUnit(activeUnit, false)} disabled={auditing} className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors">
+          <button id="task-5-run" type="button" onClick={() => void handleAuditActiveUnit(activeUnit, false, true)} disabled={auditing} className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors">
             <RefreshCw className={`w-3.5 h-3.5 ${auditing ? 'animate-spin' : ''}`} /><span>Kiểm tra lại</span>
           </button>
           <label htmlFor="audit-file-upload" className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[10px] border border-dashed border-[#006cee]/50 bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] cursor-pointer transition-colors">
@@ -251,7 +254,7 @@ export function UnitWorkbookCheckPanel({
             <FlaskConical className="w-3.5 h-3.5 text-[#006cee]" /><span>Xem ví dụ (X99)</span>
           </button>
           {canSubmit && (
-            <button type="button" onClick={() => void handleSubmitToTcns()} disabled={auditing || submitState.status === 'submitting' || fixCount > 0} className="sm:ml-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#13653f] hover:bg-[#0e4f31] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors" title={fixCount > 0 ? 'Xử lý hết mục Phải sửa trước khi gửi TCNS' : 'Gửi hồ sơ chính thức cho Phòng TCNS'}>
+            <button type="button" onClick={() => void handleSubmitToTcns()} disabled={auditing || submitState.status === 'submitting' || !report || fixCount > 0} className="sm:ml-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#13653f] hover:bg-[#0e4f31] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors" title={fixCount > 0 ? 'Xử lý hết mục Phải sửa trước khi gửi TCNS' : 'Gửi hồ sơ chính thức cho Phòng TCNS'}>
               <Send className="w-3.5 h-3.5" /><span>{submitState.status === 'submitting' ? 'Đang gửi…' : 'Gửi hồ sơ cho Phòng TCNS'}</span>
             </button>
           )}
@@ -284,7 +287,7 @@ export function UnitWorkbookCheckPanel({
           <UnitCheckSummaryBar report={report} />
 
           <div id="audit-results-panel" className="pt-1">
-            <AuditResultTabs report={report} />
+            <AuditResultTabs report={report} onQuickFixIssue={mode === 'unit' ? handleQuickFixIssue : undefined} />
           </div>
         </>
       )}

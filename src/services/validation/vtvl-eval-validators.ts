@@ -269,8 +269,9 @@ export function validateD2Sheet(rows: GenericGridRow[], validVtvlCodes: Set<stri
       issues.push({
         id: `d2-adjust-${idx}`, ruleId: 'R-D2-02', sheetKey: 'D2', sheetName: '11. D2_PhuongAn',
         cellRef: `11. D2_PhuongAn!G${rowNum}`, rowId: r.id, field: 'deNghiDieuChinh', severity: 'fix',
-        title: 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)', currentValue: String(rawAdjust ?? 'Trống'),
-        suggestion: 'Bắt buộc nhập số người đề nghị điều chỉnh tăng/giảm (+/- người). Nhập 0 nếu giữ nguyên.'
+        title: 'THIẾU ĐỀ NGHỊ ĐIỀU CHỈNH: Nhập 0 nếu không thay đổi; nhập số dương/âm nếu tăng/giảm',
+        currentValue: String(rawAdjust ?? 'Trống'),
+        suggestion: 'Nhập 0 nếu không thay đổi; nhập số dương/âm nếu tăng/giảm.'
       });
     }
 

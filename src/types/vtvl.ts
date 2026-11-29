@@ -229,6 +229,8 @@ export interface AuditIssue {
   unitCode: string;
   sheet: AuditSheetCode;
   cellRef: string;
+  rowId?: string;
+  field?: string;
   severity: AuditSeverity;
   title: string;
   currentValue: string;

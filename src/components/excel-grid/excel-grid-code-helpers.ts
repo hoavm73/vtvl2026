@@ -139,8 +139,8 @@ export function createFiveYearForecastRows(
       nam: yr,
       soNguoiCanBoTri: baseNeed,
       soNguoiCoTheBoTri: countD1,
-      bienCheGiao: countD1,
-      deNghiDieuChinh: baseNeed - countD1,
+      bienCheGiao: '',
+      deNghiDieuChinh: '',
       nguonGiaiTrinh: '',
       canhBao: 'ĐẠT',
       trangThai: 'Đang xây dựng'

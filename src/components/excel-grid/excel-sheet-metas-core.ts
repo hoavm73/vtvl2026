@@ -31,8 +31,8 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetName: '2. A2_CongViec',
     shortLabel: '2. A2_CongViec',
     title: 'Biểu A2_ Công việc (Phân rã công việc gắn Mã nhiệm vụ & Mã VTVL)',
-    guideDesc: 'Biểu 2 (Bước 2 nghiệp vụ): Phân rã nhiệm vụ thành từng công việc, xác định sản phẩm đầu ra, đơn vị tính, chất lượng và gán trực tiếp Mã VTVL chịu trách nhiệm.',
-    ruleHint: 'Mã công việc chuẩn: [Mã nhiệm vụ].CV[01..99] (ví dụ: TCNS.NV01.CV01). Tự động kế thừa mã nhiệm vụ và tăng dần theo từng nhiệm vụ.',
+    guideDesc: 'Biểu 2 (Bước 2 nghiệp vụ): Dữ liệu được nhận và tổng hợp tự động từ Phiếu kê khai công việc cá nhân của đơn vị (hoặc nút Nhập Excel A2). Đơn vị rà soát danh mục công việc, sản phẩm đầu ra, đơn vị tính và Mã VTVL chịu trách nhiệm.',
+    ruleHint: 'Dữ liệu nhận từ phiếu khai của đơn vị (không thêm dòng thủ công). Mã công việc chuẩn: [Mã nhiệm vụ].CV[01..99]. Tự động kế thừa mã nhiệm vụ A1.',
     columns: [
       { colLetter: 'A', field: 'maCongViec', headerName: 'Mã công việc ([NV].CVxx)', width: '170px', isFormula: true, formulaHint: 'Tự động sinh mã công việc theo Mã nhiệm vụ ([Mã NV].CVxx)' },
       { colLetter: 'B', field: 'maNhiemVu', headerName: 'Mã nhiệm vụ (A1)', width: '140px', type: 'select', required: true, dynamicOptionsKey: 'missionList' },

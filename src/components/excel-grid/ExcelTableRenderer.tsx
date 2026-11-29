@@ -7,7 +7,7 @@ import { ExcelRowCardEditor } from './ExcelRowCardEditor';
 import { TableDeleteConfirmModal } from './TableDeleteConfirmModal';
 import { TableControlBar } from './TableControlBar';
 import { resolveDeleteTargetLabel } from './excel-grid-delete-guards';
-import { ArrowUpDown, Plus, Trash2, Copy, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowUpDown, Plus, Trash2, Copy, ChevronUp, ChevronDown, Info } from 'lucide-react';
 import { useQueryFilter } from '@/services/query/use-query-filter';
 import { ShadcnSelectOption } from '@/components/ui/ShadcnSelect';
 
@@ -24,7 +24,7 @@ interface ExcelTableRendererProps {
   a1Actions?: React.ReactNode;
   onCellTouch?: (cellKey: string) => void;
   onCellChange: (rowId: string, field: string, value: string | number) => void;
-  onAddRow: () => void;
+  onAddRow?: () => void;
   onSplitRow?: (rowId: string) => void;
   onMoveRow?: (rowId: string, direction: 'up' | 'down') => void;
   onRestoreRow?: (row: GenericGridRow, index: number) => void;
@@ -147,13 +147,7 @@ export function ExcelTableRenderer({
         lastDeletedCount={lastDeletedCount} targetRecordLabel={targetRecordLabel}
         sheetLabel={meta.title || meta.sheetName} deletedRowBackup={deletedRowBackup}
         onCancel={() => setConfirmDeleteId(null)} onConfirm={handleConfirmDelete}
-        onRestoreBackup={() => {
-          if (deletedRowBackup) {
-            if (onRestoreRow) onRestoreRow(deletedRowBackup.row, deletedRowBackup.index);
-            else onAddRow();
-          }
-          setDeletedRowBackup(null);
-        }}
+        onRestoreBackup={() => { if (deletedRowBackup) { if (onRestoreRow) onRestoreRow(deletedRowBackup.row, deletedRowBackup.index); else if (onAddRow) onAddRow(); } setDeletedRowBackup(null); }}
       />
 
       <TableControlBar
@@ -166,6 +160,15 @@ export function ExcelTableRenderer({
         onDensityChange={setDensity} onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
         a1Actions={a1Actions}
       />
+
+      {meta.key === 'A2' && (
+        <div className="px-3.5 sm:px-5 py-2.5 bg-[#eef5ff] border-b border-[#bfe0fa] flex items-center gap-2 text-xs text-[#004776]">
+          <Info className="w-4 h-4 text-[#0072BC] shrink-0" />
+          <span>
+            <strong>Lưu ý:</strong> Dữ liệu Biểu <strong>2. A2_CongViec</strong> được nhận tự động từ Phiếu kê khai công việc cá nhân của đơn vị (hoặc chức năng Nhập Excel A2). Đơn vị không thêm dòng thủ công tại biểu này.
+          </span>
+        </div>
+      )}
 
       {/* MOBILE CARD MODE (< 768px default) */}
       {mobileViewMode === 'cards' && (
@@ -265,7 +268,7 @@ export function ExcelTableRenderer({
 
       {/* FOOTER BẢNG */}
       <div className="px-4 py-2 bg-[#f8fafc] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[#476885]">
-        {!isLocked ? (
+        {!isLocked && onAddRow ? (
           <button
             type="button"
             onClick={onAddRow}

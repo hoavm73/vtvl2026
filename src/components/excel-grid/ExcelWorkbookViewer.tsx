@@ -244,7 +244,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         a1Actions={activeSheet === 'A1' ? <A1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={a1Flow.handleDownloadA1Template} onExportA1={a1Flow.handleExportA1} onOpenImport={() => a1Flow.setShowA1ImportModal(true)} onSortByCode={() => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } }} /> : undefined}
         onCellTouch={markCellTouched}
         onCellChange={(rowId, field, val) => { if (isReadOnlyViewer) return; const key = `${rowId}_${field}`; markCellTouched(key); clearCellError(key); markSheetDirty(activeSheet); updateCell(activeSheet, rowId, field, val); }}
-        onAddRow={() => { if (isReadOnlyViewer) return; markSheetDirty(activeSheet); addRow(activeSheet); }}
+        onAddRow={(!isReadOnlyViewer && (isAdmin || activeSheet === 'A1' || activeSheet === 'C1')) ? () => { markSheetDirty(activeSheet); addRow(activeSheet); } : undefined}
         onSplitRow={(rowId) => { if (isReadOnlyViewer) return; markSheetDirty(activeSheet); splitRow(activeSheet, rowId); }}
         onMoveRow={(rowId, dir) => { if (isReadOnlyViewer) return; if (moveRow(activeSheet, rowId, dir)) markSheetDirty(activeSheet); }}
         onRestoreRow={(row, index) => { if (isReadOnlyViewer) return; restoreDeletedRow(activeSheet, row, index); markSheetDirty(activeSheet); }}

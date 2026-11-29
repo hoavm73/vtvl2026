@@ -7,6 +7,7 @@ import { getTicketCoordinatedVtvlBadges } from '@/services/tickets/vtvl-coordina
 import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalProgress';
 import { formatApprovalDateTime } from './TicketApprovalHistoryTimeline';
 import { UnitTicketActionButtons } from './UnitTicketActionButtons';
+import { UnitTicketsBatchActionBar } from './UnitTicketsBatchActionBar';
 import { TicketListSkeleton } from '@/components/ui/Skeleton';
 import {
   ApprovedSubFilter,
@@ -30,6 +31,7 @@ interface UnitTicketsReviewListProps {
   onCoordTicket?: (ticket: StaffWorkTicket) => void;
   onSubmitTicket?: (ticket: StaffWorkTicket, isResubmit: boolean) => void;
   onApproveTicket?: (ticket: StaffWorkTicket) => Promise<void>;
+  onBatchApprove?: (tickets: StaffWorkTicket[]) => Promise<void>;
   onRequestChanges?: (ticket: StaffWorkTicket) => void;
   onMergeTicket?: (ticket: StaffWorkTicket) => void;
   onRevokeApproval?: (ticket: StaffWorkTicket) => void;
@@ -40,7 +42,7 @@ export function UnitTicketsReviewList({
   tickets, loading, currentUserRole, currentUserEmail, mode = 'all',
   unitFilter: controlledUnitFilter,
   onViewTicket, onPrintTicket, onEditTicket, onCoordTicket, onSubmitTicket,
-  onApproveTicket, onRequestChanges, onMergeTicket, onRevokeApproval, onCancelTicket
+  onApproveTicket, onBatchApprove, onRequestChanges, onMergeTicket, onRevokeApproval, onCancelTicket
 }: UnitTicketsReviewListProps) {
   const isLeader = currentUserRole === 'unit_leader' || currentUserRole === 'admin';
   const isAdmin = currentUserRole === 'admin';
@@ -58,6 +60,8 @@ export function UnitTicketsReviewList({
   const [approvedSubFilter, setApprovedSubFilter] = useState<ApprovedSubFilter>('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [ownerFilter, setOwnerFilter] = useState('ALL');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBatchApproving, setIsBatchApproving] = useState(false);
   const [missionFilter, setMissionFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -131,6 +135,17 @@ export function UnitTicketsReviewList({
   );
 
   const emptyText = mode === 'pending' ? 'Hiện tại không có phiếu nào đang chờ duyệt hoặc yêu cầu bổ sung.' : mode === 'approved' ? 'Chưa có phiếu nào được phê duyệt.' : mode === 'draft' ? 'Hiện tại không có phiếu nào đang lưu nháp.' : 'Không có phiếu công việc phù hợp điều kiện lọc.';
+  const approvableTickets = useMemo(() => {
+    if (!isLeader || !onBatchApprove) return [];
+    const curEmail = (currentUserEmail || '').toLowerCase();
+    return displayedTickets.filter((t) => { const c = toCanonicalStatus(t.status); return (c === 'submitted' || c === 'resubmitted') && !(currentUserRole === 'unit_leader' && t.ownerEmail.toLowerCase() === curEmail); });
+  }, [displayedTickets, isLeader, onBatchApprove, currentUserRole, currentUserEmail]);
+  const approvableIdSet = useMemo(() => new Set(approvableTickets.map((t) => t.id)), [approvableTickets]);
+  const selectedApprovable = useMemo(() => approvableTickets.filter((t) => selectedIds.has(t.id)), [approvableTickets, selectedIds]);
+  const allApprovableSelected = approvableTickets.length > 0 && selectedApprovable.length === approvableTickets.length;
+  const toggleSelectOne = (id: string) => setSelectedIds((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleSelectAll = () => setSelectedIds(allApprovableSelected ? new Set() : new Set(approvableTickets.map((t) => t.id)));
+  const runBatchApprove = async () => { if (!onBatchApprove || selectedApprovable.length === 0) return; setIsBatchApproving(true); try { await onBatchApprove(selectedApprovable); setSelectedIds(new Set()); } finally { setIsBatchApproving(false); } };
 
   return (
     <div className="bg-white rounded-[14px] border border-[#e2e8f0] overflow-hidden">
@@ -146,6 +161,15 @@ export function UnitTicketsReviewList({
         ownerFilter={ownerFilter} onOwnerFilterChange={setOwnerFilter} missionFilter={missionFilter} onMissionFilterChange={setMissionFilter}
         owners={owners} missions={missions}
       />
+
+      {isLeader && onBatchApprove && (
+        <UnitTicketsBatchActionBar
+          approvableCount={approvableTickets.length} selectedCount={selectedApprovable.length}
+          allSelected={allApprovableSelected} isApproving={isBatchApproving}
+          onToggleSelectAll={toggleSelectAll} onClearSelection={() => setSelectedIds(new Set())}
+          onBatchApprove={runBatchApprove}
+        />
+      )}
 
       <div className="divide-y divide-[#eef3f8]">
         {loading && tickets.length === 0 ? (
@@ -171,38 +195,22 @@ export function UnitTicketsReviewList({
                   <div className="flex-1 min-w-0 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-mono font-bold text-[#006cee] bg-[#eef5ff] border border-[#cfe2fc] px-2.5 py-0.5 rounded-md tabular-nums">
-                          {t.maCongViec}
-                        </span>
-                        <span className="text-xs font-semibold text-[#004776] bg-[#f1f6fc] border border-[#dbe8f5] px-2.5 py-0.5 rounded-md">
-                          VTVL: {t.maVtvl}
-                        </span>
-                        {t.maNhiemVu && (
-                          <span className="text-[11px] font-medium text-[#20446c] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded-md">
-                            NV: {t.maNhiemVu}
-                          </span>
+                        {approvableIdSet.has(t.id) && (
+                          <input type="checkbox" checked={selectedIds.has(t.id)} onChange={() => toggleSelectOne(t.id)} aria-label={`Chọn duyệt phiếu ${t.maCongViec}`} className="w-4 h-4 rounded border-[#cbd5e1] text-[#006cee] focus:ring-[#006cee] cursor-pointer mr-1" />
                         )}
-                        {(t.currentVersionNo || 0) > 0 && (
-                          <span className="text-[11px] font-bold text-[#004776] bg-white border border-[#cbd5e1] px-2 py-0.5 rounded-md tabular-nums">
-                            v{t.currentVersionNo}
-                          </span>
-                        )}
+                        <span className="text-xs font-mono font-bold text-[#006cee] bg-[#eef5ff] border border-[#cfe2fc] px-2.5 py-0.5 rounded-md tabular-nums">{t.maCongViec}</span>
+                        <span className="text-xs font-semibold text-[#004776] bg-[#f1f6fc] border border-[#dbe8f5] px-2.5 py-0.5 rounded-md">VTVL: {t.maVtvl}</span>
+                        {t.maNhiemVu && <span className="text-[11px] font-medium text-[#20446c] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded-md">NV: {t.maNhiemVu}</span>}
+                        {(t.currentVersionNo || 0) > 0 && <span className="text-[11px] font-bold text-[#004776] bg-white border border-[#cbd5e1] px-2 py-0.5 rounded-md tabular-nums">v{t.currentVersionNo}</span>}
                       </div>
 
                       <h3 className="text-sm sm:text-[15px] font-bold text-[#004776] leading-snug">{t.tenCongViec}</h3>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#20446c]">
-                        <span className="inline-flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-[#006cee] shrink-0" />
-                          Người kê khai: <strong className="text-[#004776]">{t.ownerName}</strong> ({t.ownerTitle || t.ownerEmail})
-                        </span>
+                        <span className="inline-flex items-center gap-1"><User className="w-3.5 h-3.5 text-[#006cee] shrink-0" />Người kê khai: <strong className="text-[#004776]">{t.ownerName}</strong> ({t.ownerTitle || t.ownerEmail})</span>
                         <span>• Đơn vị: <strong className="text-[#004776]">{t.unitCode}</strong></span>
-                        {submittedDateIso && (
-                          <span className="tabular-nums">• Nộp: {new Date(submittedDateIso).toLocaleDateString('vi-VN')}</span>
-                        )}
-                        {t.updatedAt && (
-                          <span className="tabular-nums">• Cập nhật: <strong className="text-[#004776]">{formatApprovalDateTime(t.updatedAt)}</strong></span>
-                        )}
+                        {submittedDateIso && <span className="tabular-nums">• Nộp: {new Date(submittedDateIso).toLocaleDateString('vi-VN')}</span>}
+                        {t.updatedAt && <span className="tabular-nums">• Cập nhật: <strong className="text-[#004776]">{formatApprovalDateTime(t.updatedAt)}</strong></span>}
                       </div>
                     </div>
 

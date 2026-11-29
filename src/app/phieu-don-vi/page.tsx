@@ -136,6 +136,22 @@ export default function UnitTicketsManagementPage() {
     await sendPatchAction({ ticketId: t.id, action: 'approve', unitCode: t.unitCode });
   };
 
+  const handleBatchApprove = async (targetTickets: StaffWorkTicket[]) => {
+    if (!session || targetTickets.length === 0) return;
+    if (!window.confirm(`Xác nhận phê duyệt hàng loạt ${targetTickets.length} phiếu đã chọn và tự động đưa vào Biểu A2 & B1?`)) return;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-actor-email': session.email };
+    if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+    let okCount = 0;
+    const failed: string[] = [];
+    for (const t of targetTickets) {
+      const res = await fetch('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify({ ticketId: t.id, action: 'approve', unitCode: t.unitCode }) });
+      if (res.ok) okCount += 1;
+      else failed.push(t.maCongViec);
+    }
+    await loadTicketsData(session, true);
+    if (failed.length > 0) alert(`Đã duyệt ${okCount}/${targetTickets.length} phiếu. Không thể duyệt: ${failed.join(', ')}`);
+  };
+
   const handleRevisionSubmit = (t: StaffWorkTicket, m: TicketModerationModalMode) => setModerationModal({ ticket: t, mode: m, seq: Date.now() });
   const handleModerationSubmit = async (t: StaffWorkTicket, reason: string) => {
     const m = moderationModal?.mode || 'request_changes';
@@ -186,6 +202,7 @@ export default function UnitTicketsManagementPage() {
           onViewTicket={setDetailTicket} onPrintTicket={setPrintTicket}
           onEditTicket={(t) => router.push(`/phieu-cong-viec?editId=${encodeURIComponent(t.id)}`)}
           onApproveTicket={isLeader ? handleApprove : undefined}
+          onBatchApprove={isLeader ? handleBatchApprove : undefined}
           onRequestChanges={isLeader ? (t) => handleRevisionSubmit(t, 'request_changes') : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}
           onRevokeApproval={isLeader ? (t) => handleRevisionSubmit(t, 'revoke_approval') : undefined}

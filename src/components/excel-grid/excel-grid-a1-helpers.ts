@@ -154,19 +154,8 @@ export function resolveUniqueC1Code(
   const cleanRaw = rawCode.trim().toUpperCase().replace(/\s+/g, '_');
   const cleanUnit = unitCode.trim().toUpperCase();
   const suffix = cleanRaw.includes('.') ? cleanRaw.slice(cleanRaw.indexOf('.') + 1).trim() : cleanRaw;
-  const baseCode = suffix ? `${cleanUnit}.${suffix}` : `${cleanUnit}.VT01`;
-  const taken = new Set(
-    c1Rows
-      .filter((r) => r.id !== rowId && String(r.maVtvl || '').trim())
-      .map((r) => String(r.maVtvl || '').trim().toUpperCase())
-  );
-  if (!taken.has(baseCode)) return baseCode;
-  const stem = baseCode.replace(/-\d+$/, '');
-  for (let i = 2; i < 100; i += 1) {
-    const candidate = `${stem}-${String(i).padStart(2, '0')}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  return `${stem}-${Date.now().toString(36).toUpperCase()}`;
+  const baseCode = suffix ? `${cleanUnit}.${suffix.replace(/-\d+$/, '')}` : `${cleanUnit}.VT01`;
+  return baseCode;
 }
 
 export function getNextCustomVtvlCode(
@@ -203,6 +192,16 @@ export function syncC1VtvlChange(
 
   const effectiveUnit = unitCode || (oldVtvl.includes('.') ? oldVtvl.split('.')[0] : 'TCNS');
   const newVtvl = resolveUniqueC1Code(sheetRows, rowId, effectiveUnit, rawTrimmed);
+  const newBase = newVtvl.replace(/-\d+$/, '').toUpperCase();
+  const isDuplicate = sheetRows.some(
+    (r) => r.id !== rowId && String(r.maVtvl || '').trim().replace(/-\d+$/, '').toUpperCase() === newBase
+  );
+  if (isDuplicate) {
+    if (typeof window !== 'undefined') {
+      window.alert(`Mã VTVL "${newVtvl}" đã tồn tại trong bảng C1. Mỗi vị trí việc làm chỉ được khai báo 1 lần duy nhất.`);
+    }
+    return prevData;
+  }
   const pl1Item = findPl1Item(newVtvl);
   const isQl = pl1Item?.pl1Code.startsWith('QL') ?? newVtvl.includes('.QL');
   const resolvedName = pl1Item ? pl1Item.positionName : '';

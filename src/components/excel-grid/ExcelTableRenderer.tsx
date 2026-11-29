@@ -220,7 +220,14 @@ export function ExcelTableRenderer({
                       isTouched={touchedCells?.has(`${row.id}_${col.field}`) ?? false}
                       cellKey={`${row.id}_${col.field}`}
                       errorMessage={cellErrors?.[`${row.id}_${col.field}`]}
-                      dynamicOptions={col.dynamicOptionsKey ? dynamicOptionsMap?.[col.dynamicOptionsKey] : undefined}
+                      dynamicOptions={col.dynamicOptionsKey ? (meta.key === 'C1' && col.field === 'maVtvl'
+                        ? (dynamicOptionsMap?.[col.dynamicOptionsKey] || []).map((opt) => {
+                            const o = typeof opt === 'string' ? { value: opt, label: opt } : opt;
+                            const base = o.value.trim().toUpperCase();
+                            const used = rows.some((other) => other.id !== row.id && (String(other.maVtvl || '').trim().toUpperCase().split('.').pop() || '').replace(/-\d+$/, '') === base);
+                            return used ? { ...o, disabled: true, label: `${o.label} (Đã dùng)` } : o;
+                          })
+                        : dynamicOptionsMap?.[col.dynamicOptionsKey]) : undefined}
                       density={density} onCellTouch={onCellTouch} onCellChange={onCellChange}
                     />
                   ))}

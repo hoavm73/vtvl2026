@@ -258,12 +258,18 @@ export function validateAndNormalizeUnitC1Rows(params: {
   const catalog = ensureCatalog();
   const existingById = new Map((params.existingC1 || []).map((r) => [String(r.id || ''), r]));
   const existingCodes = new Set((params.existingC1 || []).map((r) => String(r.maVtvl || '').trim().toUpperCase()));
+  const seenCatalogCodes = new Set<string>();
   const normalizedC1: GenericGridRow[] = [];
 
   for (const row of params.incomingC1) {
     const rawMa = String(row.maVtvl || '').trim().toUpperCase();
     const ext = extractVtvlCatalogCode(rawMa, uc);
     if (!ext.ok) return { ok: false, status: 400, code: ext.code, error: ext.error };
+
+    if (seenCatalogCodes.has(ext.code)) {
+      return { ok: false, status: 400, code: 'DUPLICATE_C1_VTVL_CODE', error: `Mã VTVL "${uc}.${ext.code}" bị trùng lặp trong Biểu C1. Mỗi vị trí việc làm chỉ được khai báo 1 lần duy nhất.` };
+    }
+    seenCatalogCodes.add(ext.code);
 
     const prevRow = existingById.get(String(row.id || ''));
     const wasAlreadyPresent = Boolean(prevRow && String(prevRow.maVtvl || '').trim().toUpperCase() === rawMa) || existingCodes.has(rawMa);

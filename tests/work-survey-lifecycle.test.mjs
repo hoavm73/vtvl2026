@@ -547,7 +547,7 @@ runTest('Ca 15: RBAC đầy đủ Thêm/Sửa/Xoá VTVL (Biểu C1) cho Lãnh đ
         const adminQtAddRes = await putWorkbook(new NextRequest('http://localhost:3360/api/workbooks/' + wbQt.id, {
           method: 'PUT',
           headers: { authorization: 'Bearer ' + tokenAdmin, 'content-type': 'application/json' },
-          body: JSON.stringify({ baseRevision: wbQt.currentRevision, data: { ...wbQt.data, C1: [...wbQt.data.C1, { id: 'c1-adm-qt', maVtvl: 'QTTHTT.HT49', gioChuanPp2: 1904 }] } })
+          body: JSON.stringify({ baseRevision: wbQt.currentRevision, data: { ...wbQt.data, C1: [...wbQt.data.C1, { id: 'c1-adm-qt', maVtvl: 'QTTHTT.HT50', gioChuanPp2: 1904 }] } })
         }), { params: Promise.resolve({ id: wbQt.id }) });
         assert.strictEqual(adminQtAddRes.status, 200, 'Admin phải thêm/sửa được VTVL chuẩn ở đơn vị QTTHTT');
         const qtRev1 = (await adminQtAddRes.json()).workbook.currentRevision;
@@ -625,12 +625,12 @@ runTest('Ca 16: Nút "Bảng tính toàn đơn vị" trỏ ?sheet=A2, nạp máy
     assert.strictEqual(newItem.maVtvl, 'SDH.VT01', 'Nhập tên VTVL mới trước phải tự sinh mã SDH.VT01');
     assert.ok(afterName.C2.some((c) => c.maVtvl === 'SDH.VT01'), 'Phải tự sinh dòng C2 tương ứng');
 
-    // 2. Chọn lại mã Phụ lục I đã có -> tự thêm hậu tố -02 tránh trùng mã
+    // 2. Chọn lại mã Phụ lục I đã có -> bị chặn, không tự thêm hậu tố -02
     const firstPl1 = wb.C1[0].maVtvl;
     const dupRowWb = { ...afterName, C1: [...afterName.C1, { id: 'c1-test-2', maVtvl: '', tenVtvl: '' }] };
     const afterDupPick = syncC1VtvlChange(dupRowWb, 'c1-test-2', firstPl1, 'SDH');
     const dupItem = afterDupPick.C1.find((r) => r.id === 'c1-test-2');
-    assert.strictEqual(dupItem.maVtvl, firstPl1 + '-02', 'Chọn lại mã PL1 đã tồn tại phải tự đánh hậu tố -02');
+    assert.strictEqual(dupItem.maVtvl, '', 'Chọn lại mã PL1 đã tồn tại phải bị chặn, không tự đánh hậu tố -02');
 
     // 3. Xóa VTVL không gắn phiếu thực tế -> được phép xóa kể cả có dữ liệu D1/DU_BAO/D2 mẫu, và dọn sạch C2/C3/D1/DU_BAO/D2
     const guardDefault = validateRowDeletion(afterDupPick, 'C1', 'c1-test-1');

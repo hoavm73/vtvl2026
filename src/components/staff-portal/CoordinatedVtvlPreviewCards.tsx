@@ -1,12 +1,11 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, Building2, Eye, Users } from 'lucide-react';
+import { Building2, Eye, Users } from 'lucide-react';
 import { CoordinatedVtvlRecipientPreview } from '@/types/staff-ticket';
 import {
   makeCompositeVtvlKey,
-  resolveUnitNameSafe,
-  UNASSIGNED_VTVL_MESSAGE
+  resolveUnitNameSafe
 } from '@/services/tickets/vtvl-coordination-helpers';
 
 export interface PreviewTargetItem {
@@ -67,27 +66,20 @@ export function CoordinatedVtvlPreviewCards({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {p && p.recipients.length > 0 ? (
-                  <>
-                    <Users className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="text-[11px] font-semibold text-[#20446c]">Người nhận:</span>
-                    {p.recipients.map((rec, i) => (
-                      <span
-                        key={`${rec.displayName}-${i}`}
-                        className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold"
-                      >
-                        {rec.displayName}
-                      </span>
-                    ))}
-                  </>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{p?.emptyMessage || UNASSIGNED_VTVL_MESSAGE}</span>
-                  </span>
-                )}
-              </div>
+              {p && p.recipients.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <Users className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="text-[11px] font-semibold text-[#20446c]">Người nhận:</span>
+                  {p.recipients.map((rec, i) => (
+                    <span
+                      key={`${rec.displayName}-${i}`}
+                      className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold"
+                    >
+                      {rec.displayName}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}

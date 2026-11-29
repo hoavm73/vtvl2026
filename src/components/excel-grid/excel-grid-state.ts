@@ -32,13 +32,26 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     if (initialSheet && (isAdmin || !ADMIN_ONLY_SHEETS.has(initialSheet))) setActiveSheet(initialSheet);
   }, [initialSheet, isAdmin]);
   const { isC1Unlocked, unlockC1, lockC1 } = useC1AdminLock();
-  const [data, setData] = useState<Record<ExcelSheetKey, GenericGridRow[]>>(() => buildDefaultGridWorkbook(initialUnitCode));
+  const [data, setData] = useState<Record<ExcelSheetKey, GenericGridRow[]>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`hcmute_vtvl_grid_${initialUnitCode.toUpperCase()}`);
+        if (stored) return normalizeDuplicateC1Data(JSON.parse(stored));
+      } catch { /* ignore */ }
+    }
+    return buildDefaultGridWorkbook(initialUnitCode);
+  });
   useEffect(() => {
     const code = hasExplicitUnit ? findHcmuteUnit(initialUnitCode).code : getInitialUnitCode(initialUnitCode);
     setUnitCode(code);
     try {
       const stored = localStorage.getItem(`hcmute_vtvl_grid_${code.toUpperCase()}`);
-      if (stored) { setData(normalizeDuplicateC1Data(JSON.parse(stored))); return; }
+      if (stored) {
+        const cleaned = normalizeDuplicateC1Data(JSON.parse(stored));
+        setData(cleaned);
+        try { localStorage.setItem(`hcmute_vtvl_grid_${code.toUpperCase()}`, JSON.stringify(cleaned)); } catch { /* ignore */ }
+        return;
+      }
     } catch { /* ignore */ }
     if (code !== initialUnitCode) setData(buildDefaultGridWorkbook(code));
   }, [initialUnitCode, hasExplicitUnit]);
@@ -54,7 +67,10 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(`hcmute_vtvl_grid_${newUnitCode.toUpperCase()}`);
-        if (stored) fresh = normalizeDuplicateC1Data(JSON.parse(stored));
+        if (stored) {
+          fresh = normalizeDuplicateC1Data(JSON.parse(stored));
+          try { localStorage.setItem(`hcmute_vtvl_grid_${newUnitCode.toUpperCase()}`, JSON.stringify(fresh)); } catch { /* ignore */ }
+        }
       } catch { /* ignore */ }
     }
     setData(fresh);
@@ -111,17 +127,13 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
         const { updatedA1, syncedA2 } = syncA1MissionChange(prev, rowId, newMission);
         return recalculateGridFormulas({ ...prev, A1: updatedA1, ...(syncedA2 ? { A2: syncedA2 } : {}) }, currentUnit.code, currentUnit.nameVi);
       }
-
       // 2. Khi đổi mã nhiệm vụ ở A2 -> tự động sinh lại mã công việc theo nhiệm vụ mới
       if (sheetKey === 'A2' && field === 'maNhiemVu') {
         const newMission = String(value);
         const nextTaskCode = getNextTaskCode(sheetRows, newMission, rowId);
-        const updatedRows = sheetRows.map((row) =>
-          row.id === rowId ? { ...row, maNhiemVu: newMission, maCongViec: nextTaskCode } : row
-        );
+        const updatedRows = sheetRows.map((r) => r.id === rowId ? { ...r, maNhiemVu: newMission, maCongViec: nextTaskCode } : r);
         return recalculateGridFormulas({ ...prev, A2: updatedRows }, currentUnit.code, currentUnit.nameVi);
       }
-
       // 3. Khi chọn/sửa mã VTVL hoặc tên VTVL ở C1 -> chuẩn hóa mã đơn vị, chống trùng và đồng bộ C2..D2
       if (sheetKey === 'C1' && field === 'maVtvl') {
         return recalculateGridFormulas(syncC1VtvlChange(prev, rowId, String(value), currentUnit.code), currentUnit.code, currentUnit.nameVi);
@@ -132,24 +144,18 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
         const tenVtvl = String((prev.C1 || []).find((c) => String(c.maVtvl) === vCode)?.tenVtvl || '');
         return recalculateGridFormulas({ ...prev, C2: sheetRows.map((r) => (r.id === rowId ? { ...r, maVtvl: vCode, tenVtvl } : r)) }, currentUnit.code, currentUnit.nameVi);
       }
-
       // 4. Khi chọn mã công việc ở B2_CT -> tự tra cứu mã VTVL từ A2
       if (sheetKey === 'B2_CT' && field === 'maCongViec') {
         const taskCode = String(value);
         const a2Item = (prev.A2 || []).find((a) => a.maCongViec === taskCode);
         const vCode = a2Item?.maVtvl || '';
-        const updatedRows = sheetRows.map((row) =>
-          row.id === rowId ? { ...row, maCongViec: taskCode, maVtvl: vCode } : row
-        );
+        const updatedRows = sheetRows.map((r) => r.id === rowId ? { ...r, maCongViec: taskCode, maVtvl: vCode } : r);
         return recalculateGridFormulas({ ...prev, B2_CT: updatedRows }, currentUnit.code, currentUnit.nameVi);
       }
-
       // 5. Khi chọn Mã VTVL ở Biểu DU_BAO hoặc D2 -> tự động sinh 5 hàng tương ứng 5 năm 2027–2031
       if ((sheetKey === 'DU_BAO' || sheetKey === 'D2') && field === 'maVtvl') {
-        const nextData = syncFiveYearVtvlSelect(prev, sheetKey, rowId, String(value), currentUnit.code);
-        return recalculateGridFormulas(nextData, currentUnit.code, currentUnit.nameVi);
+        return recalculateGridFormulas(syncFiveYearVtvlSelect(prev, sheetKey, rowId, String(value), currentUnit.code), currentUnit.code, currentUnit.nameVi);
       }
-
       const updatedRows = sheetRows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row));
       return recalculateGridFormulas({ ...prev, [sheetKey]: updatedRows }, currentUnit.code, currentUnit.nameVi);
     });
@@ -159,18 +165,14 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     setData((prev) => {
       const sheetRows = prev[sheetKey] || [];
       const { newRow, extraC2Row } = buildNewGridRow(sheetKey, prev, currentUnit);
-
       if (sheetKey === 'C1') {
         const nextC1 = [...sheetRows, newRow];
         const nextC2 = extraC2Row ? [...(prev.C2 || []), extraC2Row] : prev.C2;
         return recalculateGridFormulas({ ...prev, C1: nextC1, C2: nextC2 }, currentUnit.code, currentUnit.nameVi);
       }
-
       if (sheetKey === 'B2') {
-        const nextB2Ct = [...(prev.B2_CT || []), { ...newRow, id: `b2ct-${Date.now().toString(36)}` }];
-        return recalculateGridFormulas({ ...prev, B2_CT: nextB2Ct }, currentUnit.code, currentUnit.nameVi);
+        return recalculateGridFormulas({ ...prev, B2_CT: [...(prev.B2_CT || []), { ...newRow, id: `b2ct-${Date.now().toString(36)}` }] }, currentUnit.code, currentUnit.nameVi);
       }
-
       return recalculateGridFormulas({ ...prev, [sheetKey]: [...sheetRows, newRow] }, currentUnit.code, currentUnit.nameVi);
     });
   }, [currentUnit.code, currentUnit.nameVi]);
@@ -178,18 +180,11 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
   const deleteRow = useCallback((sheetKey: ExcelSheetKey, rowIdOrIds: string | string[]): boolean => {
     const ids = Array.isArray(rowIdOrIds) ? rowIdOrIds : [rowIdOrIds];
     if (ids.length === 0) return false;
-
     const guard = validateRowDeletion(data, sheetKey, ids);
-    if (!guard.canDelete) {
-      alert(guard.message);
-      return false;
-    }
-
+    if (!guard.canDelete) { alert(guard.message); return false; }
     setData((prev) => {
       let nextData = prev;
-      for (const id of ids) {
-        nextData = handleSyncDeleteRow(nextData, sheetKey, id);
-      }
+      for (const id of ids) nextData = handleSyncDeleteRow(nextData, sheetKey, id);
       return recalculateGridFormulas(nextData, currentUnit.code, currentUnit.nameVi);
     });
     return true;
@@ -203,14 +198,9 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
       const { nextRows, newRow, nextCode } = res;
       const targetRow = (prev.A1 || []).find((r) => r.id === rowId);
       const audit = buildAuditLogEntry({
-        bieu: '1. A1_NhiemVu',
-        ma: nextCode,
-        truong: 'Tách nhiệm vụ',
-        giaTriCu: `Tách từ ${targetRow?.maNhiemVu || ''}`,
-        giaTriMoi: `${nextCode}: ${newRow.tenNhiemVu}`,
-        nguon: String(targetRow?.canCu || 'QĐ 2266'),
-        nguoiXacNhan: `Tổ công tác [${currentUnit.code}]`,
-        versionCount: prev.S?.length || 0
+        bieu: '1. A1_NhiemVu', ma: nextCode, truong: 'Tách nhiệm vụ', giaTriCu: `Tách từ ${targetRow?.maNhiemVu || ''}`,
+        giaTriMoi: `${nextCode}: ${newRow.tenNhiemVu}`, nguon: String(targetRow?.canCu || 'QĐ 2266'),
+        nguoiXacNhan: `Tổ công tác [${currentUnit.code}]`, versionCount: prev.S?.length || 0
       });
       return recalculateGridFormulas({ ...prev, A1: nextRows, S: [audit, ...(prev.S || [])] }, currentUnit.code, currentUnit.nameVi);
     });
@@ -220,20 +210,13 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     const timeStr = new Date().toLocaleTimeString('vi-VN');
     const synced = recalculateGridFormulas(data, currentUnit.code, currentUnit.nameVi);
     const logEntry = buildAuditLogEntry({
-      bieu: sheetKey === 'A1' ? '1. A1_NhiemVu' : `Biểu ${sheetKey}`,
-      ma: currentUnit.code,
-      truong: 'Lưu dữ liệu biểu',
-      giaTriCu: 'Bản lưu trước',
-      giaTriMoi: `Lưu cập nhật biểu ${sheetKey} lúc ${timeStr}`,
-      nguon: 'QĐ 2266/QĐ-ĐHCNKT',
-      nguoiXacNhan: `Tổ công tác VTVL [${currentUnit.code}]`,
-      versionCount: data.S?.length || 0
+      bieu: sheetKey === 'A1' ? '1. A1_NhiemVu' : `Biểu ${sheetKey}`, ma: currentUnit.code, truong: 'Lưu dữ liệu biểu',
+      giaTriCu: 'Bản lưu trước', giaTriMoi: `Lưu cập nhật biểu ${sheetKey} lúc ${timeStr}`, nguon: 'QĐ 2266/QĐ-ĐHCNKT',
+      nguoiXacNhan: `Tổ công tác VTVL [${currentUnit.code}]`, versionCount: data.S?.length || 0
     });
     synced.S = [logEntry, ...(synced.S || []).slice(0, 49)];
-    setData(synced);
-    safeSetUnitGridOnly(currentUnit.code, synced);
-    setLastSaved(timeStr);
-    setLastSavedSheet(sheetKey);
+    setData(synced); safeSetUnitGridOnly(currentUnit.code, synced);
+    setLastSaved(timeStr); setLastSavedSheet(sheetKey);
     return synced;
   }, [currentUnit.code, currentUnit.nameVi, data]);
 

@@ -8,6 +8,7 @@ import { useOperatorSession } from '@/components/excel-grid/useOperatorSession';
 import { ExcelWorkbookViewer } from '@/components/excel-grid/ExcelWorkbookViewer';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { buildDefaultGridWorkbook } from '@/components/excel-grid/excel-grid-defaults';
+import { normalizeDuplicateC1Data } from '@/components/excel-grid/excel-grid-a1-helpers';
 import { UnitWorkbookHistoryPanel } from '@/components/nghiep-vu-don-vi/UnitWorkbookHistoryPanel';
 import { UnitProfileOverviewPanel } from '@/components/nghiep-vu-don-vi/UnitProfileOverviewPanel';
 import { UnitWorkspaceTicketsPanel } from '@/components/nghiep-vu-don-vi/UnitWorkspaceTicketsPanel';
@@ -121,10 +122,10 @@ export default function NghiepVuDonViPage() {
       let nextWb: Record<string, GenericGridRow[]> | undefined;
       if (wbRes.ok) {
         const wbJson = await wbRes.json().catch(() => null);
-        if (wbJson?.workbook?.data) nextWb = wbJson.workbook.data;
+        if (wbJson?.workbook?.data) nextWb = normalizeDuplicateC1Data(wbJson.workbook.data);
       }
       if (!nextWb && typeof window !== 'undefined') {
-        try { const raw = localStorage.getItem(`hcmute_vtvl_grid_${selectedUnitCode}`); if (raw) nextWb = JSON.parse(raw); } catch { /* ignore */ }
+        try { const raw = localStorage.getItem(`hcmute_vtvl_grid_${selectedUnitCode}`); if (raw) nextWb = normalizeDuplicateC1Data(JSON.parse(raw)); } catch { /* ignore */ }
       }
       setWorkbookData(nextWb || buildDefaultGridWorkbook(selectedUnitCode));
     } catch {

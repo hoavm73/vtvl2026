@@ -7,6 +7,15 @@ import {
 
 const CANONICAL_UNIT_CODES = new Set(HCMUTE_UNITS.map((u) => u.code.toUpperCase()));
 import { ND232_2026_VTVL_CATALOG } from '@/configs/hcmute-nd232-catalog';
+import { PL1_VTVL_CATALOG } from '@/configs/hcmute-pl1-catalog';
+
+const PL1_NAME_BY_CODE = new Map(PL1_VTVL_CATALOG.map((p) => [p.pl1Code.toUpperCase(), p.positionName]));
+
+function resolveCanonicalVtvlName(maVtvl: string, fallback?: string): string {
+  const clean = (maVtvl || '').trim().toUpperCase();
+  const suffix = (clean.includes('.') ? clean.split('.').slice(1).join('.') : clean).replace(/-\d+$/, '');
+  return PL1_NAME_BY_CODE.get(suffix) || (fallback || '').trim();
+}
 import {
   CoordinatedVtvlEntry,
   TicketFieldDiff,
@@ -210,11 +219,14 @@ export function formatTicketCoordinatedVtvlsText(
 export function getTicketCoordinatedVtvlBadges(
   source: CoordinatedVtvlSource
 ): { key: string; label: string; note?: string }[] {
-  return extractEffectiveCoordinatedVtvls(source, source.unitCode).map((item) => ({
-    key: makeCompositeVtvlKey(item.targetUnitCode, item.maVtvl) || item.id,
-    label: `[${item.targetUnitCode}] ${item.maVtvl}${item.tenVtvl ? ` — ${item.tenVtvl}` : ''}`,
-    note: item.note
-  }));
+  return extractEffectiveCoordinatedVtvls(source, source.unitCode).map((item) => {
+    const tenVtvl = resolveCanonicalVtvlName(item.maVtvl, item.tenVtvl);
+    return {
+      key: makeCompositeVtvlKey(item.targetUnitCode, item.maVtvl) || item.id,
+      label: `[${item.targetUnitCode}] ${item.maVtvl}${tenVtvl ? ` — ${tenVtvl}` : ''}`,
+      note: item.note
+    };
+  });
 }
 
 export function formatCoordinatedVtvlCodesForA2(source: CoordinatedVtvlSource): string {

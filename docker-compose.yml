@@ -55,11 +55,13 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+      - NODE_OPTIONS=--max-old-space-size=1536
       - PORT=3360
       - HOSTNAME=0.0.0.0
       - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://kekhaivtvl.hcmute.edu.vn}
       - NEXTAUTH_URL=${NEXTAUTH_URL:-https://kekhaivtvl.hcmute.edu.vn}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-utevtvl_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}@postgres:5432/${POSTGRES_DB:-utevtvl_db}?schema=public&connection_limit=10&pool_timeout=15
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-utevtvl_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}@postgres:5432/${POSTGRES_DB:-utevtvl_db}?schema=public&connection_limit=15&pool_timeout=15
+    mem_limit: 2g
     volumes:
       - utevtvl_appdata:/app/.data
     healthcheck:

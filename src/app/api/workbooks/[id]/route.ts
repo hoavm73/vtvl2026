@@ -260,7 +260,7 @@ export async function PUT(req: Request, context: RouteContext) {
           actorEmail: caller.email,
           actorRole: caller.role
         });
-        await persistAuditLogToSupabase(audit);
+        void persistAuditLogToSupabase(audit).catch(() => {});
         invalidateUnitMutationCache(targetUnit, existingWb?.id || id);
 
         return NextResponse.json({ success: true, workbook: finalResult });

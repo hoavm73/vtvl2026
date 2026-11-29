@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
             oldValues: latestExisting ? { status: curCanon, versionNo: prevVerNo, maNhiemVu: oldMission, maCongViec: oldWorkCode } : null,
             newValues: { status: toCanon, versionNo: ver.versionNo, maNhiemVu: newMission, maCongViec: newWorkCode, changeSummary: summaryNote }
           });
-          await persistAuditLogToSupabase(audit);
+          void persistAuditLogToSupabase(audit).catch(() => {});
         } else if (missionChangeNote && latestExisting) {
           if (body._simulateVersionFailure) {
             throw Object.assign(new Error('[VERSION_SNAPSHOT_FAILED] Lỗi giả lập khi cập nhật đổi mã nhiệm vụ.'), { code: 'VERSION_SNAPSHOT_FAILED', status: 500 });

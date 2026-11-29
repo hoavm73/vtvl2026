@@ -5,7 +5,7 @@ import {
   appendAuditLog,
   persistAuditLogToSupabase
 } from '@/services/storage/server-audit-store';
-import { invalidateCacheTags } from '@/services/storage/runtime-cache';
+import { cacheGetOrSet, invalidateCacheTags } from '@/services/storage/runtime-cache';
 import {
   getServerUnits,
   upsertServerUnit,
@@ -52,8 +52,8 @@ function handleUnitsError(err: unknown, fallbackMessage: string) {
 
 export async function GET() {
   try {
-    const units = await syncUnitsFromSupabase();
-    return NextResponse.json({ units });
+    const units = await cacheGetOrSet('units:catalog', ['units'], 60000, () => syncUnitsFromSupabase(), { forceSingleFlight: true });
+    return NextResponse.json({ units }, { headers: { 'Cache-Control': 'private, max-age=60' } });
   } catch (err: unknown) {
     return handleUnitsError(err, 'Lỗi máy chủ khi tải danh mục đơn vị.');
   }

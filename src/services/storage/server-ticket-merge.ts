@@ -50,10 +50,13 @@ export async function mergeApprovedTicketToUnitWorkbook(
   const unit = findHcmuteUnit(initialTicket.unitCode);
 
   return withUnitWorkbookLock(unit.code, async () => {
-    await syncServerWorkbooksFromSupabase(true, unit.code);
-    const unitTickets = await syncUnitTicketsAuthoritative(unit.code);
+    await syncUnitWorkbookIfRevisionChanged(unit.code);
     const store = loadTickets();
-    const existing = unitTickets.find((t) => t.id === ticketId) || store.get(ticketId);
+    let existing = store.get(ticketId);
+    if (!existing) {
+      const unitTickets = await syncUnitTicketsAuthoritative(unit.code);
+      existing = unitTickets.find((t) => t.id === ticketId) || store.get(ticketId);
+    }
     if (!existing) throw Object.assign(new Error('Không tìm thấy phiếu cần gộp.'), { code: 'TICKET_NOT_FOUND', status: 404 });
     if (existing.isTestData || existing.isArchived) {
       throw Object.assign(new Error('Phiếu dữ liệu thử nghiệm hoặc đã lưu trữ không được gộp vào biểu tổng hợp chính thức.'), { code: 'FORBIDDEN_TEST_OR_ARCHIVED_MERGE', status: 400 });

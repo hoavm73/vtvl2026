@@ -31,3 +31,20 @@ Tệp này định nghĩa các nguyên tắc bắt buộc dành cho mọi Develo
 - **Tên tiếng Anh chính thức:** **Ho Chi Minh City University of Technology and Engineering**.
 - **Màu chữ thương hiệu (Light Theme):** Tuyệt đối không dùng màu đen thuần (`#000000`, `text-black`, `text-slate-900`, `text-gray-900`). Bắt buộc sử dụng màu xanh thẫm thương hiệu **`rgb(0, 71, 118)`** (`#004776`).
 - **Quy tắc viết hoa tiếng Việt:** Tuân thủ quy tắc Sentence case (chỉ viết hoa chữ cái đầu câu và danh từ riêng, không viết hoa tràn lan từng từ kiểu Title Case).
+
+## 3. Quy chuẩn Hiệu năng cao & Chịu tải Production (120+ người dùng đồng thời — Zero Supabase)
+
+1. **Tuyệt đối không dùng Supabase dưới bất kỳ hình thức nào:** Mọi lưu trữ, xác thực và truy vấn chạy 100% trên **PostgreSQL 16 (`utevtvl_db`) + Prisma ORM + NextAuth v4**. Không thêm mới biến, URL hay phụ thuộc Supabase.
+2. **Chống nghẽn Event Loop & giới hạn thời gian giữ khóa (`< 100ms`):**
+   - Không chạy vòng lặp $O(N \times M)$ quét toàn trường trong các API `GET` hay bên trong `withCrossProcessLock` / `withUnitWorkbookLock`.
+   - Mọi hàm tổng hợp liên đơn vị (như `computeWorkRelationshipsAndEnrichProposals`) bắt buộc phải có **memoization theo mutation watermark + TTL** và precompute lookup map $O(1)$.
+   - Không `await` ghi nhật ký `audit_logs` bên trong đường nóng ghi phiếu/lưu bảng tính; ghi nền bất đồng bộ (`void persistAuditLogToSupabase(...).catch(() => {})`).
+3. **Cache dùng chung theo Đơn vị + Single-Flight bắt buộc:**
+   - Các API đọc dùng chung (`/api/tickets/coordinated?scope=unit`, `/api/admin/units`, `/api/workbooks/[id]`, `/api/stats/overview`) bắt buộc dùng `cacheGetOrSet(..., { forceSingleFlight: true })` và đặt khóa theo `unitCode` thay vì `email` cá nhân khi dữ liệu dùng chung cho cả đơn vị.
+4. **An toàn đồng bộ bảng tính & chống mất dữ liệu (Client-Side):**
+   - Mọi thao tác lưu bảng tính (`PUT /api/workbooks/[id]`) bắt buộc đi qua **Single-Flight Serialized Save Queue** (`workbook-sync-queue.ts`), chỉ xóa cờ `dirty` sau khi máy chủ trả `200 OK`, không tự ghi đè dữ liệu cục bộ khi đang có nội dung chưa lưu, gắn `key={`${unitCode}-${activeSheet}`}` cho bảng dữ liệu và bọc an toàn `QuotaExceededError` cho `localStorage`.
+5. **Giới hạn Runtime, Build & Sao lưu định kỳ:**
+   - Container `utevtvl-app` giữ `NODE_OPTIONS=--max-old-space-size=1536` và `mem_limit: 2g`.
+   - `deploy.sh` chạy build với `nice -n 15 ionice -c3` để không tranh CPU với Production.
+   - Duy trì cron sao lưu `scripts/backup-postgres.sh` mỗi 3 giờ (`0 */3 * * *`), lưu nén `.sql.gz` và tự dọn bản cũ hơn 7 ngày.
+   - Mọi kịch bản Stress Test chỉ được chạy kiểm thử tải đọc an toàn hoặc trên dữ liệu/môi trường cô lập, tuyệt đối không tạo rác hay làm gián đoạn phiên làm việc thật của cán bộ, giảng viên HCM-UTE.

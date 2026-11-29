@@ -93,9 +93,9 @@ echo "🛡️ Database safety check: HỢP LỆ (utevtvl_db)."
 
 echo "🏗️ [3/6] Build & khởi chạy containers (utevtvl-postgres, utevtvl-app)..."
 if docker compose version &>/dev/null; then
-  docker compose up -d --build --remove-orphans
+  nice -n 15 ionice -c3 docker compose up -d --build --remove-orphans
 elif command -v docker-compose &>/dev/null; then
-  docker-compose up -d --build --remove-orphans
+  nice -n 15 ionice -c3 docker-compose up -d --build --remove-orphans
 else
   echo "❌ Không tìm thấy docker compose!"
   exit 1

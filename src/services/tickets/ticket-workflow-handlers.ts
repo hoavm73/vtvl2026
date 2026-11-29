@@ -135,7 +135,7 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
           oldValues: { status: curCanon, versionNo: latest.currentVersionNo || 0 },
           newValues: { status: isResubmit ? 'resubmitted' : 'submitted', versionNo: ver.versionNo, changeSummary }
         });
-        await persistAuditLogToSupabase(audit);
+        void persistAuditLogToSupabase(audit).catch(() => {});
 
         const finalTicket = getTicketById(latest.id) || updated.ticket;
         const payload = { ok: true, ticket: finalTicket };
@@ -202,7 +202,7 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
         oldValues: { isMergedToB1B2: Boolean(latest.isMergedToB1B2) },
         newValues: { isMergedToB1B2: true, sourceVersion: result.ticket.currentVersionNo || 1, a2RowId: result.ticket.a2RowId, b1RowId: result.ticket.b1RowId, b2RowId: result.ticket.b2RowId || null }
       });
-      await persistAuditLogToSupabase(audit);
+      void persistAuditLogToSupabase(audit).catch(() => {});
       const payload = { ok: true, merged: true, ticket: getTicketById(latest.id) || result.ticket, unitWorkbookRevision: result.unitWorkbookRevision };
       if (idempotencyKey) {
         await saveIdempotencyResponse({ idempotencyKey, actionScope: `patch_${act}`, actorEmail: caller.email, targetId: latest.id, response: payload });
@@ -239,7 +239,7 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
         actorEmail: caller.email, actorRole: caller.role,
         oldValues: { status: curCanon }, newValues: { status: 'approved', approvedBy: caller.email, approvedAt: nowIso }
       });
-      await persistAuditLogToSupabase(audit);
+      void persistAuditLogToSupabase(audit).catch(() => {});
       const payload = { ok: true, ticket: getTicketById(latest.id) || result.ticket };
       if (idempotencyKey) {
         await saveIdempotencyResponse({ idempotencyKey, actionScope: `patch_${act}`, actorEmail: caller.email, targetId: latest.id, response: payload });
@@ -270,7 +270,7 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
         actorEmail: caller.email, actorRole: caller.role,
         oldValues: { status: curCanon }, newValues: { status: 'changes_requested', revisionReason: reasonText }
       });
-      await persistAuditLogToSupabase(audit);
+      void persistAuditLogToSupabase(audit).catch(() => {});
       return NextResponse.json({ ok: true, ticket: getTicketById(latest.id) || result.ticket });
     }
 

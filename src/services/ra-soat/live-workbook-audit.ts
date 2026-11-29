@@ -43,22 +43,29 @@ export async function runLiveWorkbookAudit(opts: {
   let remoteRev: number | null = null;
   try {
     const op = getCurrentOperatorSession();
-    const res = await fetch(`/api/workbooks/${encodeURIComponent(opts.canonicalWbId)}`, {
-      headers: buildWorkbookAuthHeaders(op),
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      const json = (await res.json()) as {
-        revision?: number;
-        data?: Record<ExcelSheetKey, GenericGridRow[]>;
-        workbook?: { revision?: number; data?: Record<ExcelSheetKey, GenericGridRow[]> };
-      };
-      const wb = json.workbook ?? json;
-      if (wb?.data) remoteData = wb.data;
-      if (typeof wb?.revision === 'number') remoteRev = wb.revision;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
+    try {
+      const res = await fetch(`/api/workbooks/${encodeURIComponent(opts.canonicalWbId)}`, {
+        headers: buildWorkbookAuthHeaders(op),
+        cache: 'no-store',
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          revision?: number;
+          data?: Record<ExcelSheetKey, GenericGridRow[]>;
+          workbook?: { revision?: number; data?: Record<ExcelSheetKey, GenericGridRow[]> };
+        };
+        const wb = json.workbook ?? json;
+        if (wb?.data) remoteData = wb.data;
+        if (typeof wb?.revision === 'number') remoteRev = wb.revision;
+      }
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
   } catch {
-    /* fallback to local cache if network unavailable */
+    /* fallback to local cache if network unavailable or timed out */
   }
 
   let chosenData: Record<ExcelSheetKey, GenericGridRow[]> | null = null;
@@ -88,7 +95,7 @@ export async function runLiveWorkbookAudit(opts: {
   if (!chosenData) {
     return {
       ok: false,
-      error: `Chưa có dữ liệu bảng tính trực tuyến cho đơn vị ${uc}. Vui lòng mở bảng tính và lưu dữ liệu trước khi kiểm tra.`
+      error: 'Không tìm thấy dữ liệu kiểm tra cho phiên hiện tại.'
     };
   }
 

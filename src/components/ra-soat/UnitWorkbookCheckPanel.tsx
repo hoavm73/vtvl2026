@@ -119,9 +119,8 @@ export function UnitWorkbookCheckPanel({
       } else if (asSampleDemo) {
         recordActivity(unitToAudit.code, unitToAudit.nameVi, 'RA_SOAT', `Xem ví dụ kiểm tra [X99] (${res.countsBySeverity.fix} mục phải sửa)`);
       }
-    } finally {
-      setAuditing(false);
-    }
+    } catch (err) { setReport(null); setContextError(err instanceof Error ? err.message : 'Không thể kiểm tra dữ liệu phiên hiện tại.'); }
+    finally { setAuditing(false); }
   }, [canonicalWbId, mode, onAuditCompleted, revision]);
 
   useEffect(() => {
@@ -161,9 +160,8 @@ export function UnitWorkbookCheckPanel({
         void syncAuditResultToSupabase(res, activeUnit.code);
         recordActivity(activeUnit.code, activeUnit.nameVi, 'RA_SOAT', `Kiểm tra ${res.filesCount} tệp Excel cho [${activeUnit.code}] (${res.countsBySeverity.fix} mục phải sửa)`);
       }
-    } finally {
-      setAuditing(false);
-    }
+    } catch (err) { setReport(null); setContextError(err instanceof Error ? err.message : 'Không thể kiểm tra dữ liệu phiên hiện tại.'); }
+    finally { setAuditing(false); }
   };
 
   const handleLoadRealTcnsTemplate = async () => {
@@ -173,9 +171,8 @@ export function UnitWorkbookCheckPanel({
       const blob = await resp.blob();
       const tcnsFile = new File([blob], 'TCNS_HCMUTE_Bo_bieu_HD07.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       await handleFilesSelected([tcnsFile], true);
-    } finally {
-      setAuditing(false);
-    }
+    } catch (err) { setReport(null); setContextError(err instanceof Error ? err.message : 'Không thể kiểm tra dữ liệu phiên hiện tại.'); }
+    finally { setAuditing(false); }
   };
 
   const handleSubmitToTcns = async () => {

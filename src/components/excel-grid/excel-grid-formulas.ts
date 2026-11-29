@@ -27,7 +27,8 @@ export function recalculateGridFormulas(
       (!t.sourceTicketId ? b1ByTask.get(String(t.maCongViec)) : undefined);
     const qty = existing?.soSpNam !== undefined && existing?.soSpNam !== null && existing?.soSpNam !== '' ? Number(existing.soSpNam) : '';
     const mins = existing?.phutThucTe !== undefined && existing?.phutThucTe !== null && existing?.phutThucTe !== '' ? Number(existing.phutThucTe) : '';
-    const extra = Number(existing?.gioBoSung) || 0;
+    const extraVal = existing?.gioBoSung === '' || existing?.gioBoSung === null || existing?.gioBoSung === undefined ? '' : (Number(existing.gioBoSung) || 0);
+    const extra = typeof extraVal === 'number' ? extraVal : 0;
     const hours = (typeof qty === 'number' && typeof mins === 'number' && qty > 0 && mins > 0) ? Math.round((qty * mins / 60) * 10) / 10 : 0;
     const total = Math.round((hours + extra) * 10) / 10;
     const rawGiaiTrinh = String(existing?.giaiTrinhKhacChuan || '');
@@ -43,7 +44,7 @@ export function recalculateGridFormulas(
       maVtvl: t.maVtvl,
       soSpNam: qty,
       phutThucTe: mins,
-      gioBoSung: extra,
+      gioBoSung: extraVal,
       gioSp: hours,
       gioTong: total,
       nguon: existing?.nguon ?? '',
@@ -78,7 +79,8 @@ export function recalculateGridFormulas(
     const b1Hours = Math.round(b1Matches.reduce((acc, b) => acc + (Number(b.gioTong) || 0), 0) * 10) / 10;
     const ctMatches = updatedB2Ct.filter((c) => c.maCongViec === taskCode);
     const sumVar = ctMatches.reduce((acc, c) => acc + (Number(c.gioBienDong) || 0), 0);
-    const newHours = Number(existing?.gioMoi) || 0;
+    const newHoursVal = existing?.gioMoi === '' || existing?.gioMoi === null || existing?.gioMoi === undefined ? '' : (Number(existing.gioMoi) || 0);
+    const newHours = typeof newHoursVal === 'number' ? newHoursVal : 0;
     const finalHours = Math.max(0, Math.round((b1Hours + sumVar + newHours) * 10) / 10);
     return {
       id: existing?.id || `b2-${taskCode}-${idx + 1}`,
@@ -86,7 +88,7 @@ export function recalculateGridFormulas(
       maVtvl: a2Item?.maVtvl || b1Item?.maVtvl || existing?.maVtvl || '',
       gioB1: b1Hours,
       gioGiam: sumVar,
-      gioMoi: newHours,
+      gioMoi: newHoursVal,
       gioSauTacDong: finalHours,
       tyLeThayDoi: b1Hours > 0 ? `${Math.round((sumVar / b1Hours) * 100)}%` : '0%',
       trangThai: existing?.trangThai || 'Đã kiểm chứng',
@@ -160,7 +162,7 @@ export function recalculateGridFormulas(
       const key = `${vCode}_${yr}`;
       if (!seenDuBaoKeys.has(key) && !existingDuBaoMap.has(key)) {
         seenDuBaoKeys.add(key);
-        duBaoSourceRows.push({ id: `dubao-${vCode}-${yr}-${idx + 1}`, maVtvl: vCode, nam: yr, bienDong: 0, noiDungThayDoi: '', canCuNguon: '' });
+        duBaoSourceRows.push({ id: `dubao-${vCode}-${yr}-${idx + 1}`, maVtvl: vCode, nam: yr, bienDong: '', noiDungThayDoi: '', canCuNguon: '' });
       }
     }
   });

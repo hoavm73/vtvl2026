@@ -51,6 +51,7 @@ export default function NghiepVuDonViPage() {
   const [recentEvents, setRecentEvents] = useState<WorkbookHistoryTimelineEvent[]>([]);
   const [unitTickets, setUnitTickets] = useState<StaffWorkTicket[]>([]);
   const [workbookData, setWorkbookData] = useState<Record<string, GenericGridRow[]> | undefined>(undefined);
+  const [liveWorkbookRev, setLiveWorkbookRev] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const isSyncingTokenRef = useRef(false);
@@ -120,13 +121,23 @@ export default function NghiepVuDonViPage() {
         setUnitTickets(Array.isArray(tJson.unitTickets) ? tJson.unitTickets : Array.isArray(tJson.tickets) ? tJson.tickets : []);
       }
       let nextWb: Record<string, GenericGridRow[]> | undefined;
+      let resolvedRev: number | undefined;
       if (wbRes.ok) {
         const wbJson = await wbRes.json().catch(() => null);
         if (wbJson?.workbook?.data) nextWb = normalizeDuplicateC1Data(wbJson.workbook.data);
         if (typeof wbJson?.workbook?.revision === 'number') {
+          resolvedRev = wbJson.workbook.revision;
           setSummary((prev) => (prev ? { ...prev, workbookRevision: wbJson.workbook.revision } : prev));
         }
       }
+      if (resolvedRev === undefined && typeof window !== 'undefined') {
+        try {
+          const revRaw = localStorage.getItem(`hcmute_vtvl_grid_rev_${selectedUnitCode}`);
+          if (revRaw !== null && revRaw !== '' && !Number.isNaN(Number(revRaw))) resolvedRev = Number(revRaw);
+        } catch { /* ignore */ }
+      }
+      if (resolvedRev !== undefined) setLiveWorkbookRev(resolvedRev);
+      else if (typeof histJson?.unitSummary?.workbookRevision === 'number') setLiveWorkbookRev(histJson.unitSummary.workbookRevision);
       if (!nextWb && typeof window !== 'undefined') {
         try { const raw = localStorage.getItem(`hcmute_vtvl_grid_${selectedUnitCode}`); if (raw) nextWb = normalizeDuplicateC1Data(JSON.parse(raw)); } catch { /* ignore */ }
       }
@@ -270,7 +281,7 @@ export default function NghiepVuDonViPage() {
         <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
       )}
       {activeTab === 'check' && (
-        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} />
+        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} />
       )}
     </div>
   );

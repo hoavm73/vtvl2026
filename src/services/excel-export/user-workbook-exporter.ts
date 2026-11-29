@@ -33,6 +33,16 @@ function triggerDownloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function excelValue(value: unknown, isNumber = false): string | number | boolean | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  if (isNumber) {
+    const n = Number(value);
+    return Number.isNaN(n) ? String(value) : n;
+  }
+  return typeof value === 'number' || typeof value === 'boolean' ? value : String(value);
+}
+
 /**
  * Nút 1: Xuất Excel dữ liệu phẳng đã tính toán trên hệ thống web (15 biểu).
  */
@@ -54,12 +64,7 @@ export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions)
       meta.columns.map((c) => `${c.colLetter}. ${c.headerName}`)
     ];
     for (const r of rows) {
-      aoa.push(meta.columns.map((c) => {
-        const val = r[c.field];
-        if (val === undefined || val === null || val === '') return '';
-        if (c.type === 'number') { const n = Number(val); return isNaN(n) ? val : n; }
-        return val;
-      }));
+      aoa.push(meta.columns.map((c) => excelValue(r[c.field], c.type === 'number')));
     }
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = meta.columns.map((c) => ({ wch: Math.max(12, Math.round(parseInt(c.width || '120', 10) / 8)) }));

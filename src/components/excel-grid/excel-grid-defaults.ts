@@ -137,9 +137,8 @@ function buildTcnsDefaultWorkbook(unitNameVi: string): Record<ExcelSheetKey, Gen
       gioB1: isQl ? '' : Math.round(sumB1), gioB2: isQl ? 0 : Math.round(sumB2), gioRong: isQl ? '' : Math.round(netHours),
       gioPp2: stdHours, nguoiQuyDoi: isQl ? '' : fteCalc, nguoiPp1: isQl ? qlPeople : 0, nguoiCanBoTri: requiredPeople,
       trangThai: 'Đã kiểm chứng', canhBao: 'ĐẠT',
-      nguonGiaiTrinh: isQl
-        ? 'Số VTVL áp dụng theo PP1; QĐ 2266, PL18 và BMTCV&KNL'
-        : 'Kết quả đo lường khối lượng công việc tại Biểu B1 kỳ 01/10/2025–30/9/2026; quỹ giờ chuẩn 1.904 giờ theo C1'
+      // Chuẩn HD07 tham chiếu: 'Số VTVL áp dụng theo PP1; QĐ 2266, PL18 và BMTCV&KNL' (xóa giải trình mẫu để người dùng tự nhập nội dung)
+      nguonGiaiTrinh: ''
     };
   });
 
@@ -148,7 +147,7 @@ function buildTcnsDefaultWorkbook(unitNameVi: string): Record<ExcelSheetKey, Gen
     const baseCount = Number(c3Rows.find((r) => r.maVtvl === c.maVtvl)?.nguoiCanBoTri) || 1;
     return D2_YEARS.map((yr) => ({
       id: `dubao-${idx + 1}-${yr}`, maVtvl: c.maVtvl, nam: yr, bienDong: 0,
-      noiDungThayDoi: `Duy trì ổn định nhân lực năm ${yr}`, canCuNguon: 'Chiến lược phát triển HCM-UTE 2026–2030',
+      noiDungThayDoi: '', canCuNguon: '',
       nguoiC3: baseCount, nguoiCanBoTriNam: baseCount, kiemTra: 'ĐẠT'
     }));
   });
@@ -160,7 +159,7 @@ function buildTcnsDefaultWorkbook(unitNameVi: string): Record<ExcelSheetKey, Gen
       return {
         id: `d2-${idx + 1}-${yr}`, maVtvl: c.maVtvl, nam: yr, soNguoiCanBoTri: targetPeople,
         soNguoiCoTheBoTri: currentPeople, bienCheGiao: currentPeople, deNghiDieuChinh: targetPeople - currentPeople,
-        trangThai: 'Đã hoàn thành ở đơn vị', nguonGiaiTrinh: `Phương án cân đối nhân sự năm ${yr}`, canhBao: 'ĐẠT'
+        trangThai: 'Đã hoàn thành ở đơn vị', nguonGiaiTrinh: '', canhBao: 'ĐẠT'
       };
     });
   });

@@ -126,8 +126,8 @@ export function createFiveYearForecastRows(
         maVtvl: selectedVtvl,
         nam: yr,
         bienDong: 0,
-        noiDungThayDoi: `Duy trì ổn định nhân lực năm ${yr}`,
-        canCuNguon: 'Chiến lược phát triển HCM-UTE 2026–2030',
+        noiDungThayDoi: '',
+        canCuNguon: '',
         nguoiC3: baseNeed,
         nguoiCanBoTriNam: baseNeed,
         kiemTra: 'ĐẠT'
@@ -141,7 +141,7 @@ export function createFiveYearForecastRows(
       soNguoiCoTheBoTri: countD1,
       bienCheGiao: countD1,
       deNghiDieuChinh: baseNeed - countD1,
-      nguonGiaiTrinh: `Phương án cân đối nhân sự năm ${yr}`,
+      nguonGiaiTrinh: '',
       canhBao: 'ĐẠT',
       trangThai: 'Đang xây dựng'
     };

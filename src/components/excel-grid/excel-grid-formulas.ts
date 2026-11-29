@@ -140,7 +140,7 @@ export function recalculateGridFormulas(
       nguoiQuyDoi: fteCalc,
       nguoiPp1: isQl ? qlPeople : 0,
       nguoiCanBoTri: people,
-      nguonGiaiTrinh: existing?.nguonGiaiTrinh ?? '',
+      nguonGiaiTrinh: String(existing?.nguonGiaiTrinh || '').includes('QĐ 2266') || String(existing?.nguonGiaiTrinh || '').includes('Biểu B1 kỳ') ? '' : (existing?.nguonGiaiTrinh ?? ''),
       canhBao: 'ĐẠT',
       trangThai: existing?.trangThai || 'Đã kiểm chứng'
     };
@@ -166,7 +166,7 @@ export function recalculateGridFormulas(
         seenDuBaoKeys.add(key);
         duBaoSourceRows.push({
           id: `dubao-${vCode}-${yr}-${idx + 1}`, maVtvl: vCode, nam: yr, bienDong: 0,
-          noiDungThayDoi: `Duy trì ổn định nhân lực năm ${yr}`, canCuNguon: 'Chiến lược phát triển HCM-UTE 2026–2030'
+          noiDungThayDoi: '', canCuNguon: ''
         });
       }
     }
@@ -179,8 +179,12 @@ export function recalculateGridFormulas(
     const isMissing = rawBienDong === '' || rawBienDong === null || rawBienDong === undefined;
     const diff = isMissing ? 0 : Number(rawBienDong);
     const alert = isMissing ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT';
+    const isSampleNd = String(r.noiDungThayDoi || '').includes('Duy trì ổn định');
+    const isSampleCc = String(r.canCuNguon || '').includes('Chiến lược phát triển');
     return {
       ...r,
+      noiDungThayDoi: isSampleNd ? '' : (r.noiDungThayDoi ?? ''),
+      canCuNguon: isSampleCc ? '' : (r.canCuNguon ?? ''),
       nguoiC3: basePeople,
       nguoiCanBoTriNam: Math.max(0, basePeople + diff),
       kiemTra: alert
@@ -230,7 +234,7 @@ export function recalculateGridFormulas(
       soNguoiCoTheBoTri: count,
       bienCheGiao: r.bienCheGiao ?? count,
       deNghiDieuChinh: isMissingAdjust ? '' : adjustVal,
-      nguonGiaiTrinh: r.nguonGiaiTrinh || (duBaoItem?.canCuNguon ? `${duBaoItem.canCuNguon} - ${duBaoItem.noiDungThayDoi}` : `Phương án cân đối nhân sự năm ${yr}`),
+      nguonGiaiTrinh: String(r.nguonGiaiTrinh || '').includes('Phương án cân đối') ? '' : (r.nguonGiaiTrinh ?? ''),
       canhBao: d2Alert,
       trangThai: r.trangThai || 'Đã hoàn thành ở đơn vị'
     };

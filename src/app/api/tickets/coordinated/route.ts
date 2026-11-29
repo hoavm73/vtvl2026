@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
   await cacheGetOrSet(
     'coord:sources:sync',
     ['coordination'],
-    5000,
+    15000,
     async () => {
       await syncAllCoordinationSources();
       return true;
@@ -72,20 +72,23 @@ export async function GET(req: NextRequest) {
   const surveyId = (sp.get('surveyId') || sp.get('id') || '').trim();
   const taskRowId = (sp.get('taskRowId') || '').trim() || undefined;
   const scope = (sp.get('scope') || '').trim();
+  const scopeLower = scope.toLowerCase();
   const myAsg = getAssignmentsForEmail(caller.email);
   const asgFp = myAsg.map((a) => `${a.unitCode.toUpperCase()}:${a.maVtvl.toUpperCase()}`).sort().join(',');
-  const coordKey = [
-    'coord:get',
-    `e:${caller.email.toLowerCase()}`,
-    `r:${caller.role}`,
-    `u:${caller.unitCode.toUpperCase()}`,
-    `sc:${scope.toLowerCase()}`,
-    `sid:${surveyId}`,
-    `tid:${taskRowId || ''}`,
-    `asg:${asgFp}`
-  ].join('|');
+  const isSharedUnitScope = !surveyId && (scopeLower === 'unit' || (scopeLower === 'all_units' && caller.isAdmin));
+  const coordKey = isSharedUnitScope
+    ? ['coord:unit', `r:${caller.role}`, `u:${caller.unitCode.toUpperCase()}`, `sc:${scopeLower}`].join('|')
+    : [
+        'coord:get',
+        `e:${caller.email.toLowerCase()}`,
+        `r:${caller.role}`,
+        `u:${caller.unitCode.toUpperCase()}`,
+        `sc:${scopeLower}`,
+        `sid:${surveyId}`,
+        `tid:${taskRowId || ''}`,
+        `asg:${asgFp}`
+      ].join('|');
 
-  const forceCache = process.env.VTVL_COORD_CACHE_FORCE === 'true';
   if (surveyId) {
     const cachedDetail = await cacheGetOrSet(
       coordKey,
@@ -99,7 +102,7 @@ export async function GET(req: NextRequest) {
         await computeWorkRelationshipsAndEnrichProposals([result.item], caller.unitCode, caller.isAdmin, true);
         return { ok: true as const, item: result.item };
       },
-      { forceSingleFlight: forceCache }
+      { forceSingleFlight: true }
     );
     if (!cachedDetail.ok) {
       return NextResponse.json({ error: cachedDetail.error, code: cachedDetail.code }, { status: cachedDetail.status });
@@ -112,24 +115,20 @@ export async function GET(req: NextRequest) {
     ['coordination', 'accounts'],
     15000,
     async () => {
-      const { items, myAssignments } = queryProposedTasksForUser(caller.email, { unitCode: caller.unitCode, scope });
+      const { items } = queryProposedTasksForUser(caller.email, { unitCode: caller.unitCode, scope });
       const relationships = await computeWorkRelationshipsAndEnrichProposals(items, caller.unitCode, caller.isAdmin, true);
-      return {
-        items,
-        total: items.length,
-        relationships,
-        myAssignments: myAssignments.map((a) => ({
-          id: a.id,
-          unitCode: a.unitCode,
-          maVtvl: a.maVtvl,
-          tenVtvl: a.tenVtvl
-        }))
-      };
+      return { items, total: items.length, relationships };
     },
-    { forceSingleFlight: forceCache }
+    { forceSingleFlight: true }
   );
 
-  return NextResponse.json(listPayload, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(
+    {
+      ...listPayload,
+      myAssignments: myAsg.map((a) => ({ id: a.id, unitCode: a.unitCode, maVtvl: a.maVtvl, tenVtvl: a.tenVtvl }))
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }
 
 export async function PATCH(req: NextRequest) {

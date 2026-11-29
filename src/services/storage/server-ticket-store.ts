@@ -266,8 +266,15 @@ export async function upsertTicketAndSyncUnit(
     createdAt: existing?.createdAt || nowIso, updatedAt: nowIso
   };
 
-  // Bắt buộc ghi DB thành công trước khi cập nhật cache bộ nhớ (không nuốt lỗi)
-  await persistTicketToSupabase(ticket, !existing);
+  // Bắt buộc ghi DB thành công trước khi cập nhật cache bộ nhớ; tự cấp lại mã công việc 1 lần nếu trùng (unit_code, ma_cong_viec)
+  try { await persistTicketToSupabase(ticket, !existing); } catch (persistErr) {
+    const msg = persistErr instanceof Error ? persistErr.message : String(persistErr);
+    if (!existing && ((msg.includes('unit_code') && msg.includes('ma_cong_viec')) || msg.includes('uq_staff_ticket_unit_task'))) {
+      ticket.maCongViec = await allocateNextTaskCodeAsync(unit.code, input.maNhiemVu, currentA2, [...store.values(), ticket], existing?.id);
+      bumpMissionCounterWatermark(unit.code, input.maNhiemVu, ticket.maCongViec);
+      await persistTicketToSupabase(ticket, true);
+    } else throw persistErr;
+  }
   saveDraftCoordinationExtras(ticket.id, ticket.coordinatedVtvls, ticket.coordinationNote);
   store.set(ticket.id, ticket);
   bumpTicketMutationWatermark(unit.code, undefined, ticket.id);

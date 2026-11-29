@@ -15,7 +15,7 @@ import { TicketStatus, toCanonicalStatus } from '@/types/staff-ticket';
 import { executePatchTicketAction } from '@/services/tickets/ticket-workflow-handlers';
 import { compensateRemoveCoordinationProjection, hasTicketOrTargetCoordination, syncSubmittedCoordinationProjection } from '@/services/tickets/vtvl-coordination-service';
 import { normalizeCoordinatedVtvls } from '@/services/tickets/vtvl-coordination-helpers';
-import { computeWorkRelationshipsAndEnrichProposals } from '@/services/storage/server-work-relationship-store';
+import { invalidateWorkRelationshipsCache } from '@/services/storage/server-work-relationship-store';
 import {
   checkTicketOptimisticConcurrency, extractIdempotencyKey, getRecordedIdempotencyResponse, saveIdempotencyResponse
 } from '@/services/storage/server-mission-counter';
@@ -163,7 +163,7 @@ export async function POST(req: NextRequest) {
             changeSummary: summaryNote, simulateFailure: Boolean(body._simulateVersionFailure)
           });
           createdVersionNo = ver.versionNo;
-          if (hasTicketOrTargetCoordination(result.ticket, latestExisting)) { await syncSubmittedCoordinationProjection(result.ticket, ver); await computeWorkRelationshipsAndEnrichProposals([], result.ticket.unitCode, caller.isAdmin).catch(() => {}); }
+          if (hasTicketOrTargetCoordination(result.ticket, latestExisting)) { await syncSubmittedCoordinationProjection(result.ticket, ver); invalidateWorkRelationshipsCache(); }
           await appendTicketStatusHistory(result.ticket, {
             surveyId: result.ticket.id, fromStatus: curCanon || 'draft', toStatus: toCanon,
             action: missionChangeNote ? 'CHANGE_MISSION_CODE' : (pendingEdit ? 'UPDATE_PENDING' : (isResubmitting ? 'RESUBMIT' : 'SUBMIT')),

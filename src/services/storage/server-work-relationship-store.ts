@@ -8,7 +8,7 @@ import {
 import { registerCacheInvalidator } from './server-file-lock';
 import { getCoordinatedCandidateTickets } from './server-coordination-store';
 import { isIsolatedLocalMode } from './server-ticket-db';
-import { loadTickets } from './server-ticket-store';
+import { getGlobalTicketMutationSeq, loadTickets } from './server-ticket-store';
 import { ensureLegacyBaselineVersion, getTicketVersions, hasStoredTicketVersions } from './server-ticket-version-store';
 import { resolveUnitVtvlName } from './server-vtvl-assignment-store';
 import { normalizeEmail } from './server-workbook-store';
@@ -29,7 +29,10 @@ export interface WorkRelationshipStoreState { manualApprovals: Record<string, Ma
 
 let memoryState: WorkRelationshipStoreState | null = null;
 let supabaseTableUnavailable = false;
-export function resetWorkRelationshipsMemoryStore(): void { memoryState = null; supabaseTableUnavailable = false; }
+let manualApprovalSeq = 0;
+let computedRelCache: { seq: number; manualSeq: number; at: number; relMap: Map<string, WorkRelationshipItem>; allComputed: WorkRelationshipItem[] } | null = null;
+export function invalidateWorkRelationshipsCache(): void { computedRelCache = null; }
+export function resetWorkRelationshipsMemoryStore(): void { memoryState = null; supabaseTableUnavailable = false; computedRelCache = null; }
 registerCacheInvalidator(resetWorkRelationshipsMemoryStore);
 
 export function makeWorkRelationshipId(sourceSurveyId: string, targetUnitCode: string, targetVtvlCode: string): string {
@@ -40,11 +43,8 @@ function loadState(): WorkRelationshipStoreState {
   if (memoryState) return memoryState;
   try {
     if (fs.existsSync(REL_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(REL_FILE, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        memoryState = { manualApprovals: parsed.manualApprovals || {}, relationships: parsed.relationships || {} };
-        return memoryState;
-      }
+      const p = JSON.parse(fs.readFileSync(REL_FILE, 'utf8'));
+      if (p && typeof p === 'object') { memoryState = { manualApprovals: p.manualApprovals || {}, relationships: p.relationships || {} }; return memoryState; }
     }
   } catch { /* ignore */ }
   memoryState = { manualApprovals: {}, relationships: {} };
@@ -155,16 +155,22 @@ async function persistRelationshipsToSupabase(items: WorkRelationshipItem[]): Pr
   } catch { /* fallback safely */ }
 }
 
-function findTargetDeclaredTicket(allTickets: StaffWorkTicket[], src: StaffWorkTicket, hostUnit: string, targetUnit: string, targetVtvl: string): StaffWorkTicket | undefined {
-  const candidates = allTickets.filter((t) => t.id !== src.id && resolveUnitCodeSafe(t.unitCode) === targetUnit && normalizeCode(t.maVtvl) === normalizeCode(targetVtvl));
+function findTargetDeclaredTicket(
+  allTickets: StaffWorkTicket[], src: StaffWorkTicket, hostUnit: string, targetUnit: string, targetVtvl: string,
+  pointsBackCache: Map<string, Set<string>>
+): StaffWorkTicket | undefined {
+  const normTarget = normalizeCode(targetVtvl);
+  const candidates = allTickets.filter((t) => t.id !== src.id && resolveUnitCodeSafe(t.unitCode) === targetUnit && normalizeCode(t.maVtvl) === normTarget);
   if (candidates.length === 0) return undefined;
-  const scored = candidates.map((cand) => {
-    const pointsBack = extractEffectiveCoordinatedVtvls(cand, targetUnit).some((rv) => resolveUnitCodeSafe(rv.targetUnitCode) === hostUnit);
-    const sameContent = Boolean(src.tenCongViec && cand.tenCongViec.toLowerCase().includes(src.tenCongViec.trim().toLowerCase().slice(0, 12)));
-    return { cand, score: (pointsBack ? 4 : 0) + (sameContent ? 2 : 0) + (toCanonicalStatus(cand.status) === 'approved' ? 1 : 0) };
-  });
-  scored.sort((a, b) => b.score - a.score || b.cand.updatedAt.localeCompare(a.cand.updatedAt));
-  return scored[0]?.cand;
+  const srcPrefix = src.tenCongViec ? src.tenCongViec.trim().toLowerCase().slice(0, 12) : '';
+  let bestCand: StaffWorkTicket | undefined, bestScore = -1;
+  for (const cand of candidates) {
+    let targetUnits = pointsBackCache.get(cand.id);
+    if (!targetUnits) { targetUnits = new Set(extractEffectiveCoordinatedVtvls(cand, targetUnit).map((rv) => resolveUnitCodeSafe(rv.targetUnitCode))); pointsBackCache.set(cand.id, targetUnits); }
+    const score = (targetUnits.has(hostUnit) ? 4 : 0) + (srcPrefix && cand.tenCongViec.toLowerCase().includes(srcPrefix) ? 2 : 0) + (toCanonicalStatus(cand.status) === 'approved' ? 1 : 0);
+    if (!bestCand || score > bestScore || (score === bestScore && cand.updatedAt > bestCand.updatedAt)) { bestCand = cand; bestScore = score; }
+  }
+  return bestCand;
 }
 
 function buildApprovalMeta(hostUnit: string, targetUnit: string, targetTicket: StaffWorkTicket | undefined, hostApproved: boolean, targetApproved: boolean, tcnsApproved: boolean): {
@@ -187,11 +193,36 @@ function buildApprovalMeta(hostUnit: string, targetUnit: string, targetTicket: S
   return { approvalLevel: 'unapproved', approvalLabel: 'Chưa phê duyệt bởi lãnh đạo 2 đơn vị', hostApprovalLabel, targetApprovalLabel };
 }
 
+function enrichProposalsAndFilter(
+  items: ProposedCoordinatedTaskItem[], relMap: Map<string, WorkRelationshipItem>,
+  allComputed: WorkRelationshipItem[], callerUnitCode: string, isAdmin: boolean
+): WorkRelationshipItem[] {
+  for (const p of items) {
+    const matchedRels = p.matchedVtvls.map((m) => relMap.get(makeWorkRelationshipId(p.surveyId, m.targetUnitCode, m.maVtvl))).filter((r): r is WorkRelationshipItem => Boolean(r));
+    const best = matchedRels.find((r) => r.isDeclaredByTargetUnit) || matchedRels[0];
+    if (!best) continue;
+    p.isDeclaredByTargetUnit = best.isDeclaredByTargetUnit; p.targetDeclaredTicketCode = best.targetDeclaredTicketCode;
+    p.targetDeclaredStatus = best.targetDeclaredStatus; p.hostUnitApproved = best.hostLeaderApproved;
+    p.targetUnitApproved = best.targetLeaderApproved; p.tcnsApproved = best.tcnsApproved;
+    p.hostApprovalLabel = best.hostApprovalLabel; p.targetApprovalLabel = best.targetApprovalLabel;
+    p.approvalBadgeText = best.approvalLabel; p.relationshipId = best.id;
+  }
+  const cleanCallerUnit = resolveUnitCodeSafe(callerUnitCode);
+  return allComputed
+    .filter((r) => (r.hostLeaderApproved || r.targetLeaderApproved || r.tcnsApproved) && (isAdmin || r.hostUnitCode === cleanCallerUnit || r.targetUnitCode === cleanCallerUnit))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function computeWorkRelationshipsAndEnrichProposals(
   items: ProposedCoordinatedTaskItem[], callerUnitCode: string, isAdmin: boolean, skipPersist = false
 ): Promise<WorkRelationshipItem[]> {
+  const curSeq = getGlobalTicketMutationSeq();
+  if (skipPersist && !isIsolatedLocalMode() && computedRelCache && computedRelCache.seq === curSeq && computedRelCache.manualSeq === manualApprovalSeq && (Date.now() - computedRelCache.at) < 15000) {
+    return enrichProposalsAndFilter(items, computedRelCache.relMap, computedRelCache.allComputed, callerUnitCode, isAdmin);
+  }
   const coordSources: Array<{ src: StaffWorkTicket; snap: WorkSurveySnapshot; targets: ReturnType<typeof extractEffectiveCoordinatedVtvls> }> = [];
   const neededTargetKeys = new Set<string>();
+  const pointsBackCache = new Map<string, Set<string>>();
   for (const src of getCoordinatedCandidateTickets()) {
     if (src.isTestData || src.isArchived || toCanonicalStatus(src.status) === 'draft') continue;
     const hasVer = hasStoredTicketVersions(src.id);
@@ -225,7 +256,7 @@ export async function computeWorkRelationshipsAndEnrichProposals(
       if (!targetUnit || !target.maVtvl) continue;
       const relId = makeWorkRelationshipId(src.id, targetUnit, target.maVtvl);
       const manual = state.manualApprovals[relId] || {};
-      const targetTicket = findTargetDeclaredTicket(ticketsByUnitVtvl.get(`${targetUnit}|${normalizeCode(target.maVtvl)}`) || [], src, hostUnit, targetUnit, target.maVtvl);
+      const targetTicket = findTargetDeclaredTicket(ticketsByUnitVtvl.get(`${targetUnit}|${normalizeCode(target.maVtvl)}`) || [], src, hostUnit, targetUnit, target.maVtvl, pointsBackCache);
       const srcApproved = toCanonicalStatus(src.status) === 'approved', tgtApproved = Boolean(targetTicket && toCanonicalStatus(targetTicket.status) === 'approved');
       const hostApproved = srcApproved || Boolean(manual.hostLeaderApproved);
       const targetApproved = tgtApproved || Boolean(manual.targetLeaderApproved);
@@ -258,24 +289,10 @@ export async function computeWorkRelationshipsAndEnrichProposals(
     }
   }
 
-  for (const p of items) {
-    const matchedRels = p.matchedVtvls.map((m) => relMap.get(makeWorkRelationshipId(p.surveyId, m.targetUnitCode, m.maVtvl))).filter((r): r is WorkRelationshipItem => Boolean(r));
-    const best = matchedRels.find((r) => r.isDeclaredByTargetUnit) || matchedRels[0];
-    if (!best) continue;
-    p.isDeclaredByTargetUnit = best.isDeclaredByTargetUnit; p.targetDeclaredTicketCode = best.targetDeclaredTicketCode;
-    p.targetDeclaredStatus = best.targetDeclaredStatus; p.hostUnitApproved = best.hostLeaderApproved;
-    p.targetUnitApproved = best.targetLeaderApproved; p.tcnsApproved = best.tcnsApproved;
-    p.hostApprovalLabel = best.hostApprovalLabel; p.targetApprovalLabel = best.targetApprovalLabel;
-    p.approvalBadgeText = best.approvalLabel; p.relationshipId = best.id;
-  }
-
   const allComputed = Array.from(relMap.values());
+  if (!isIsolatedLocalMode()) computedRelCache = { seq: curSeq, manualSeq: manualApprovalSeq, at: Date.now(), relMap, allComputed };
   if (!skipPersist) { persistState(state); await persistRelationshipsToSupabase(allComputed); }
-  const cleanCallerUnit = resolveUnitCodeSafe(callerUnitCode);
-  return allComputed
-    .filter((r) => (r.hostLeaderApproved || r.targetLeaderApproved || r.tcnsApproved) &&
-      (isAdmin || r.hostUnitCode === cleanCallerUnit || r.targetUnitCode === cleanCallerUnit))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return enrichProposalsAndFilter(items, relMap, allComputed, callerUnitCode, isAdmin);
 }
 export function getWorkRelationshipById(relationshipId: string): WorkRelationshipItem | null { return loadState().relationships[relationshipId] || null; }
 export async function setRelationshipManualApproval(params: {
@@ -285,7 +302,7 @@ export async function setRelationshipManualApproval(params: {
   if (params.side === 'host') { prev.hostLeaderApproved = params.approved; prev.hostApprovedBy = actor; prev.hostApprovedAt = nowIso; }
   else if (params.side === 'target') { prev.targetLeaderApproved = params.approved; prev.targetApprovedBy = actor; prev.targetApprovedAt = nowIso; }
   else { prev.tcnsApproved = params.approved; prev.tcnsApprovedBy = actor; prev.tcnsApprovedAt = nowIso; }
-  state.manualApprovals[params.relationshipId] = prev; persistState(state);
+  state.manualApprovals[params.relationshipId] = prev; manualApprovalSeq += 1; computedRelCache = null; persistState(state);
   const rels = await computeWorkRelationshipsAndEnrichProposals([], '', true);
   return rels.find((r) => r.id === params.relationshipId) || state.relationships[params.relationshipId] || null;
 }

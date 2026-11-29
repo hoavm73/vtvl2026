@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Prisma } from '@prisma/client';
 import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
-import { HCMUTE_UNITS } from '@/configs/hcmute-units';
+import { HCMUTE_UNITS, invalidateActiveHcmuteUnitsCache } from '@/configs/hcmute-units';
 import { getDbTestHook, isDatabaseConfigured, prisma } from './prisma';
 import { pgUpsertRows } from './postgres-rest-compat';
 import { invalidateCacheTags } from './runtime-cache';
@@ -118,6 +118,7 @@ async function deactivateUnitInDmDonVi(code: string): Promise<boolean> {
 }
 
 function persistLocalUnits(): void {
+  invalidateActiveHcmuteUnitsCache();
   if (!memoryUnits) return;
   writeJsonFileAtomic(UNITS_FILE, memoryUnits, true);
 }
@@ -168,6 +169,7 @@ export function loadServerUnits(): HcmuteUnit[] {
 export function getServerUnits(): HcmuteUnit[] { return loadServerUnits(); }
 
 export function resetUnitMemoryStore(): void {
+  invalidateActiveHcmuteUnitsCache();
   memoryUnits = null;
   lastSupabaseSyncAt = 0;
   invalidateCacheTags(['units', 'overview-stats', 'unit-monitor']);

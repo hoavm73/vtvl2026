@@ -168,3 +168,4 @@ main().catch((err) => {
   console.error('❌ [VERIFY ERROR]', err?.message || err);
   process.exit(1);
 });
+

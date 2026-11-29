@@ -172,7 +172,23 @@ export const QD2266_UNIT_NAMES: Record<string, string> = Object.fromEntries([
   ...Object.entries(INACTIVE_HISTORICAL_UNITS)
 ]);
 
+let activeUnitsCache: { units: HcmuteUnit[]; expiresAt: number } | null = null;
+
+export function invalidateActiveHcmuteUnitsCache(): void {
+  activeUnitsCache = null;
+}
+
 export function getActiveHcmuteUnits(): HcmuteUnit[] {
+  // Coordination projections resolve unit names many times in one request.
+  // Bound repeated normalization and failed circular server-module lookups.
+  if (typeof window !== 'undefined') return readActiveHcmuteUnits();
+  if (activeUnitsCache && Date.now() < activeUnitsCache.expiresAt) return activeUnitsCache.units;
+  const units = readActiveHcmuteUnits();
+  activeUnitsCache = { units, expiresAt: Date.now() + 1000 };
+  return units;
+}
+
+function readActiveHcmuteUnits(): HcmuteUnit[] {
   let list: HcmuteUnit[] | null = null;
   if (typeof window !== 'undefined') {
     try {

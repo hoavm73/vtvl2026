@@ -1,4 +1,5 @@
 import dns from 'dns';
+import { Agent } from 'https';
 import type { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
@@ -22,6 +23,7 @@ try {
 }
 
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
+const googleHttpsAgent = new Agent({ family: 4, keepAlive: true });
 const GOOGLE_CLIENT_SECRET = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
 const ALLOWED_DOMAINS = (process.env.GOOGLE_ALLOWED_HD || '')
   .split(',')
@@ -60,6 +62,7 @@ export function getAuthOptions(): NextAuthOptions {
             GoogleProvider({
               clientId,
               clientSecret,
+              httpOptions: { agent: googleHttpsAgent, timeout: 10000 },
               allowDangerousEmailAccountLinking: true,
               authorization: {
                 params: {

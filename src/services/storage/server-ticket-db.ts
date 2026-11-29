@@ -5,11 +5,9 @@ import { getDbTestHook, getPgPool, isDatabaseConfigured, prisma, toIsoString, wi
 import { pgCallSurveyRpc, pgUpsertRows } from './postgres-rest-compat';
 
 const getDbUrl = () => (process.env.DATABASE_URL || '').trim();
-
 export function isIsolatedLocalMode(): boolean {
   return process.env.VTVL_ISOLATED_LOCAL_STORE === 'true';
 }
-
 export function assertTicketDbConfigured(operation: string): boolean {
   if (isIsolatedLocalMode()) return false;
   if (!getDbUrl() && !isDatabaseConfigured()) {
@@ -25,7 +23,7 @@ export function assertTicketDbConfigured(operation: string): boolean {
 }
 
 export function createSchemaOrDbError(table: string, status: number, detailText: string): Error & { table?: string; status?: number; code?: string } {
-  const isUniqueViolation = detailText.includes('23505') || detailText.includes('P2002') || detailText.includes('uq_staff_ticket_unit_task');
+  const isUniqueViolation = detailText.includes('23505') || detailText.includes('P2002') || detailText.includes('uq_staff_ticket_unit_task') || detailText.includes('Unique constraint failed');
   if (isUniqueViolation) {
     const err = new Error(`[DUPLICATE_BUSINESS_CODE] Mã công việc đã tồn tại trong đơn vị (${detailText}).`);
     (err as unknown as { table: string; status: number; code: string }).table = table;
@@ -173,7 +171,8 @@ export async function persistTicketToSupabase(ticket: StaffWorkTicket, isNewInse
       try {
         await prisma.staff_work_tickets.create({ data });
       } catch (createErr) {
-        if ((createErr as { code?: string })?.code === 'P2002') {
+        const conflict = createErr as { code?: string; meta?: { target?: string[] } };
+        if (conflict.code === 'P2002' && Array.isArray(conflict.meta?.target) && conflict.meta.target.length === 1 && conflict.meta.target[0] === 'id') {
           await prisma.staff_work_tickets.upsert({ where: { id: ticket.id }, update: data, create: data });
         } else throw createErr;
       }

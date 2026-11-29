@@ -46,8 +46,7 @@ export async function GET(req: NextRequest) {
   if (!isIsolatedLocalMode()) {
     await Promise.all([
       syncAccountsFromSupabase().catch(() => {}),
-      syncVtvlAssignmentsFromSupabase().catch(() => {}),
-      syncServerWorkbooksFromSupabase(true).catch(() => {})
+      syncVtvlAssignmentsFromSupabase().catch(() => {})
     ]);
   }
 
@@ -59,6 +58,11 @@ export async function GET(req: NextRequest) {
     const unitCode = (sp.get('unitCode') || caller.unitCode).trim();
     const maVtvl = (sp.get('maVtvl') || '').trim();
     const targets = rawTargets ? parsePreviewTargets(rawTargets, unitCode) : (maVtvl ? [{ targetUnitCode: unitCode, maVtvl }] : []);
+    if (!isIsolatedLocalMode()) {
+      await Promise.all([...new Set(targets.map((t) => resolveUnitCodeSafe(t.targetUnitCode)))].map(
+        (targetUnit) => syncServerWorkbooksFromSupabase(false, targetUnit).catch(() => {})
+      ));
+    }
     const previews = previewRecipientsForTargets(targets).map((p) => ({
       ...p,
       // Bảo toàn tối thiểu dữ liệu: chỉ trả tên hiển thị + đơn vị ở khung xem trước
@@ -70,6 +74,7 @@ export async function GET(req: NextRequest) {
   if (mode === 'unit-catalog') {
     const requestedUnit = resolveUnitCodeSafe(sp.get('unitCode') || caller.unitCode);
     const unit = findHcmuteUnit(requestedUnit);
+    if (!isIsolatedLocalMode()) await syncServerWorkbooksFromSupabase(false, unit.code).catch(() => {});
     const wb = getOrCreateWorkbook(unit.code, '01/10/2025–30/9/2026', caller.email, caller.role);
     const c1 = Array.isArray(wb.data?.C1) ? wb.data.C1 : [];
     const options = c1

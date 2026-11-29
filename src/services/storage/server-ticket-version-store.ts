@@ -176,8 +176,12 @@ export async function createImmutableSurveyVersion(input: CreateVersionInput): P
     await fetchTicketVersionsFromSupabase(input.surveyId).catch(() => {});
   }
   const existing = store[input.surveyId] ? [...store[input.surveyId]] : [];
+  // Persisted history can be newer than both the ticket row and the local cache.
+  const persistedMax = !isIsolatedLocalMode() && isDatabaseConfigured()
+    ? Number((await prisma.work_survey_versions.aggregate({ where: { survey_id: input.surveyId }, _max: { version_no: true } }))._max.version_no || 0) : 0;
   const nextVersionNo =
     Math.max(
+      persistedMax,
       Number(input.ticket.currentVersionNo) || 0,
       existing.reduce((max, v) => Math.max(max, v.versionNo), 0)
     ) + 1;
@@ -213,7 +217,7 @@ export async function createImmutableSurveyVersion(input: CreateVersionInput): P
     } catch (e) {
       const errText = e instanceof Error ? e.message : String(e);
       if (process.env.NODE_ENV === 'production') {
-        const isSchemaErr = errText.includes('42P01') || errText.includes('work_survey_versions');
+        const isSchemaErr = ['P2021', 'P2022'].includes((e as { code?: string })?.code || '') || errText.includes('42P01');
         const err = new Error(
           isSchemaErr
             ? `[DATABASE_SCHEMA_OUTDATED] Thiếu bảng hoặc cột work_survey_versions trên PostgreSQL: ${errText}`

@@ -72,10 +72,9 @@ export async function runLiveWorkbookAudit(opts: {
       chosenData = remoteData;
       chosenRev = remoteRev;
     } else {
-      const actualRev = remoteRev ?? localRev ?? 'chưa đồng bộ';
       return {
         ok: false,
-        error: `Dữ liệu kiểm tra không cùng phiên với bảng tính đang mở (phiên đang mở: v${opts.expectedRevision}, phiên kiểm tra được: v${actualRev}). Vui lòng lưu hoặc tải lại bảng tính trước khi kiểm tra.`
+        error: 'Dữ liệu kiểm tra không cùng phiên với bảng tính hiện tại.'
       };
     }
   } else if (remoteData && (remoteRev ?? 0) >= (localRev ?? -1)) {

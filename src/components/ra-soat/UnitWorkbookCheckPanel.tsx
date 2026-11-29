@@ -225,7 +225,7 @@ export function UnitWorkbookCheckPanel({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-[#004776]">Đơn vị: [{activeUnit.code}] {activeUnit.nameVi}</span>
             <span>·</span>
-            <span className="tabular-nums">Phiên bản: v{revision || 1}</span>
+            <span className="tabular-nums">Phiên đang kiểm tra: {report?.unitSummaries[0]?.version || (typeof revision === 'number' ? `v${revision}` : 'Đang đồng bộ...')}</span>
             {reviewStatusLabel && <span className="px-2 py-0.5 rounded-full bg-[#eef5ff] text-[#004776] font-semibold">{reviewStatusLabel}</span>}
           </div>
           <div className="inline-flex items-center gap-1.5">

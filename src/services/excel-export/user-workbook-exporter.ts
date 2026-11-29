@@ -7,6 +7,7 @@ import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
 import { HD07_SHEET_MAPPINGS, injectRowsIntoHd07SheetXml, resolveSheetFileMap } from './hd07-template-injector';
 import {
   extractRow3Formulas,
+  sanitizeB1TimeFormulaXml,
   sanitizeC1ZeroCustomHoursFormulaXml,
   sanitizeKiemTraBrokenRefsXml,
   verifySheetFormulaContinuity,
@@ -55,7 +56,7 @@ export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions)
     for (const r of rows) {
       aoa.push(meta.columns.map((c) => {
         const val = r[c.field];
-        if (val === undefined || val === null) return '';
+        if (val === undefined || val === null || val === '') return '';
         if (c.type === 'number') { const n = Number(val); return isNaN(n) ? val : n; }
         return val;
       }));
@@ -81,13 +82,16 @@ function prepareHd07RowsForExport(
   if (key === 'B1') {
     return rows.map((r) => {
       const rawStatus = String(r.trangThaiCanCu || '').trim();
-      const isValidB1Status = rawStatus === 'Có định mức' || rawStatus === 'Kiểm đếm, ước lượng thực tế';
+      const isValidB1Status =
+        rawStatus === 'Đã kiểm chứng' ||
+        rawStatus === 'Có định mức' ||
+        rawStatus === 'Kiểm đếm, ước lượng thực tế';
       const pp = String(r.ppThucTe || '').trim().toLowerCase();
       const resolvedStatus = isValidB1Status
         ? rawStatus
         : pp.includes('bấm giờ')
           ? 'Có định mức'
-          : 'Kiểm đếm, ước lượng thực tế';
+          : 'Đã kiểm chứng';
       return {
         ...r,
         ppThucTe: r.ppThucTe || 'Ước lượng chuyên gia',
@@ -172,6 +176,9 @@ export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExpo
     const formulaCols = Array.from(extractRow3Formulas(xml).keys());
     const rows = prepareHd07RowsForExport(mapping.sheetKey, opts.data[mapping.sheetKey] || [], period);
     let updatedXml = injectRowsIntoHd07SheetXml(xml, mapping, rows);
+    if (mapping.sheetKey === 'B1') {
+      updatedXml = sanitizeB1TimeFormulaXml(updatedXml);
+    }
     if (mapping.sheetKey === 'C1') {
       updatedXml = sanitizeC1ZeroCustomHoursFormulaXml(updatedXml);
     }

@@ -94,11 +94,52 @@ export function sanitizeKiemTraBrokenRefsXml(xml: string): string {
 }
 
 export function sanitizeC1ZeroCustomHoursFormulaXml(xml: string): string {
-  return xml.replace(/(<f(?:\s[^>]*)?>)([\s\S]*?)(<\/f>)/g, (full, open: string, formula: string, close: string) => {
-    if (!/H\d+&lt;&gt;""/.test(formula)) return full;
-    const updated = formula.replace(/H(\d+)&lt;&gt;""/g, 'AND(ISNUMBER(H$1),H$1&gt;0)');
-    return `${open}${updated}${close}`;
-  });
+  return xml.replace(
+    /<c r="([EK])(\d+)"([^>]*)>([\s\S]*?)<\/c>/g,
+    (full, col: string, rowStr: string, attrs: string, inner: string) => {
+      const fMatch = inner.match(/<f([^>]*)>([\s\S]*?)<\/f>/);
+      if (!fMatch) return full;
+      const r = rowStr;
+      let nextFormula = fMatch[2];
+      if (col === 'E') {
+        nextFormula = `IF(A${r}="","",IF(J${r}="Phổ biến (40 giờ/tuần)",QUY_GIO_PP2,IF(J${r}="Đặc thù",IF(AND(ISNUMBER(H${r}),H${r}&gt;0,F${r}&lt;&gt;"",I${r}="Đã kiểm chứng"),H${r},""),"")))`;
+      } else if (col === 'K') {
+        nextFormula = nextFormula.replace(
+          new RegExp(`H${r}&lt;&gt;""`, 'g'),
+          `AND(ISNUMBER(H${r}),H${r}&gt;0,J${r}="Đặc thù")`
+        );
+      }
+      if (nextFormula === fMatch[2]) return full;
+      const updatedInner = inner.replace(/<f([^>]*)>[\s\S]*?<\/f>/, `<f$1>${nextFormula}</f>`);
+      return `<c r="${col}${r}"${attrs}>${updatedInner}</c>`;
+    }
+  );
+}
+
+export function sanitizeB1TimeFormulaXml(xml: string): string {
+  return xml.replace(
+    /<c r="([PQ])(\d+)"([^>]*)>([\s\S]*?)<\/c>/g,
+    (full, col: string, rowStr: string, attrs: string, inner: string) => {
+      const fMatch = inner.match(/<f([^>]*)>([\s\S]*?)<\/f>/);
+      if (!fMatch) return full;
+      const r = rowStr;
+      let nextFormula = fMatch[2];
+      if (col === 'P') {
+        nextFormula = nextFormula.replace(
+          `OR(J${r}="Kiểm đếm, ước lượng thực tế",AND(J${r}="Có định mức",I${r}&lt;&gt;""))`,
+          `OR(AND(J${r}="Đã kiểm chứng",I${r}&lt;&gt;""),J${r}="Kiểm đếm, ước lượng thực tế",AND(J${r}="Có định mức",I${r}&lt;&gt;""))`
+        );
+      } else if (col === 'Q') {
+        nextFormula = nextFormula.replace(
+          `IF(J${r}="Có định mức","Định mức: "&amp;I${r},"Ước lượng thực tế"&amp;IF(I${r}="","","; "&amp;I${r}))`,
+          `IF(J${r}="Có định mức","Định mức: "&amp;I${r},IF(J${r}="Đã kiểm chứng","Đã kiểm chứng: "&amp;I${r},"Ước lượng thực tế"&amp;IF(I${r}="","","; "&amp;I${r})))`
+        );
+      }
+      if (nextFormula === fMatch[2]) return full;
+      const updatedInner = inner.replace(/<f([^>]*)>[\s\S]*?<\/f>/, `<f$1>${nextFormula}</f>`);
+      return `<c r="${col}${r}"${attrs}>${updatedInner}</c>`;
+    }
+  );
 }
 
 export function verifySheetXmlNoExcelErrors(sheetName: string, xml: string): string[] {

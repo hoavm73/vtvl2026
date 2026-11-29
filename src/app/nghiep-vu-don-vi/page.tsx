@@ -123,6 +123,9 @@ export default function NghiepVuDonViPage() {
       if (wbRes.ok) {
         const wbJson = await wbRes.json().catch(() => null);
         if (wbJson?.workbook?.data) nextWb = normalizeDuplicateC1Data(wbJson.workbook.data);
+        if (typeof wbJson?.workbook?.revision === 'number') {
+          setSummary((prev) => (prev ? { ...prev, workbookRevision: wbJson.workbook.revision } : prev));
+        }
       }
       if (!nextWb && typeof window !== 'undefined') {
         try { const raw = localStorage.getItem(`hcmute_vtvl_grid_${selectedUnitCode}`); if (raw) nextWb = normalizeDuplicateC1Data(JSON.parse(raw)); } catch { /* ignore */ }
@@ -146,6 +149,9 @@ export default function NghiepVuDonViPage() {
     setActiveTab(tab);
     syncContextQueryParams({ tab, unitCode: selectedUnitCode, workbookId: canonicalWbId }, 'push');
     window.dispatchEvent(new CustomEvent('vtvl-unit-tab-changed', { detail: { tab } }));
+    if (tab === 'check' || tab === 'history' || tab === 'overview') {
+      void loadUnitWorkspaceData();
+    }
   };
 
   const handleUnitChange = (nextUnit: string) => {
@@ -264,7 +270,7 @@ export default function NghiepVuDonViPage() {
         <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
       )}
       {activeTab === 'check' && (
-        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={summary?.workbookRevision || 1} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} />
+        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} />
       )}
     </div>
   );

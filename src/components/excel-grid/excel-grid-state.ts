@@ -23,6 +23,21 @@ function getInitialUnitCode(fallback: string): string {
   } catch { return fallback; }
 }
 
+function hydrateGridData(raw: Record<ExcelSheetKey, GenericGridRow[]>, code: string): Record<ExcelSheetKey, GenericGridRow[]> {
+  const unit = findHcmuteUnit(code);
+  const cleaned = normalizeDuplicateC1Data(raw);
+  return recalculateGridFormulas(
+    {
+      ...cleaned,
+      A1: normalizeA1Rows(cleaned.A1, unit.code, unit.nameVi),
+      C2: normalizeC2Rows(cleaned.C2, cleaned.C1 || []),
+      D1: normalizeD1Rows(cleaned.D1, cleaned.C1 || [], unit.nameVi)
+    },
+    unit.code,
+    unit.nameVi
+  );
+}
+
 export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, initialSheet?: ExcelSheetKey, hasExplicitUnit = false) {
   const [unitCode, setUnitCode] = useState(initialUnitCode);
   const [orderMode, setOrderMode] = useState<SheetOrderMode>('excel');
@@ -36,7 +51,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(`hcmute_vtvl_grid_${initialUnitCode.toUpperCase()}`);
-        if (stored) return normalizeDuplicateC1Data(JSON.parse(stored));
+        if (stored) return hydrateGridData(JSON.parse(stored), initialUnitCode);
       } catch { /* ignore */ }
     }
     return buildDefaultGridWorkbook(initialUnitCode);
@@ -47,7 +62,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     try {
       const stored = localStorage.getItem(`hcmute_vtvl_grid_${code.toUpperCase()}`);
       if (stored) {
-        const cleaned = normalizeDuplicateC1Data(JSON.parse(stored));
+        const cleaned = hydrateGridData(JSON.parse(stored), code);
         setData(cleaned);
         safeSetUnitGridOnly(code, cleaned);
         return;
@@ -68,7 +83,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
       try {
         const stored = localStorage.getItem(`hcmute_vtvl_grid_${newUnitCode.toUpperCase()}`);
         if (stored) {
-          fresh = normalizeDuplicateC1Data(JSON.parse(stored));
+          fresh = hydrateGridData(JSON.parse(stored), newUnitCode);
           safeSetUnitGridOnly(newUnitCode, fresh);
         }
       } catch { /* ignore */ }
@@ -108,8 +123,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
   const restoreWorkbookData = useCallback((restoredData: Record<ExcelSheetKey, GenericGridRow[]>, newUnitCode?: string, resetSheet = false) => {
     const resolvedUnit = findHcmuteUnit(newUnitCode || unitCode);
     if (newUnitCode) setUnitCode(newUnitCode);
-    const cleaned = normalizeDuplicateC1Data(restoredData);
-    setData({ ...cleaned, A1: normalizeA1Rows(cleaned.A1, resolvedUnit.code, resolvedUnit.nameVi), C2: normalizeC2Rows(cleaned.C2, cleaned.C1 || []), D1: normalizeD1Rows(cleaned.D1, cleaned.C1 || [], resolvedUnit.nameVi) });
+    setData(hydrateGridData(restoredData, resolvedUnit.code));
     if (resetSheet) setActiveSheet('A1');
   }, [unitCode]);
 

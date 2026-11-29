@@ -158,6 +158,20 @@ export function resolveUniqueC1Code(
   return baseCode;
 }
 
+export function normalizeDuplicateC1Data<T extends Record<string, GenericGridRow[]>>(data: T): T {
+  const seen = new Set<string>(), dedupedC1: GenericGridRow[] = [];
+  for (const row of (data.C1 || [])) {
+    const raw = String(row.maVtvl || '').trim().toUpperCase();
+    if (!raw) { dedupedC1.push(row); continue; }
+    const base = raw.replace(/-\d+$/, '');
+    if (seen.has(base)) continue;
+    seen.add(base);
+    dedupedC1.push(raw === base ? row : { ...row, maVtvl: base });
+  }
+  const stripSuffix = (rows?: GenericGridRow[]) => (rows || []).map((r) => (/-\d+$/.test(String(r.maVtvl || '').trim()) ? { ...r, maVtvl: String(r.maVtvl).trim().replace(/-\d+$/, '') } : r));
+  return { ...data, C1: dedupedC1, A2: stripSuffix(data.A2), B1: stripSuffix(data.B1), D1: stripSuffix(data.D1) } as T;
+}
+
 export function getNextCustomVtvlCode(
   c1Rows: GenericGridRow[],
   rowId: string,

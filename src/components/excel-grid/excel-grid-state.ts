@@ -5,7 +5,7 @@ import { recalculateGridFormulas } from './excel-grid-formulas';
 import { normalizeC2Rows, normalizeD1Rows } from './excel-c2-d1-helpers';
 import { normalizeA1Rows } from '@/services/a1/a1-validation';
 import { getNextMissionCode, getNextTaskCode, buildNewGridRow, handleSyncDeleteRow, syncFiveYearVtvlSelect } from './excel-grid-code-helpers';
-import { isMissionCodeDuplicate, performSplitMission, moveRowByDirection, sortA1RowsByMissionCode, buildAuditLogEntry, syncA1MissionChange, syncC1VtvlChange } from './excel-grid-a1-helpers';
+import { isMissionCodeDuplicate, performSplitMission, moveRowByDirection, sortA1RowsByMissionCode, buildAuditLogEntry, syncA1MissionChange, syncC1VtvlChange, normalizeDuplicateC1Data } from './excel-grid-a1-helpers';
 import { validateRowDeletion } from './excel-grid-delete-guards';
 import { buildFullPl1C1Rows, buildFullPl1C2Rows, buildRecommendedC1Rows } from '@/configs/hcmute-pl1-builder';
 import { PL1_VTVL_CATALOG } from '@/configs/hcmute-pl1-catalog';
@@ -92,12 +92,8 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
   const restoreWorkbookData = useCallback((restoredData: Record<ExcelSheetKey, GenericGridRow[]>, newUnitCode?: string, resetSheet = false) => {
     const resolvedUnit = findHcmuteUnit(newUnitCode || unitCode);
     if (newUnitCode) setUnitCode(newUnitCode);
-    setData({
-      ...restoredData,
-      A1: normalizeA1Rows(restoredData.A1, resolvedUnit.code, resolvedUnit.nameVi),
-      C2: normalizeC2Rows(restoredData.C2, restoredData.C1 || []),
-      D1: normalizeD1Rows(restoredData.D1, restoredData.C1 || [], resolvedUnit.nameVi)
-    });
+    const cleaned = normalizeDuplicateC1Data(restoredData);
+    setData({ ...cleaned, A1: normalizeA1Rows(cleaned.A1, resolvedUnit.code, resolvedUnit.nameVi), C2: normalizeC2Rows(cleaned.C2, cleaned.C1 || []), D1: normalizeD1Rows(cleaned.D1, cleaned.C1 || [], resolvedUnit.nameVi) });
     if (resetSheet) setActiveSheet('A1');
   }, [unitCode]);
 

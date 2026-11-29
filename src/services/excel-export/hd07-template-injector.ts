@@ -45,7 +45,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     sheetName: '3. B1_KhoiLuong',
     sheetKey: 'B1',
     maxTemplateRow: 856,
-    clearCols: ['A', 'C', 'D', 'E', 'H', 'I', 'S'],
+    clearCols: ['A', 'C', 'D', 'E', 'H', 'I', 'J', 'K', 'L', 'S'],
     columns: [
       { col: 'A', field: 'maCongViec' },
       { col: 'C', field: 'soSpNam', isNumber: true },
@@ -53,6 +53,9 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
       { col: 'E', field: 'gioBoSung', isNumber: true },
       { col: 'H', field: 'nguon' },
       { col: 'I', field: 'ppThucTe' },
+      { col: 'J', field: 'trangThaiCanCu' },
+      { col: 'K', field: 'ky' },
+      { col: 'L', field: 'maSpChuan' },
       { col: 'S', field: 'giaiTrinhKhacChuan' }
     ]
   },
@@ -60,12 +63,20 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     sheetName: '4. B2_CT_TacDong',
     sheetKey: 'B2_CT',
     maxTemplateRow: 202,
-    clearCols: ['A', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'M'],
+    clearCols: ['A', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'M', 'S'],
     columns: [
       { col: 'A', field: 'maCongViec' },
       { col: 'C', field: 'loaiTacDong' },
       { col: 'D', field: 'congDoan' },
-      { col: 'J', field: 'vanBan' }
+      { col: 'E', field: 'spApDung', isNumber: true },
+      { col: 'F', field: 'phutTruoc', isNumber: true },
+      { col: 'G', field: 'phutSau', isNumber: true },
+      { col: 'I', field: 'gioViecMoi', isNumber: true },
+      { col: 'J', field: 'vanBan' },
+      { col: 'K', field: 'ky' },
+      { col: 'L', field: 'coSoB1' },
+      { col: 'M', field: 'trangThai' },
+      { col: 'S', field: 'doiChieuTrung' }
     ]
   },
   {
@@ -109,6 +120,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
       { col: 'A', field: 'maVtvl' },
       { col: 'B', field: 'phuongPhap' },
       { col: 'H', field: 'nguoiPp1', isNumber: true },
+      { col: 'I', field: 'nguoiPp3', isNumber: true },
       { col: 'J', field: 'nguoiCanBoTri', isNumber: true },
       { col: 'K', field: 'nguonGiaiTrinh' },
       { col: 'L', field: 'trangThai' }
@@ -135,14 +147,16 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     sheetName: '10. D2_PhuongAn',
     sheetKey: 'D2',
     maxTemplateRow: 1768,
-    clearCols: ['A', 'B', 'E', 'F', 'G', 'H', 'I'],
+    clearCols: ['A', 'B', 'E', 'F', 'G', 'H', 'I', 'N'],
     columns: [
       { col: 'A', field: 'maVtvl' },
       { col: 'B', field: 'nam', isNumber: true },
       { col: 'E', field: 'bienCheGiao', isNumber: true },
+      { col: 'F', field: 'dieuChuyen', isNumber: true },
       { col: 'G', field: 'deNghiDieuChinh', isNumber: true },
       { col: 'H', field: 'nguonGiaiTrinh' },
-      { col: 'I', field: 'trangThai' }
+      { col: 'I', field: 'trangThai' },
+      { col: 'N', field: 'vanBan' }
     ]
   },
   {
@@ -155,7 +169,24 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
       { col: 'B', field: 'nam', isNumber: true },
       { col: 'C', field: 'bienDong', isNumber: true },
       { col: 'D', field: 'noiDungThayDoi' },
-      { col: 'E', field: 'canCuNguon' }
+      { col: 'E', field: 'canCuNguon' },
+      { col: 'F', field: 'trangThaiXacNhan' }
+    ]
+  },
+  {
+    sheetName: '11. DM_SAN_PHAM',
+    sheetKey: 'DM_SP',
+    maxTemplateRow: 697,
+    clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    columns: [
+      { col: 'A', field: 'maSpChuan' },
+      { col: 'B', field: 'tenSp' },
+      { col: 'C', field: 'linhVuc' },
+      { col: 'D', field: 'nhom' },
+      { col: 'E', field: 'phutChuan', isNumber: true },
+      { col: 'F', field: 'vanBan' },
+      { col: 'G', field: 'trangThai' },
+      { col: 'H', field: 'coQuan' }
     ]
   },
   {

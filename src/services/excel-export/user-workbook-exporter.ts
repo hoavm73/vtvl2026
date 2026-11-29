@@ -66,12 +66,62 @@ export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions)
   return fileName;
 }
 
+function prepareHd07RowsForExport(
+  key: ExcelSheetKey,
+  rows: GenericGridRow[],
+  period: string
+): GenericGridRow[] {
+  if (key === 'B1') {
+    return rows.map((r) => ({
+      ...r,
+      trangThaiCanCu: r.trangThaiCanCu || 'Đã kiểm chứng',
+      ky: r.ky || period,
+      nguon: r.nguon || 'Số liệu đơn vị'
+    }));
+  }
+  if (key === 'B2_CT') {
+    return rows.map((r) => {
+      const diff = Number(r.gioBienDong) || 0;
+      return {
+        ...r,
+        spApDung: diff < 0 ? 1 : '',
+        phutTruoc: diff < 0 ? Math.abs(diff) * 60 : '',
+        phutSau: diff < 0 ? 0 : '',
+        gioViecMoi: diff > 0 ? diff : '',
+        ky: r.ky || period,
+        coSoB1: r.coSoB1 || 'Trước thực hiện',
+        trangThai: r.trangThai || 'Đã kiểm chứng',
+        doiChieuTrung: r.doiChieuTrung || 'Đã đối chiếu'
+      };
+    });
+  }
+  if (key === 'C1') {
+    return rows.map((r) => ({
+      ...r,
+      quyetDinh: r.quyetDinh || 'Chờ quyết định',
+      canCuQuyGio: r.canCuQuyGio || 'Mức chung 1.904 giờ',
+      xacNhanGioRieng: r.xacNhanGioRieng || 'Không'
+    }));
+  }
+  if (key === 'DU_BAO') {
+    return rows.map((r) => ({
+      ...r,
+      trangThaiXacNhan: r.trangThaiXacNhan || r.trangThai || 'Đã kiểm chứng'
+    }));
+  }
+  if (key === 'D2') {
+    return rows.map((r) => ({ ...r, dieuChuyen: r.dieuChuyen ?? 0 }));
+  }
+  return rows;
+}
+
 /**
  * Nút 2: Xuất file đối chiếu chuẩn 30 sheet HD07 (chỉ điền ô nhập liệu, giữ nguyên toàn bộ công thức Excel).
  */
 export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
   const compactDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const fileName = `HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu_${opts.unitCode}_${compactDate}.xlsx`;
+  const period = opts.reportingPeriod || '01/10/2025–30/9/2026';
 
   const res = await fetch('/mau/HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu.xlsx', { cache: 'no-store' });
   if (!res.ok) throw new Error(`Không tải được tệp mẫu HD07 (HTTP ${res.status})`);
@@ -85,7 +135,7 @@ export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExpo
     const f = zip.file(targetFile);
     if (!f) continue;
     const xml = await f.async('string');
-    const rows = opts.data[mapping.sheetKey] || [];
+    const rows = prepareHd07RowsForExport(mapping.sheetKey, opts.data[mapping.sheetKey] || [], period);
     zip.file(targetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
   }
 

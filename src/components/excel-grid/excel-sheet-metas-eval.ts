@@ -86,7 +86,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
       { colLetter: 'D', field: 'noiDungThayDoi', headerName: 'Nội dung thay đổi', width: '260px', required: true },
       { colLetter: 'E', field: 'canCuNguon', headerName: 'Căn cứ nguồn', width: '200px', required: true },
       { colLetter: 'G', field: 'nguoiC3', headerName: 'Người C3 năm cơ sở', width: '130px', isFormula: true, formulaHint: '=INDEX(C3!J,...)' },
-      { colLetter: 'H', field: 'nguoiCanBoTriNam', headerName: 'Người cần bố trí trong năm', width: '160px', isFormula: true, formulaHint: '=G+C' },
+      { colLetter: 'H', field: 'nguoiCanBoTriNam', headerName: 'Người cần bố trí trong năm', width: '160px', isFormula: true, formulaHint: 'Cộng dồn năm trước + biến động (+/-)' },
       { colLetter: 'I', field: 'kiemTra', headerName: 'Kiểm tra, đối chiếu', width: '180px', type: 'status' }
     ]
   },

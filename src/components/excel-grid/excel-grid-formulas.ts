@@ -25,14 +25,10 @@ export function recalculateGridFormulas(
       (t.sourceTicketId ? b1ByTicket.get(String(t.sourceTicketId)) : undefined) ||
       (mappedB1Id ? b1ById.get(mappedB1Id) : undefined) ||
       (!t.sourceTicketId ? b1ByTask.get(String(t.maCongViec)) : undefined);
-    const rawQty = existing?.soSpNam;
-    const rawMins = existing?.phutThucTe;
-    const qty = rawQty !== undefined && rawQty !== null && rawQty !== '' ? Number(rawQty) : '';
-    const mins = rawMins !== undefined && rawMins !== null && rawMins !== '' ? Number(rawMins) : '';
-    const extra = existing?.gioBoSung !== undefined && existing?.gioBoSung !== null && existing?.gioBoSung !== '' ? Number(existing.gioBoSung) : 0;
-    const numQty = typeof qty === 'number' ? qty : 0;
-    const numMins = typeof mins === 'number' ? mins : 0;
-    const hours = (numQty > 0 && numMins > 0) ? Math.round((numQty * numMins / 60) * 10) / 10 : 0;
+    const qty = existing?.soSpNam !== undefined && existing?.soSpNam !== null && existing?.soSpNam !== '' ? Number(existing.soSpNam) : '';
+    const mins = existing?.phutThucTe !== undefined && existing?.phutThucTe !== null && existing?.phutThucTe !== '' ? Number(existing.phutThucTe) : '';
+    const extra = Number(existing?.gioBoSung) || 0;
+    const hours = (typeof qty === 'number' && typeof mins === 'number' && qty > 0 && mins > 0) ? Math.round((qty * mins / 60) * 10) / 10 : 0;
     const total = Math.round((hours + extra) * 10) / 10;
     const rawGiaiTrinh = String(existing?.giaiTrinhKhacChuan || '');
     let b1Alert = total > 0 ? 'ĐẠT' : 'CHƯA ĐẠT';
@@ -164,30 +160,36 @@ export function recalculateGridFormulas(
       const key = `${vCode}_${yr}`;
       if (!seenDuBaoKeys.has(key) && !existingDuBaoMap.has(key)) {
         seenDuBaoKeys.add(key);
-        duBaoSourceRows.push({
-          id: `dubao-${vCode}-${yr}-${idx + 1}`, maVtvl: vCode, nam: yr, bienDong: 0,
-          noiDungThayDoi: '', canCuNguon: ''
-        });
+        duBaoSourceRows.push({ id: `dubao-${vCode}-${yr}-${idx + 1}`, maVtvl: vCode, nam: yr, bienDong: 0, noiDungThayDoi: '', canCuNguon: '' });
       }
     }
   });
+  const duBaoLookupRaw = new Map(duBaoSourceRows.map((r) => [`${String(r.maVtvl || '')}_${String(r.nam || '')}`, r]));
+  const cumNeedMap = new Map<string, number>();
+  c1Positions.forEach((c) => {
+    const vCode = String(c.maVtvl || '').trim();
+    const c3Match = updatedC3.find((row) => row.maVtvl === vCode);
+    let run = Number(c3Match?.nguoiCanBoTri) || 1;
+    for (const yr of FORECAST_YEARS) {
+      const r = duBaoLookupRaw.get(`${vCode}_${yr}`);
+      const raw = r?.bienDong;
+      run = Math.max(0, run + (raw !== '' && raw !== null && raw !== undefined ? Number(raw) : 0));
+      cumNeedMap.set(`${vCode}_${yr}`, run);
+    }
+  });
   const updatedDuBao: GenericGridRow[] = duBaoSourceRows.map((r) => {
-    const vCode = String(r.maVtvl || '');
+    const vCode = String(r.maVtvl || ''), yr = String(r.nam || '');
     const c3Match = updatedC3.find((c) => c.maVtvl === vCode);
     const basePeople = Number(c3Match?.nguoiCanBoTri) || Number(r.nguoiC3) || 1;
-    const rawBienDong = r.bienDong;
-    const isMissing = rawBienDong === '' || rawBienDong === null || rawBienDong === undefined;
-    const diff = isMissing ? 0 : Number(rawBienDong);
-    const alert = isMissing ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT';
-    const isSampleNd = String(r.noiDungThayDoi || '').includes('Duy trì ổn định');
-    const isSampleCc = String(r.canCuNguon || '').includes('Chiến lược phát triển');
+    const isMissing = r.bienDong === '' || r.bienDong === null || r.bienDong === undefined;
+    const need = cumNeedMap.get(`${vCode}_${yr}`) ?? Math.max(0, basePeople + (Number(r.bienDong) || 0));
     return {
       ...r,
-      noiDungThayDoi: isSampleNd ? '' : (r.noiDungThayDoi ?? ''),
-      canCuNguon: isSampleCc ? '' : (r.canCuNguon ?? ''),
+      noiDungThayDoi: String(r.noiDungThayDoi || '').includes('Duy trì ổn định') ? '' : (r.noiDungThayDoi ?? ''),
+      canCuNguon: String(r.canCuNguon || '').includes('Chiến lược phát triển') ? '' : (r.canCuNguon ?? ''),
       nguoiC3: basePeople,
-      nguoiCanBoTriNam: Math.max(0, basePeople + diff),
-      kiemTra: alert
+      nguoiCanBoTriNam: need,
+      kiemTra: isMissing ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT'
     };
   });
   next.DU_BAO = updatedDuBao;

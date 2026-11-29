@@ -81,10 +81,13 @@ export async function downloadD1TemplateExcel(
   if (sheetFile) {
     let xml = await sheetFile.async('string');
     const dvXml =
-      `<dataValidations count="3">` +
+      `<dataValidations count="6">` +
+      `<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorTitle="Trùng mã CBVC" error="Mã này đã có ở dòng khác trong cột." sqref="A4:A${D1_MAX_TEMPLATE_ROW}"><formula1>COUNTIF($A$4:$A$${D1_MAX_TEMPLATE_ROW},A4)=1</formula1></dataValidation>` +
       `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Mã VTVL" prompt="Chọn Mã VTVL từ danh mục C1 của đơn vị." errorTitle="Mã VTVL không hợp lệ" error="Vui lòng chọn đúng Mã VTVL trong danh mục." sqref="B4:B${D1_MAX_TEMPLATE_ROW}"><formula1>DM_C1_VTVL!$A$2:$A$${refEnd}</formula1></dataValidation>` +
       `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Loại nhân lực" prompt="Chọn 1 trong 4 loại nhân lực." errorTitle="Giá trị không hợp lệ" error="Vui lòng chọn đúng trong danh sách." sqref="C4:C${D1_MAX_TEMPLATE_ROW}"><formula1>"${LOAI_NHAN_LUC_OPTS}"</formula1></dataValidation>` +
+      `<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorTitle="Phải nhập số" error="Chỉ nhập số lớn hơn hoặc bằng 0 (không nhập chữ, đơn vị tính)." sqref="E4:F${D1_MAX_TEMPLATE_ROW}"><formula1>0</formula1></dataValidation>` +
       `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="Chọn Trạng thái" prompt="Chọn trạng thái kiểm chứng." errorTitle="Giá trị không hợp lệ" error="Vui lòng chọn đúng trong danh sách." sqref="I4:I${D1_MAX_TEMPLATE_ROW}"><formula1>"${TRANG_THAI_OPTS}"</formula1></dataValidation>` +
+      `<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorTitle="Phải nhập số" error="Chỉ nhập số lớn hơn hoặc bằng 1 (không nhập chữ, đơn vị tính)." sqref="K4:K${D1_MAX_TEMPLATE_ROW}"><formula1>1</formula1></dataValidation>` +
       `</dataValidations>`;
     if (!xml.includes('<dataValidations')) {
       xml = xml.replace('</sheetData>', `</sheetData>${dvXml}`);

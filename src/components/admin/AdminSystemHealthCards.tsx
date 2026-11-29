@@ -57,6 +57,13 @@ export interface LoadMetricsPayload {
     maxBuckets: number;
     totalBlocked: number;
   };
+  activePresence?: {
+    activeUsers5m: number;
+    activeUsers15m: number;
+    activeUnits5m: number;
+    trackedTotal: number;
+    topUnits5m: Array<{ unitCode: string; count: number }>;
+  };
 }
 
 export interface ProbeStatus {
@@ -177,6 +184,14 @@ export function AdminSystemHealthCards({
                   <td className="py-2.5 px-4">Proxy: {metrics.authRateLimiter.trustProxyMode} · {metrics.authRateLimiter.trackedKeys}/{metrics.authRateLimiter.maxKeys} khóa login</td>
                   <td className="py-2.5 px-4">{metrics.apiRateLimiter.totalBlocked} chặn API · {metrics.authRateLimiter.lockedKeys} đang khóa login</td>
                 </tr>
+                {metrics.activePresence && (
+                  <tr>
+                    <td className="py-2.5 px-4 font-semibold">Đang truy cập (last_seen)</td>
+                    <td className="py-2.5 px-4">{metrics.activePresence.activeUsers5m} người (5 phút) · {metrics.activePresence.activeUnits5m} đơn vị</td>
+                    <td className="py-2.5 px-4">15 phút: {metrics.activePresence.activeUsers15m} người · Đã ghi nhận: {metrics.activePresence.trackedTotal}</td>
+                    <td className="py-2.5 px-4">{metrics.activePresence.topUnits5m.map((u) => `${u.unitCode}:${u.count}`).join(', ') || 'Chưa có'}</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

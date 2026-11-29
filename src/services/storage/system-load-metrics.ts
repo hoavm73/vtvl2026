@@ -3,6 +3,7 @@ import { getAuthRateLimiterStats } from '../auth/rate-limiter';
 import { getHeavyGateMetrics, resetHeavyGateMetrics } from './heavy-mutation-gate';
 import { getPgPoolMetrics, resetPgPoolMetrics } from './prisma';
 import { getLockTelemetry, resetLockTelemetry } from './server-file-lock';
+import { getActivePresenceMetrics, resetActivePresenceMetrics } from './active-presence-tracker';
 
 export function collectSystemLoadMetrics() {
   return {
@@ -11,7 +12,8 @@ export function collectSystemLoadMetrics() {
     heavyGate: getHeavyGateMetrics(),
     fileLocks: getLockTelemetry(),
     authRateLimiter: getAuthRateLimiterStats(),
-    apiRateLimiter: getApiRateLimiterStats()
+    apiRateLimiter: getApiRateLimiterStats(),
+    activePresence: getActivePresenceMetrics()
   };
 }
 
@@ -21,5 +23,6 @@ export function resetSystemLoadMetrics(includeApiRateBuckets = false): void {
   resetLockTelemetry();
   if (includeApiRateBuckets) {
     resetApiRateLimits();
+    resetActivePresenceMetrics();
   }
 }

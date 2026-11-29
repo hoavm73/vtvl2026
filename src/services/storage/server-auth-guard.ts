@@ -12,6 +12,7 @@ import {
 } from './server-admin-auth';
 import { normalizeEmail } from './server-workbook-store';
 import { getAuthSecret, safeCompareSignature } from './account-crypto';
+import { recordUserLastSeen } from './active-presence-tracker';
 
 export const USER_SESSION_COOKIE_NAME = 'hcmute_vtvl_session_token';
 export const ADMIN_COOKIE_NAME = 'hcmute_vtvl_admin_token_v2';
@@ -124,6 +125,14 @@ function extractBearer(req?: Request | null): string | null {
 }
 
 export async function getCallerSession(req?: Request | null): Promise<CallerAuthContext> {
+  const ctx = await resolveCallerSession(req);
+  if (ctx.isAuthenticated && !ctx.isSuspended && ctx.email) {
+    recordUserLastSeen(ctx.email, ctx.unitCode, ctx.role);
+  }
+  return ctx;
+}
+
+async function resolveCallerSession(req?: Request | null): Promise<CallerAuthContext> {
   const unauthContext: CallerAuthContext = {
     isAuthenticated: false,
     isSuspended: false,

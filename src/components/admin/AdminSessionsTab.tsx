@@ -133,7 +133,7 @@ export function AdminSessionsTab() {
         if (res.ok) {
           const json = await res.json();
           if (json.workbook?.data) {
-            exportUserWorkbookToExcel({
+            await exportUserWorkbookToExcel({
               unitCode: session.unitCode,
               unitNameVi: session.unitNameVi,
               reportingPeriod: session.reportingPeriod,
@@ -145,7 +145,7 @@ export function AdminSessionsTab() {
         }
       }
       const fallbackData = loadSessionData(session.email, session.unitCode);
-      exportUserWorkbookToExcel({
+      await exportUserWorkbookToExcel({
         unitCode: session.unitCode,
         unitNameVi: session.unitNameVi,
         reportingPeriod: session.reportingPeriod,

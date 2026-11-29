@@ -52,7 +52,7 @@ export function AdminSheetDataModal({ session, onClose }: AdminSheetDataModalPro
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      exportUserWorkbookToExcel({
+      await exportUserWorkbookToExcel({
         unitCode: session.unitCode,
         unitNameVi: unitName,
         operatorEmail: session.email,

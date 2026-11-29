@@ -245,7 +245,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
 
   const exportFullWorkbook = useCallback(async () => {
     setIsExporting(true);
-    try { exportUserWorkbookToExcel({ unitCode: currentUnit.code, unitNameVi: currentUnit.nameVi, reportingPeriod: '01/10/2025–30/9/2026', data }); }
+    try { await exportUserWorkbookToExcel({ unitCode: currentUnit.code, unitNameVi: currentUnit.nameVi, reportingPeriod: '01/10/2025–30/9/2026', data }); }
     catch { alert('Không thể tạo file Excel từ dữ liệu đang điền, vui lòng thử lại.'); }
     finally { setIsExporting(false); }
   }, [currentUnit, data]);

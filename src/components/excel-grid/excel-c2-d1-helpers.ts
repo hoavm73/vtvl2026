@@ -125,7 +125,7 @@ export function normalizeD1Rows(
     if (maNguonLuc) {
       const dupCount = codeCounts.get(maNguonLuc.toUpperCase()) || 0;
       if (dupCount > 1) {
-        canhBao = 'TRÙNG MÃ NGUỒN LỰC';
+        canhBao = 'TRÙNG MÃ CBVC';
       } else if (!noiTinhBc) {
         canhBao = 'THIẾU NƠI TÍNH BIÊN CHẾ';
       } else if (

@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 const D1_HEADERS = [
-  'Mã nguồn lực (*)',
+  'Mã CBVC (*)',
   'Mã VTVL (*)',
   'Loại nhân lực (*)',
   'Giờ quy đổi/năm (tự tính)',
@@ -66,7 +66,7 @@ export async function downloadD1TemplateExcel(
     ws[`J${r}`] = {
       t: 's',
       ...(r === 4 ? { v: 'Đạt' } : {}),
-      f: `IF(A${r}="","",IF(COUNTIF($A$4:$A$${D1_MAX_TEMPLATE_ROW},A${r})>1,"TRÙNG MÃ NGUỒN LỰC",IF(G${r}="","THIẾU NƠI TÍNH BIÊN CHẾ",IF(OR(D${r}="",E${r}="",F${r}="",H${r}="",I${r}<>"Đã kiểm chứng"),"Chưa đủ căn cứ",IF(E${r}+F${r}>D${r},"Vượt quỹ giờ","Đạt")))))`
+      f: `IF(A${r}="","",IF(COUNTIF($A$4:$A$${D1_MAX_TEMPLATE_ROW},A${r})>1,"TRÙNG MÃ CBVC",IF(G${r}="","THIẾU NƠI TÍNH BIÊN CHẾ",IF(OR(D${r}="",E${r}="",F${r}="",H${r}="",I${r}<>"Đã kiểm chứng"),"Chưa đủ căn cứ",IF(E${r}+F${r}>D${r},"Vượt quỹ giờ","Đạt")))))`
     };
   }
 
@@ -133,7 +133,10 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
   if (!sheetName) return { ok: false, rows: [], errors: ['Không tìm thấy trang tính hợp lệ trong tệp Excel.'] };
 
   const aoa = XLSX.utils.sheet_to_json<(string | number | undefined)[]>(wb.Sheets[sheetName], { header: 1, defval: '' });
-  const headerIdx = aoa.findIndex((r) => String(r[0] || '').toLowerCase().includes('mã nguồn lực'));
+  const headerIdx = aoa.findIndex((r) => {
+    const h = String(r[0] || '').toLowerCase();
+    return h.includes('mã cbvc') || h.includes('mã nguồn lực');
+  });
   const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
   const c1StdMap = new Map(c1Rows.map((r) => [String(r.maVtvl || '').trim().toUpperCase(), Number(r.gioChuanPp2) || 1904]));
   const seenNl = new Set<string>();
@@ -146,8 +149,8 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
     const maVtvl = String(r[1] ?? '').trim().toUpperCase();
     if (!maNguonLuc && !maVtvl) continue;
     const lineNo = i + 1;
-    if (!maNguonLuc) { errors.push(`Dòng ${lineNo}: Thiếu Mã nguồn lực.`); continue; }
-    if (seenNl.has(maNguonLuc.toUpperCase())) { errors.push(`Dòng ${lineNo}: Trùng Mã nguồn lực "${maNguonLuc}".`); continue; }
+    if (!maNguonLuc) { errors.push(`Dòng ${lineNo}: Thiếu Mã CBVC.`); continue; }
+    if (seenNl.has(maNguonLuc.toUpperCase())) { errors.push(`Dòng ${lineNo}: Trùng Mã CBVC "${maNguonLuc}".`); continue; }
     seenNl.add(maNguonLuc.toUpperCase());
     if (!maVtvl) { errors.push(`Dòng ${lineNo}: Thiếu Mã VTVL.`); continue; }
     if (c1StdMap.size > 0 && !c1StdMap.has(maVtvl)) {

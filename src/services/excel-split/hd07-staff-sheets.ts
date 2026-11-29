@@ -48,7 +48,7 @@ export function buildHd07StaffSheets(
 
   const wsD1 = XLSX.utils.aoa_to_sheet([
     [`Biểu D1_ Nhân lực (${opts.unitCode})`, '', '', '→ Hướng dẫn điền: HD_DIEN_BIEU'],
-    ['Mã nguồn lực', 'Mã VTVL', 'Loại nhân lực', 'Giờ quy đổi/năm (tự lấy)', 'Giờ dành cho VTVL', 'Giờ việc khác', 'Nơi tính BC', 'Nguồn', 'Trạng thái', 'Cảnh báo', 'Giờ riêng theo chế độ'],
+    ['Mã CBVC', 'Mã VTVL', 'Loại nhân lực', 'Giờ quy đổi/năm (tự lấy)', 'Giờ dành cho VTVL', 'Giờ việc khác', 'Nơi tính BC', 'Nguồn', 'Trạng thái', 'Cảnh báo', 'Giờ riêng theo chế độ'],
     ...d1Rows
   ]);
   XLSX.utils.book_append_sheet(wb, wsD1, '9. D1_NhanLuc');

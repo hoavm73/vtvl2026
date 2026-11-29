@@ -17,7 +17,7 @@ export const AUDIT_RULES_CATALOG: { code: string; sheet: string; level: string; 
   { code: 'R-B1-SL / TG', sheet: '4. B1_KhoiLuong', level: 'Phải sửa', desc: 'Kiểm tra Số sản phẩm/năm (Cột C) và Trung bình phút/SP (Cột D) phải lớn hơn 0 đối với mọi đầu việc tính theo PP2.' },
   { code: 'R-B1-NGUON', sheet: '4. B1 & Can_cu_goi_y', level: 'Chưa đủ căn cứ', desc: 'Phát hiện các dòng còn giữ nguyên số phút gợi ý ở ô màu cam ("mức tham khảo, chưa đo thực tế") hoặc thiếu nguồn văn bản E-Office.' },
   { code: 'R-B1-LECH', sheet: '4. B1_KhoiLuong', level: 'Nên xem lại', desc: 'Kiểm tra trường hợp Phút/SP thực tế lệch trên 30% so với định mức chuẩn ở 11. DM_SAN_PHAM nhưng chưa ghi giải trình tại Cột S.' },
-  { code: 'R-D1-TRUNG / GIO', sheet: '9. D1_NhanLuc', level: 'Phải sửa', desc: 'Kiểm tra không khai trùng Mã nguồn lực giữa các vị trí và tổng giờ phân bổ không vượt quỹ giờ chuẩn năm (1.760h hoặc 1.904h).' },
+  { code: 'R-D1-TRUNG / GIO', sheet: '9. D1_NhanLuc', level: 'Phải sửa', desc: 'Kiểm tra không khai trùng Mã CBVC giữa các vị trí và tổng giờ phân bổ không vượt quỹ giờ chuẩn năm (1.760h hoặc 1.904h).' },
   { code: 'R-TT31-TG', sheet: '3. C1 & 9. D1', level: 'Nên xem lại', desc: 'Rà soát diện chuyển tiếp chức danh Trợ giảng (V.07.01.23) sang Giảng viên (V.07.01.03) theo khoản 5 Điều 15 Thông tư 31/2026/TT-BGDĐT.' }
 ];
 
@@ -173,7 +173,7 @@ export async function auditUnitWorkbooks(files: File[], isSampleDemo = false): P
         staffCount++;
         if (vCode) d1StaffByVtvl.set(vCode, (d1StaffByVtvl.get(vCode) || 0) + 1);
         const excelRow = r + 1;
-        if (seenStaffIds.has(sid)) pushIssue('R-D1-TRUNG', 'D1', `D1_NhanLuc!A${excelRow}`, 'fix', `TRÙNG MÃ NGUỒN LỰC: Mã "${sid}" lặp lại nhiều dòng trên biểu 9. D1_NhanLuc`, sid, 'Mỗi cá nhân chốt tại 30/9/2026 chỉ khai 1 dòng duy nhất.');
+        if (seenStaffIds.has(sid)) pushIssue('R-D1-TRUNG', 'D1', `D1_NhanLuc!A${excelRow}`, 'fix', `TRÙNG MÃ CBVC: Mã "${sid}" lặp lại nhiều dòng trên biểu 9. D1_NhanLuc`, sid, 'Mỗi cá nhân chốt tại 30/9/2026 chỉ khai 1 dòng duy nhất.');
         seenStaffIds.add(sid);
         const stdH = Number(row[3] || 1904); const vtvlH = Number(row[4] || 0); const otherH = Number(row[5] || 0);
         if (stdH > 0 && vtvlH + otherH > stdH) pushIssue('R-D1-VUOTGIO', 'D1', `D1_NhanLuc!E${excelRow}`, 'fix', `VƯỢT QUỸ GIỜ: Tổng giờ (${vtvlH + otherH}h) của "${sid}" vượt quỹ giờ năm (${stdH}h)`, `${vtvlH + otherH}h > ${stdH}h`, 'Điều chỉnh lại phân bổ giờ thực tế.');

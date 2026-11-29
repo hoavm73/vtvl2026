@@ -217,7 +217,7 @@ export function validateD1Sheet(rows: GenericGridRow[], validVtvlCodes: Set<stri
       issues.push({
         id: `d1-dup-${idx}`, ruleId: 'R-D1-01', sheetKey: 'D1', sheetName: '9. D1_NhanLuc',
         cellRef: `9. D1_NhanLuc!A${rowNum}`, rowId: r.id, field: 'maNguonLuc', severity: 'fix',
-        title: `TRÙNG MÃ NGUỒN LỰC: Nhân sự "${staffId}" lặp lại`, currentValue: staffId,
+        title: `TRÙNG MÃ CBVC: Nhân sự "${staffId}" lặp lại`, currentValue: staffId,
         suggestion: 'Mỗi cá nhân chốt tại 30/9/2026 chỉ khai báo đúng 1 dòng trên biểu D1.'
       });
     }

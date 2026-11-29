@@ -105,7 +105,7 @@ export function appendHd07GuideAndRefSheets(
     [2, 'A2/B1 ↔ C1/C2', 'Mọi Mã VTVL phải tồn tại tại 3. C1_VTVL và gắn Bậc nghề nghiệp (Bậc 1–5) theo Nghị định 232/2026/NĐ-CP tại 7. C2_NangLuc', '4. B1_KhoiLuong', '3. C1_VTVL', fNum(0, `COUNTIFS('3. C1_VTVL'!$A$3:$A$100,"<>",'3. C1_VTVL'!$K$3:$K$100,"<>ĐẠT")`), 0, 'ĐẠT'],
     [3, 'B1 (Cột R)', 'Kiểm tra cảnh báo dữ liệu khối lượng, thời gian và nguồn số liệu tại B1_KhoiLuong', '4. B1_KhoiLuong', '11. DM_SAN_PHAM', fNum(0, `COUNTIFS('4. B1_KhoiLuong'!$A$3:$A$500,"<>",'4. B1_KhoiLuong'!$R$3:$R$500,"<>ĐẠT")`), 0, opts.unitCode === 'TCNS' ? 'ĐẠT' : 'CẦN RÀ SOÁT (Chờ nạp phiếu đo/khảo sát thực tế)'],
     [4, 'B2_CT ↔ B1', 'Kiểm tra giờ giảm chuyển đổi số/thuê dịch vụ không vượt giờ B1 và đã đối chiếu trùng', '5. B2_CT_TacDong', '4. B1_KhoiLuong', fNum(0, `COUNTIFS('5. B2_CT_TacDong'!$A$3:$A$202,"<>",'5. B2_CT_TacDong'!$P$3:$P$202,"<>ĐẠT")`), 0, 'ĐẠT'],
-    [5, 'D1 ↔ C1', 'Kiểm tra không trùng Mã nguồn lực, không vượt quỹ giờ và rà soát chuyển tiếp Trợ giảng (khoản 5 Điều 15 TT 31/2026)', '9. D1_NhanLuc', '3. C1_VTVL', fNum(0, `COUNTIFS('9. D1_NhanLuc'!$A$3:$A$500,"<>",'9. D1_NhanLuc'!$J$3:$J$500,"<>Đạt")`), 0, 'ĐẠT'],
+    [5, 'D1 ↔ C1', 'Kiểm tra không trùng Mã CBVC, không vượt quỹ giờ và rà soát chuyển tiếp Trợ giảng (khoản 5 Điều 15 TT 31/2026)', '9. D1_NhanLuc', '3. C1_VTVL', fNum(0, `COUNTIFS('9. D1_NhanLuc'!$A$3:$A$500,"<>",'9. D1_NhanLuc'!$J$3:$J$500,"<>Đạt")`), 0, 'ĐẠT'],
     [6, 'C3 ↔ D2', 'Kiểm tra nhu cầu nhân lực C3_NhuCau và phương án biên chế 2027–2031 tại D2_PhuongAn', '8. C3_NhuCau', '10. D2_PhuongAn', fNum(0, `COUNTIFS('8. C3_NhuCau'!$A$3:$A$100,"<>",'8. C3_NhuCau'!$M$3:$M$100,"<>ĐẠT")`), 0, 'ĐẠT']
   ]);
   XLSX.utils.book_append_sheet(wb, wsK, '13. K_KiemTra');

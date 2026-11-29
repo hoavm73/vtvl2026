@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
+import { extractRow3Formulas, shiftRow3Formula } from './hd07-formula-cloner';
 
 export interface SheetCellMapping {
   sheetName: string;
@@ -146,7 +147,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
   {
     sheetName: '10. D2_PhuongAn',
     sheetKey: 'D2',
-    maxTemplateRow: 1768,
+    maxTemplateRow: 1767,
     clearCols: ['A', 'B', 'E', 'F', 'G', 'H', 'I', 'N'],
     columns: [
       { col: 'A', field: 'maVtvl' },
@@ -162,7 +163,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
   {
     sheetName: 'DU_BAO_5_NAM',
     sheetKey: 'DU_BAO',
-    maxTemplateRow: 1768,
+    maxTemplateRow: 1767,
     clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'J'],
     columns: [
       { col: 'A', field: 'maVtvl' },
@@ -243,7 +244,8 @@ function buildCellXml(ref: string, styleAttr: string, rawVal: unknown, isNumber?
 export function injectRowsIntoHd07SheetXml(xml: string, mapping: SheetCellMapping, rows: GenericGridRow[]): string {
   const clearSet = new Set(mapping.clearCols);
   const colLookup = new Map(mapping.columns.map((c) => [c.col, c]));
-  const limitRow = Math.min(mapping.maxTemplateRow, Math.max(rows.length + 2, 220));
+  const row3Formulas = extractRow3Formulas(xml);
+  const limitRow = mapping.maxTemplateRow;
 
   return xml.replace(/<row r="(\d+)"([^>]*)>([\s\S]*?)<\/row>/g, (fullRow, rowStr: string, rowAttrs: string, rowBody: string) => {
     const rowNum = Number(rowStr);
@@ -251,10 +253,17 @@ export function injectRowsIntoHd07SheetXml(xml: string, mapping: SheetCellMappin
     const dataRow = rows[rowNum - 3];
 
     const updatedBody = rowBody.replace(
-      /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
+      /<c r="([A-Z]+)\d+"((?:[^>"/]|"[^"]*")*)(?:\/>|>([\s\S]*?)<\/c>)/g,
       (fullCell, colLetter: string, attrs: string, inner: string | undefined) => {
         if (inner && /<f[\s>]/.test(inner)) {
           return `<c r="${colLetter}${rowNum}"${attrs}>${inner.replace(/<v>[\s\S]*?<\/v>/g, '<v></v>')}</c>`;
+        }
+        const tmpl = row3Formulas.get(colLetter);
+        if (tmpl) {
+          const shifted = shiftRow3Formula(tmpl.formula, rowNum);
+          const cleanAttrs = attrs.replace(/\s*t="[^"]*"/g, '');
+          const typeAttr = tmpl.hasTypeStr ? ' t="str"' : '';
+          return `<c r="${colLetter}${rowNum}"${cleanAttrs}${typeAttr}><f>${shifted}</f><v></v></c>`;
         }
         if (!clearSet.has(colLetter)) return fullCell;
         const cleanAttrs = attrs.replace(/\s*t="[^"]*"/g, '');

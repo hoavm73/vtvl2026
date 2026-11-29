@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
 import { HD07_SHEET_MAPPINGS, injectRowsIntoHd07SheetXml, resolveSheetFileMap } from './hd07-template-injector';
+import { extractRow3Formulas, verifySheetFormulaContinuity } from './hd07-formula-cloner';
 
 export interface UserWorkbookExportOptions {
   unitCode: string;
@@ -129,14 +130,21 @@ export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExpo
   const zip = await JSZip.loadAsync(buf);
   const sheetFileMap = await resolveSheetFileMap(zip);
 
+  const continuityErrors: string[] = [];
   for (const mapping of HD07_SHEET_MAPPINGS) {
     const targetFile = sheetFileMap.get(mapping.sheetName);
     if (!targetFile) continue;
     const f = zip.file(targetFile);
     if (!f) continue;
     const xml = await f.async('string');
+    const formulaCols = Array.from(extractRow3Formulas(xml).keys());
     const rows = prepareHd07RowsForExport(mapping.sheetKey, opts.data[mapping.sheetKey] || [], period);
-    zip.file(targetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
+    const updatedXml = injectRowsIntoHd07SheetXml(xml, mapping, rows);
+    continuityErrors.push(...verifySheetFormulaContinuity(updatedXml, mapping.sheetName, mapping.maxTemplateRow, formulaCols));
+    zip.file(targetFile, updatedXml);
+  }
+  if (continuityErrors.length > 0) {
+    throw new Error(`Lỗi kiểm tra công thức Excel: ${continuityErrors.slice(0, 3).join('; ')}`);
   }
 
   const tTarget = sheetFileMap.get('14. T_TienDo');

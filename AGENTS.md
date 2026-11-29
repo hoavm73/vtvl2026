@@ -46,5 +46,5 @@ Tệp này định nghĩa các nguyên tắc bắt buộc dành cho mọi Develo
 5. **Giới hạn Runtime, Build & Sao lưu định kỳ:**
    - Container `utevtvl-app` giữ `NODE_OPTIONS=--max-old-space-size=1536` và `mem_limit: 2g`.
    - `deploy.sh` chạy build với `nice -n 15 ionice -c3` để không tranh CPU với Production.
-   - Duy trì cron sao lưu `scripts/backup-postgres.sh` mỗi 3 giờ (`0 */3 * * *`), lưu nén `.sql.gz` và tự dọn bản cũ hơn 7 ngày.
+   - Duy trì cron sao lưu `scripts/backup-postgres.sh` mỗi 3 giờ (`0 */3 * * *`), lưu nén `.sql.gz`, giữ tối đa **16 bản gần nhất (~48 giờ)** & tự xóa bản > 7 ngày, kèm khóa an toàn bỏ qua nếu ổ `/` trống `< 1,5 GB`.
    - Mọi kịch bản Stress Test chỉ được chạy kiểm thử tải đọc an toàn hoặc trên dữ liệu/môi trường cô lập, tuyệt đối không tạo rác hay làm gián đoạn phiên làm việc thật của cán bộ, giảng viên HCM-UTE.

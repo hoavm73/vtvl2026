@@ -13,7 +13,15 @@ if ! flock -n 9; then
 fi
 
 BACKUP_DIR="/root/backups/utevtvl"
+MAX_KEEP="${BACKUP_MAX_KEEP:-16}"
+MIN_FREE_KB="${BACKUP_MIN_FREE_KB:-1572864}" # 1.5 GB
 mkdir -p "$BACKUP_DIR"
+
+FREE_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+if [ "${FREE_KB:-0}" -lt "$MIN_FREE_KB" ]; then
+  echo "[$(date -Iseconds)] ⚠️ Bỏ qua sao lưu: ổ đĩa / chỉ còn $((FREE_KB / 1024)) MB (< 1536 MB)."
+  exit 0
+fi
 
 PG_USER="${POSTGRES_USER:-utevtvl_admin}"
 PG_DB="${POSTGRES_DB:-utevtvl_db}"
@@ -34,7 +42,13 @@ mv "$TMP_FILE" "$TARGET_FILE"
 SIZE_H="$(du -h "$TARGET_FILE" | cut -f1)"
 echo "[$(date -Iseconds)] ✅ Sao lưu thành công: ${TARGET_FILE} (${SIZE_H})"
 
-# Tự động xóa bản sao lưu cũ hơn 7 ngày
-DELETED_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'utevtvl_db_*.sql.gz' -mtime +7 -print -delete | wc -l)"
+# 1) Xóa bản cũ hơn 7 ngày
+DELETED_AGE="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'utevtvl_db_*.sql.gz' -mtime +7 -print -delete | wc -l)"
+# 2) Giữ tối đa MAX_KEEP bản mới nhất (mặc định 16 bản = 48 giờ, ~2.5 GB) để không bao giờ đầy ổ đĩa
+DELETED_CAP=0
+while IFS= read -r old_file; do
+  [ -n "$old_file" ] && rm -f "$old_file" && DELETED_CAP=$((DELETED_CAP + 1))
+done < <(ls -1t "$BACKUP_DIR"/utevtvl_db_*.sql.gz 2>/dev/null | tail -n +$((MAX_KEEP + 1)))
+
 KEPT_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'utevtvl_db_*.sql.gz' | wc -l)"
-echo "[$(date -Iseconds)] 🧹 Giữ ${KEPT_COUNT} bản sao lưu (đã xóa ${DELETED_COUNT} bản cũ > 7 ngày)."
+echo "[$(date -Iseconds)] 🧹 Giữ ${KEPT_COUNT}/${MAX_KEEP} bản sao lưu (đã xóa ${DELETED_AGE} bản > 7 ngày, ${DELETED_CAP} bản vượt trần)."

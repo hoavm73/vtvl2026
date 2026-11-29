@@ -37,6 +37,7 @@ interface ExcelCommandBarProps {
   onLoadTcnsData: () => void;
   onLoadRecommendedVtvls: () => void;
   onExportWorkbook: () => void;
+  onExportHd07Comparison: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -66,6 +67,7 @@ export function ExcelCommandBar({
   onLoadTcnsData,
   onLoadRecommendedVtvls,
   onExportWorkbook,
+  onExportHd07Comparison,
   onOpenUnlockModal
 }: ExcelCommandBarProps) {
   const isReadOnlyViewer = session?.role === 'staff';
@@ -197,8 +199,19 @@ export function ExcelCommandBar({
           type="button"
           onClick={onExportWorkbook}
           disabled={isExporting}
+          className="h-8 px-2.5 text-xs font-semibold bg-white hover:bg-[#eef5fc] text-[#004776] border border-[#cbd5e1] rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
+          title="Xuất bảng tính Excel 15 biểu theo giá trị đã tính trên hệ thống"
+        >
+          <Download className="w-3.5 h-3.5 shrink-0 text-[#0072BC]" />
+          <span>{isExporting ? 'Đang xuất…' : 'Xuất Excel'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onExportHd07Comparison}
+          disabled={isExporting}
           className="h-8 px-2.5 text-xs font-semibold bg-[#e3f5ec] hover:bg-[#ccecd9] text-[#13653f] border border-[#a3e2c3] rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
-          title="Xuất dữ liệu nhập lên mẫu 30 sheet chuẩn HD07 (giữ nguyên toàn bộ công thức để Excel tự tính đối chiếu)"
+          title="Xuất file đối chiếu chuẩn 30 sheet HD07 (chỉ điền ô nhập liệu, giữ nguyên toàn bộ công thức để Excel tự nhảy)"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span>{isExporting ? 'Đang xuất…' : 'Xuất đối chiếu HD07'}</span>
@@ -216,6 +229,7 @@ export function ExcelCommandBar({
           onLoadTcnsData={onLoadTcnsData}
           onLoadRecommendedVtvls={onLoadRecommendedVtvls}
           onExportWorkbook={onExportWorkbook}
+          onExportHd07Comparison={onExportHd07Comparison}
           onOpenUnlockModal={onOpenUnlockModal}
         />
 

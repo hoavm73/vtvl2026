@@ -21,6 +21,7 @@ interface ExcelCommandToolsMenuProps {
   onLoadTcnsData: () => void;
   onLoadRecommendedVtvls: () => void;
   onExportWorkbook: () => void;
+  onExportHd07Comparison: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -36,6 +37,7 @@ export function ExcelCommandToolsMenu({
   onLoadTcnsData,
   onLoadRecommendedVtvls,
   onExportWorkbook,
+  onExportHd07Comparison,
   onOpenUnlockModal
 }: ExcelCommandToolsMenuProps) {
   return (
@@ -84,9 +86,16 @@ export function ExcelCommandToolsMenu({
         <div className="my-1 border-t border-[#e8eff7]" />
 
         <PopoverClose onClick={() => { if (!isExporting) onExportWorkbook(); }}>
+          <div className={`w-full text-left px-3 py-2 text-[13px] text-[#004776] hover:bg-[#f4f7fb] rounded-lg flex items-center gap-2.5 font-semibold ${isExporting ? 'opacity-50' : ''}`}>
+            <Download className="w-4 h-4 text-[#0072BC]" />
+            <span>{isExporting ? 'Đang xuất…' : 'Xuất Excel (dữ liệu hệ thống)'}</span>
+          </div>
+        </PopoverClose>
+
+        <PopoverClose onClick={() => { if (!isExporting) onExportHd07Comparison(); }}>
           <div className={`w-full text-left px-3 py-2 text-[13px] text-[#13653f] hover:bg-[#e3f5ec]/60 rounded-lg flex items-center gap-2.5 font-semibold ${isExporting ? 'opacity-50' : ''}`}>
             <Download className="w-4 h-4 text-[#13653f]" />
-            <span>{isExporting ? 'Đang xuất gói Excel…' : 'Xuất Excel đối chiếu HD07'}</span>
+            <span>{isExporting ? 'Đang xuất…' : 'Xuất đối chiếu HD07 (có công thức)'}</span>
           </div>
         </PopoverClose>
 

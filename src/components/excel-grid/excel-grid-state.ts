@@ -10,7 +10,7 @@ import { validateRowDeletion } from './excel-grid-delete-guards';
 import { buildFullPl1C1Rows, buildFullPl1C2Rows, buildRecommendedC1Rows } from '@/configs/hcmute-pl1-builder';
 import { PL1_VTVL_CATALOG } from '@/configs/hcmute-pl1-catalog';
 import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
-import { exportUserWorkbookToExcel } from '@/services/excel-export/user-workbook-exporter';
+import { exportUserWorkbookToExcel, exportHd07ComparisonWorkbookToExcel } from '@/services/excel-export/user-workbook-exporter';
 import { UnitGroupKind } from '@/types/vtvl';
 import { useC1AdminLock } from './useC1AdminLock';
 import { safeSetUnitGridOnly } from './workbook-sync-queue';
@@ -249,6 +249,12 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     catch { alert('Không thể tạo file Excel từ dữ liệu đang điền, vui lòng thử lại.'); }
     finally { setIsExporting(false); }
   }, [currentUnit, data]);
+  const exportHd07ComparisonWorkbook = useCallback(async () => {
+    setIsExporting(true);
+    try { await exportHd07ComparisonWorkbookToExcel({ unitCode: currentUnit.code, unitNameVi: currentUnit.nameVi, reportingPeriod: '01/10/2025–30/9/2026', data }); }
+    catch { alert('Không thể xuất file đối chiếu HD07, vui lòng thử lại.'); }
+    finally { setIsExporting(false); }
+  }, [currentUnit, data]);
   const moveRow = useCallback((sheetKey: ExcelSheetKey, rowId: string, direction: 'up' | 'down'): boolean => {
     let moved = false;
     setData((prev) => {
@@ -273,6 +279,6 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     data, lastSaved, lastSavedSheet, isExporting, dynamicOptionsMap, isC1Unlocked, unlockC1, lockC1,
     handleUnitChange, handleLoadTcnsData, restoreWorkbookData, loadFullPl1Catalog, loadRecommendedVtvls,
     setActiveSheet, updateCell, addRow, splitRow, moveRow, sortA1ByCode, restoreDeletedRow, deleteRow, saveSheetData, saveAndGoNext,
-    exportFullWorkbook, goToNextSheet, goToPrevSheet
+    exportFullWorkbook, exportHd07ComparisonWorkbook, goToNextSheet, goToPrevSheet
   };
 }

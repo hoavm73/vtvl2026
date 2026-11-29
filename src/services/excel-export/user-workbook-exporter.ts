@@ -25,9 +25,15 @@ function triggerDownloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportFallbackSimpleWorkbook(opts: UserWorkbookExportOptions, fileName: string): void {
+/**
+ * Nút 1: Xuất Excel dữ liệu phẳng đã tính toán trên hệ thống web (15 biểu).
+ */
+export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
+  const compactDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const fileName = `VTVL_2026_${opts.unitCode}_${compactDate}.xlsx`;
   const wb = XLSX.utils.book_new();
   const keys = Object.keys(EXCEL_SHEET_METAS) as ExcelSheetKey[];
+
   for (const key of keys) {
     const meta = EXCEL_SHEET_METAS[key];
     const rows = opts.data[key] || [];
@@ -51,74 +57,74 @@ function exportFallbackSimpleWorkbook(opts: UserWorkbookExportOptions, fileName:
     ws['!cols'] = meta.columns.map((c) => ({ wch: Math.max(12, Math.round(parseInt(c.width || '120', 10) / 8)) }));
     XLSX.utils.book_append_sheet(wb, ws, meta.sheetName.slice(0, 31));
   }
+
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   triggerDownloadBlob(
     new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     fileName
   );
+  return fileName;
 }
 
-export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
+/**
+ * Nút 2: Xuất file đối chiếu chuẩn 30 sheet HD07 (chỉ điền ô nhập liệu, giữ nguyên toàn bộ công thức Excel).
+ */
+export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
   const compactDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const fileName = `HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu_${opts.unitCode}_${compactDate}.xlsx`;
 
-  try {
-    const res = await fetch('/mau/HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu.xlsx', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const buf = await res.arrayBuffer();
-    const zip = await JSZip.loadAsync(buf);
-    const sheetFileMap = await resolveSheetFileMap(zip);
+  const res = await fetch('/mau/HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu.xlsx', { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Không tải được tệp mẫu HD07 (HTTP ${res.status})`);
+  const buf = await res.arrayBuffer();
+  const zip = await JSZip.loadAsync(buf);
+  const sheetFileMap = await resolveSheetFileMap(zip);
 
-    for (const mapping of HD07_SHEET_MAPPINGS) {
-      const targetFile = sheetFileMap.get(mapping.sheetName);
-      if (!targetFile) continue;
-      const f = zip.file(targetFile);
-      if (!f) continue;
-      const xml = await f.async('string');
-      const rows = opts.data[mapping.sheetKey] || [];
-      zip.file(targetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
-    }
-
-    const tTarget = sheetFileMap.get('14. T_TienDo');
-    const tFile = tTarget ? zip.file(tTarget) : null;
-    if (tFile && tTarget) {
-      const tXml = await tFile.async('string');
-      const tInjected = injectRowsIntoHd07SheetXml(
-        tXml,
-        {
-          sheetName: '14. T_TienDo',
-          sheetKey: 'T',
-          maxTemplateRow: 7,
-          clearCols: ['A', 'B'],
-          columns: [{ col: 'A', field: 'donVi' }, { col: 'B', field: 'ky' }]
-        },
-        [{ id: 't-1', donVi: opts.unitNameVi || opts.unitCode, ky: opts.reportingPeriod || '01/10/2025–30/9/2026' }]
-      );
-      zip.file(tTarget, tInjected);
-    }
-
-    const wbFile = zip.file('xl/workbook.xml');
-    if (wbFile) {
-      let wbXml = await wbFile.async('string');
-      if (wbXml.includes('<calcPr')) {
-        wbXml = wbXml.replace(/<calcPr([^>]*?)\/>/, (_, attrs: string) => {
-          const clean = attrs.replace(/\s*fullCalcOnLoad="[^"]*"/g, '');
-          return `<calcPr${clean} fullCalcOnLoad="1"/>`;
-        });
-      } else {
-        wbXml = wbXml.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
-      }
-      zip.file('xl/workbook.xml', wbXml);
-    }
-
-    const blob = await zip.generateAsync({
-      type: 'blob',
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    });
-    triggerDownloadBlob(blob, fileName);
-    return fileName;
-  } catch {
-    exportFallbackSimpleWorkbook(opts, fileName);
-    return fileName;
+  for (const mapping of HD07_SHEET_MAPPINGS) {
+    const targetFile = sheetFileMap.get(mapping.sheetName);
+    if (!targetFile) continue;
+    const f = zip.file(targetFile);
+    if (!f) continue;
+    const xml = await f.async('string');
+    const rows = opts.data[mapping.sheetKey] || [];
+    zip.file(targetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
   }
+
+  const tTarget = sheetFileMap.get('14. T_TienDo');
+  const tFile = tTarget ? zip.file(tTarget) : null;
+  if (tFile && tTarget) {
+    const tXml = await tFile.async('string');
+    const tInjected = injectRowsIntoHd07SheetXml(
+      tXml,
+      {
+        sheetName: '14. T_TienDo',
+        sheetKey: 'T',
+        maxTemplateRow: 7,
+        clearCols: ['A', 'B'],
+        columns: [{ col: 'A', field: 'donVi' }, { col: 'B', field: 'ky' }]
+      },
+      [{ id: 't-1', donVi: opts.unitNameVi || opts.unitCode, ky: opts.reportingPeriod || '01/10/2025–30/9/2026' }]
+    );
+    zip.file(tTarget, tInjected);
+  }
+
+  const wbFile = zip.file('xl/workbook.xml');
+  if (wbFile) {
+    let wbXml = await wbFile.async('string');
+    if (wbXml.includes('<calcPr')) {
+      wbXml = wbXml.replace(/<calcPr([^>]*?)\/>/, (_, attrs: string) => {
+        const clean = attrs.replace(/\s*fullCalcOnLoad="[^"]*"/g, '');
+        return `<calcPr${clean} fullCalcOnLoad="1"/>`;
+      });
+    } else {
+      wbXml = wbXml.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
+    }
+    zip.file('xl/workbook.xml', wbXml);
+  }
+
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  triggerDownloadBlob(blob, fileName);
+  return fileName;
 }

@@ -43,6 +43,7 @@ interface ScientificWorkspaceCardProps {
   onSaveSheet: () => void;
   onSaveAndNext: () => void;
   onExportWorkbook: () => void;
+  onExportHd07Comparison: () => void;
   onLoadTcnsData: () => void;
   onLoadRecommendedVtvls: () => void;
   onOpenUnlockModal: () => void;
@@ -123,6 +124,7 @@ export function ScientificWorkspaceCard(props: ScientificWorkspaceCardProps) {
           onLoadTcnsData={props.onLoadTcnsData}
           onLoadRecommendedVtvls={props.onLoadRecommendedVtvls}
           onExportWorkbook={props.onExportWorkbook}
+          onExportHd07Comparison={props.onExportHd07Comparison}
           onOpenUnlockModal={props.onOpenUnlockModal}
         />
       </div>

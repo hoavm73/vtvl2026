@@ -65,12 +65,12 @@ function isBulkKind(kind: HeavyMutationKind): boolean {
 }
 
 function getLimits() {
-  const maxConcurrent = readPositiveEnv('VTVL_HEAVY_MAX_CONCURRENT', 6);
-  const rawBulk = readPositiveEnv('VTVL_BULK_SHEET_MAX_CONCURRENT', 2);
+  const maxConcurrent = readPositiveEnv('VTVL_HEAVY_MAX_CONCURRENT', 12);
+  const rawBulk = readPositiveEnv('VTVL_BULK_SHEET_MAX_CONCURRENT', 3);
   const maxBulkConcurrent = maxConcurrent === 0 ? 0 : Math.min(maxConcurrent, Math.max(1, rawBulk));
-  const maxQueueTotal = readPositiveEnv('VTVL_HEAVY_MAX_QUEUE', 60);
-  const maxQueuePerUnit = readPositiveEnv('VTVL_HEAVY_MAX_UNIT_QUEUE', 20);
-  const waitTimeoutMs = Math.max(50, readPositiveEnv('VTVL_HEAVY_WAIT_TIMEOUT_MS', 8000));
+  const maxQueueTotal = readPositiveEnv('VTVL_HEAVY_MAX_QUEUE', 80);
+  const maxQueuePerUnit = readPositiveEnv('VTVL_HEAVY_MAX_UNIT_QUEUE', 25);
+  const waitTimeoutMs = Math.max(50, readPositiveEnv('VTVL_HEAVY_WAIT_TIMEOUT_MS', 12000));
   return { maxConcurrent, maxBulkConcurrent, maxQueueTotal, maxQueuePerUnit, waitTimeoutMs };
 }
 

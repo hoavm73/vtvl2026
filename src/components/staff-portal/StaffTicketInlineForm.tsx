@@ -11,6 +11,7 @@ import { StaffTicketModernForm } from './StaffTicketModernForm';
 import { StaffTicketA4Preview } from './StaffTicketA4Preview';
 import { StaffTicketToolbar } from './StaffTicketToolbar';
 import { StaffTicketResubmitBox } from './StaffTicketResubmitBox';
+import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
 
 interface StaffTicketInlineFormProps {
   unitCode: string;
@@ -145,7 +146,7 @@ export function StaffTicketInlineForm({
         ? (editingCanon === 'resubmitted' ? 'Đã nộp lại' : 'Đã nộp')
         : isSubmitAction ? (isResubmittingMode ? 'Đã nộp lại' : 'Đã nộp') : (isResubmittingMode ? 'Yêu cầu bổ sung' : 'Nháp');
 
-      const res = await fetch('/api/tickets', {
+      const res = await fetchWithRetry('/api/tickets', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -161,9 +162,9 @@ export function StaffTicketInlineForm({
           coordinatedTasks: editingTicket?.coordinatedTasks || []
         })
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setErr(json.error || 'Không thể lưu phiếu công việc.');
+      const json = await readJsonSafe<{ error?: string; ticket?: StaffWorkTicket }>(res);
+      if (!res.ok || !json?.ticket) {
+        setErr(json?.error || `Máy chủ đang bận (HTTP ${res.status}). Vui lòng thử lại sau vài giây.`);
         return;
       }
       setSuccessMsg(

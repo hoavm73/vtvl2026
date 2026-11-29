@@ -19,6 +19,7 @@ import { CoordinatedTaskModal } from '@/components/staff-portal/CoordinatedTaskM
 import { syncOperatorAccountWithServer } from '@/services/auth/account-client';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
+import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
 
 export default function StaffWorkTicketsPage() {
   const router = useRouter();
@@ -144,11 +145,16 @@ export default function StaffWorkTicketsPage() {
     if (!session) return false;
     const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-actor-email': session.email };
     if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
-    const res = await fetch('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) });
-    if (res.ok) { loadData(session); return true; }
-    const err = await res.json().catch(() => ({}));
-    alert(err.error || 'Thao tác không thành công.');
-    return false;
+    try {
+      const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) });
+      if (res.ok) { loadData(session); return true; }
+      const err = await readJsonSafe<{ error?: string }>(res);
+      alert(err?.error || `Thao tác không thành công (HTTP ${res.status}).`);
+      return false;
+    } catch {
+      alert('Không kết nối được với máy chủ sau nhiều lần thử. Vui lòng thử lại sau vài giây.');
+      return false;
+    }
   };
 
   const handleSubmitMyTicket = async (t: StaffWorkTicket, isResubmit: boolean) => {

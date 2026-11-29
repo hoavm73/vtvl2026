@@ -10,6 +10,7 @@ import { saveActiveUnitSession } from '@/services/telemetry/activity-log';
 import { consumeGoogleOAuthCallback, performFullLogout } from '@/services/auth/google-auth';
 import { ExcelSheetKey, GenericGridRow } from './excel-grid-types';
 import { buildWorkbookAuthHeaders, createSerializedSaveQueue, persistUnitGridCache } from './workbook-sync-queue';
+import { fetchWithRetry } from '@/services/network/resilient-fetch';
 
 export type SyncStatusKind = 'synced' | 'saving' | 'offline' | 'conflict' | 'unsaved';
 export type DataSourceKind = 'sample' | 'local_draft' | 'server_created' | 'server_restored' | 'server_synced';
@@ -183,7 +184,7 @@ export function useOperatorSession(preferredUnitCode?: string) {
       participant: { email: session.email, displayName: session.displayName || session.email.split('@')[0], roleLabel: session.title, unitCode: payload.targetUnit }
     };
     try {
-      const res = await fetch(`/api/workbooks/${payload.activeWbId}`, { method: 'PUT', headers: buildWorkbookAuthHeaders(session, true), body: JSON.stringify(bodyPayload) });
+      const res = await fetchWithRetry(`/api/workbooks/${payload.activeWbId}`, { method: 'PUT', headers: buildWorkbookAuthHeaders(session, true), body: JSON.stringify(bodyPayload) });
       if (res.status === 409) {
         const json = await res.json().catch(() => ({}));
         setStatusSync('conflict'); setConflictData({ serverRevision: json.serverRevision, workbook: json.currentServerWorkbook || null }); setStaleClientDetected(true);

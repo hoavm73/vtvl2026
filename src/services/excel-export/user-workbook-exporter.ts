@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
-import { HD07_SHEET_MAPPINGS, injectRowsIntoHd07SheetXml } from './hd07-template-injector';
+import { HD07_SHEET_MAPPINGS, injectRowsIntoHd07SheetXml, resolveSheetFileMap } from './hd07-template-injector';
 
 export interface UserWorkbookExportOptions {
   unitCode: string;
@@ -60,30 +60,33 @@ function exportFallbackSimpleWorkbook(opts: UserWorkbookExportOptions, fileName:
 
 export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
   const compactDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const fileName = `HCMUTE_Bo_bieu_VTVL_HD07_${opts.unitCode}_${compactDate}.xlsx`;
+  const fileName = `HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu_${opts.unitCode}_${compactDate}.xlsx`;
 
   try {
-    const res = await fetch('/mau/TCNS_HCMUTE_Bo_bieu_HD07.xlsx', { cache: 'no-store' });
+    const res = await fetch('/mau/HCMUTE_Bo_bieu_VTVL_HD07_DoiChieu.xlsx', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const buf = await res.arrayBuffer();
     const zip = await JSZip.loadAsync(buf);
+    const sheetFileMap = await resolveSheetFileMap(zip);
 
     for (const mapping of HD07_SHEET_MAPPINGS) {
-      const f = zip.file(mapping.sheetFile);
+      const targetFile = sheetFileMap.get(mapping.sheetName);
+      if (!targetFile) continue;
+      const f = zip.file(targetFile);
       if (!f) continue;
       const xml = await f.async('string');
       const rows = opts.data[mapping.sheetKey] || [];
-      zip.file(mapping.sheetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
+      zip.file(targetFile, injectRowsIntoHd07SheetXml(xml, mapping, rows));
     }
 
-    // Cập nhật thông tin đơn vị & kỳ báo cáo tại sheet 14. T_TienDo (sheet16.xml)
-    const tFile = zip.file('xl/worksheets/sheet16.xml');
-    if (tFile) {
+    const tTarget = sheetFileMap.get('14. T_TienDo');
+    const tFile = tTarget ? zip.file(tTarget) : null;
+    if (tFile && tTarget) {
       const tXml = await tFile.async('string');
       const tInjected = injectRowsIntoHd07SheetXml(
         tXml,
         {
-          sheetFile: 'xl/worksheets/sheet16.xml',
+          sheetName: '14. T_TienDo',
           sheetKey: 'T',
           maxTemplateRow: 7,
           clearCols: ['A', 'B'],
@@ -91,10 +94,9 @@ export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions)
         },
         [{ id: 't-1', donVi: opts.unitNameVi || opts.unitCode, ky: opts.reportingPeriod || '01/10/2025–30/9/2026' }]
       );
-      zip.file('xl/worksheets/sheet16.xml', tInjected);
+      zip.file(tTarget, tInjected);
     }
 
-    // Bật fullCalcOnLoad="1" để Excel tự động tính lại toàn bộ công thức 30 sheet khi mở
     const wbFile = zip.file('xl/workbook.xml');
     if (wbFile) {
       let wbXml = await wbFile.async('string');

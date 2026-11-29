@@ -1,7 +1,8 @@
+import JSZip from 'jszip';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 export interface SheetCellMapping {
-  sheetFile: string;
+  sheetName: string;
   sheetKey: ExcelSheetKey;
   maxTemplateRow: number;
   clearCols: string[];
@@ -10,7 +11,7 @@ export interface SheetCellMapping {
 
 export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
   {
-    sheetFile: 'xl/worksheets/sheet3.xml',
+    sheetName: '1. A1_NhiemVu',
     sheetKey: 'A1',
     maxTemplateRow: 693,
     clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
@@ -25,7 +26,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet4.xml',
+    sheetName: '2. A2_CongViec',
     sheetKey: 'A2',
     maxTemplateRow: 1129,
     clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
@@ -41,7 +42,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet5.xml',
+    sheetName: '3. B1_KhoiLuong',
     sheetKey: 'B1',
     maxTemplateRow: 856,
     clearCols: ['A', 'C', 'D', 'E', 'H', 'I', 'S'],
@@ -56,7 +57,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet6.xml',
+    sheetName: '4. B2_CT_TacDong',
     sheetKey: 'B2_CT',
     maxTemplateRow: 202,
     clearCols: ['A', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'M'],
@@ -68,7 +69,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet8.xml',
+    sheetName: '6. C1_VTVL',
     sheetKey: 'C1',
     maxTemplateRow: 355,
     clearCols: ['A', 'B', 'C', 'D', 'F', 'G', 'H', 'I', 'J'],
@@ -85,11 +86,12 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet9.xml',
+    sheetName: '7. C2_NangLuc',
     sheetKey: 'C2',
     maxTemplateRow: 355,
-    clearCols: ['B', 'C', 'D', 'E', 'F', 'G'],
+    clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
     columns: [
+      { col: 'A', field: 'maVtvl' },
       { col: 'B', field: 'trachNhiem' },
       { col: 'C', field: 'nangLucChung' },
       { col: 'D', field: 'chuyenMon' },
@@ -99,7 +101,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet10.xml',
+    sheetName: '8. C3_NhuCau',
     sheetKey: 'C3',
     maxTemplateRow: 355,
     clearCols: ['A', 'B', 'H', 'I', 'J', 'K', 'L'],
@@ -113,7 +115,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet11.xml',
+    sheetName: '9. D1_NhanLuc',
     sheetKey: 'D1',
     maxTemplateRow: 1586,
     clearCols: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'I', 'K'],
@@ -130,7 +132,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet12.xml',
+    sheetName: '10. D2_PhuongAn',
     sheetKey: 'D2',
     maxTemplateRow: 1768,
     clearCols: ['A', 'B', 'E', 'F', 'G', 'H', 'I'],
@@ -144,7 +146,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet30.xml',
+    sheetName: 'DU_BAO_5_NAM',
     sheetKey: 'DU_BAO',
     maxTemplateRow: 1768,
     clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'J'],
@@ -157,7 +159,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     ]
   },
   {
-    sheetFile: 'xl/worksheets/sheet17.xml',
+    sheetName: '15. S_NhatKy',
     sheetKey: 'S',
     maxTemplateRow: 202,
     clearCols: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
@@ -176,37 +178,38 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
   }
 ];
 
+export async function resolveSheetFileMap(zip: JSZip): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const wbXml = await zip.file('xl/workbook.xml')?.async('string');
+  const relsXml = await zip.file('xl/_rels/workbook.xml.rels')?.async('string');
+  if (!wbXml || !relsXml) return map;
+  for (const m of wbXml.matchAll(/<sheet\b[^>]*>/g)) {
+    const tag = m[0];
+    const name = tag.match(/name="([^"]+)"/)?.[1];
+    const rid = tag.match(/r:id="([^"]+)"/)?.[1];
+    if (!name || !rid) continue;
+    const rel = relsXml.match(new RegExp(`<Relationship[^>]*Id="${rid}"[^>]*>`))?.[0];
+    const targetRaw = rel?.match(/Target="([^"]+)"/)?.[1];
+    if (!targetRaw) continue;
+    map.set(name, targetRaw.startsWith('/') ? targetRaw.slice(1) : `xl/${targetRaw}`);
+  }
+  return map;
+}
+
 function escapeXml(val: string): string {
-  return val
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 function buildCellXml(ref: string, styleAttr: string, rawVal: unknown, isNumber?: boolean): string {
-  if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
-    return `<c r="${ref}"${styleAttr}/>`;
-  }
+  if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return `<c r="${ref}"${styleAttr}/>`;
   if (isNumber) {
     const num = Number(rawVal);
-    if (!Number.isNaN(num) && Number.isFinite(num)) {
-      return `<c r="${ref}"${styleAttr}><v>${num}</v></c>`;
-    }
+    if (!Number.isNaN(num) && Number.isFinite(num)) return `<c r="${ref}"${styleAttr}><v>${num}</v></c>`;
   }
   return `<c r="${ref}"${styleAttr} t="inlineStr"><is><t>${escapeXml(String(rawVal))}</t></is></c>`;
 }
 
-/**
- * Nạp dữ liệu đơn vị vào XML của sheet gốc HD07 (từ dòng 3 trở đi),
- * giữ nguyên toàn bộ style, viền bảng, công thức (<f>) và cấu trúc gốc.
- */
-export function injectRowsIntoHd07SheetXml(
-  xml: string,
-  mapping: SheetCellMapping,
-  rows: GenericGridRow[]
-): string {
+export function injectRowsIntoHd07SheetXml(xml: string, mapping: SheetCellMapping, rows: GenericGridRow[]): string {
   const clearSet = new Set(mapping.clearCols);
   const colLookup = new Map(mapping.columns.map((c) => [c.col, c]));
   const limitRow = Math.min(mapping.maxTemplateRow, Math.max(rows.length + 2, 220));
@@ -220,12 +223,9 @@ export function injectRowsIntoHd07SheetXml(
       /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
       (fullCell, colLetter: string, attrs: string, inner: string | undefined) => {
         if (inner && /<f[\s>]/.test(inner)) {
-          // Bảo toàn nguyên vẹn ô công thức, chỉ xóa giá trị cache cũ để Excel tính lại khi mở
-          const cleanInner = inner.replace(/<v>[\s\S]*?<\/v>/g, '<v></v>');
-          return `<c r="${colLetter}${rowNum}"${attrs}>${cleanInner}</c>`;
+          return `<c r="${colLetter}${rowNum}"${attrs}>${inner.replace(/<v>[\s\S]*?<\/v>/g, '<v></v>')}</c>`;
         }
         if (!clearSet.has(colLetter)) return fullCell;
-
         const cleanAttrs = attrs.replace(/\s*t="[^"]*"/g, '');
         const colDef = colLookup.get(colLetter);
         const val = dataRow && colDef ? dataRow[colDef.field] : '';

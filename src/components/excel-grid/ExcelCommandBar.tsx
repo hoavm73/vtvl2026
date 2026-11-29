@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2, RefreshCw, AlertTriangle, WifiOff,
-  Save, Database, ShieldCheck, ArrowRight, HelpCircle
+  Save, Database, ShieldCheck, ArrowRight, HelpCircle, Download
 } from 'lucide-react';
 import { OperatorSession } from '@/services/telemetry/operator-session';
 import { ExcelSheetKey, SheetOrderMode } from './excel-grid-types';
@@ -191,6 +191,17 @@ export function ExcelCommandBar({
         >
           <span>{isReadOnlyViewer ? 'Sang tiếp' : 'Lưu & tiếp'}</span>
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onExportWorkbook}
+          disabled={isExporting}
+          className="h-8 px-2.5 text-xs font-semibold bg-[#e3f5ec] hover:bg-[#ccecd9] text-[#13653f] border border-[#a3e2c3] rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
+          title="Xuất dữ liệu nhập lên mẫu 30 sheet chuẩn HD07 (giữ nguyên toàn bộ công thức để Excel tự tính đối chiếu)"
+        >
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span>{isExporting ? 'Đang xuất…' : 'Xuất đối chiếu HD07'}</span>
         </button>
 
         <ExcelCommandToolsMenu

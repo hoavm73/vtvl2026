@@ -86,7 +86,7 @@ export function ExcelCommandToolsMenu({
         <PopoverClose onClick={() => { if (!isExporting) onExportWorkbook(); }}>
           <div className={`w-full text-left px-3 py-2 text-[13px] text-[#13653f] hover:bg-[#e3f5ec]/60 rounded-lg flex items-center gap-2.5 font-semibold ${isExporting ? 'opacity-50' : ''}`}>
             <Download className="w-4 h-4 text-[#13653f]" />
-            <span>{isExporting ? 'Đang xuất gói Excel…' : 'Xuất bảng tính Excel'}</span>
+            <span>{isExporting ? 'Đang xuất gói Excel…' : 'Xuất Excel đối chiếu HD07'}</span>
           </div>
         </PopoverClose>
 

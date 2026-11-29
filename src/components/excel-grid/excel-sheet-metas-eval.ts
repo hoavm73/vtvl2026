@@ -41,7 +41,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
       { colLetter: 'F', field: 'gioPp2', headerName: 'Giờ chuẩn (từ C1)', width: '120px', isFormula: true, formulaHint: '=INDEX(C1!E,...)' },
       { colLetter: 'G', field: 'nguoiQuyDoi', headerName: 'Người quy đổi PP2', width: '130px', isFormula: true, formulaHint: '=ROUND(E/F,2)' },
       { colLetter: 'H', field: 'nguoiPp1', headerName: 'Người PP1', width: '90px', required: true },
-      { colLetter: 'J', field: 'nguoiCanBoTri', headerName: 'Người cần bố trí', width: '130px', isFormula: true, formulaHint: '=ROUNDUP(G,0)' },
+      { colLetter: 'J', field: 'nguoiCanBoTri', headerName: 'Người cần bố trí', width: '130px', type: 'number', required: true },
       { colLetter: 'K', field: 'nguonGiaiTrinh', headerName: 'Nguồn / Giải trình', width: '220px', required: true },
       { colLetter: 'M', field: 'canhBao', headerName: 'Cảnh báo C3', width: '100px', type: 'status' },
       { colLetter: 'N', field: 'trangThai', headerName: 'Trạng thái', width: '150px', type: 'select', required: true, selectOptions: ['Tính thử', 'Chưa đủ dữ liệu', 'Đã kiểm chứng', 'Không áp dụng'] }

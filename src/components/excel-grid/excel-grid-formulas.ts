@@ -126,25 +126,21 @@ export function recalculateGridFormulas(
     const isQl = vCode.includes('QL') || vCode.includes('LD') || String(c.canCuQuyGio).includes('PP1') || existing?.phuongPhap === 'PP1';
     const fteCalc = Math.round((netHours / stdHours) * 100) / 100;
     const qlPeople = existing?.nguoiPp1 ? Number(existing.nguoiPp1) : (vCode.includes('QL43') || vCode.includes('PTP') || vCode.includes('PTK') ? 2 : 1);
-    const people = isQl ? qlPeople : Math.max(1, Math.ceil(fteCalc));
-    const pp1Explain = 'Số VTVL áp dụng theo PP1; QĐ 2266, PL18 và BMTCV&KNL';
-    const pp2Explain = 'Kết quả đo lường khối lượng công việc tại Biểu B1 kỳ 01/10/2025–30/9/2026; quỹ giờ chuẩn 1.904 giờ theo C1';
-    const rawExplain = String(existing?.nguonGiaiTrinh || '').trim();
-    const resolvedExplain = (rawExplain === '' || rawExplain === 'a')
-      ? (isQl ? pp1Explain : pp2Explain)
-      : rawExplain;
+    const people = existing?.nguoiCanBoTri !== undefined && existing?.nguoiCanBoTri !== ''
+      ? Number(existing.nguoiCanBoTri)
+      : (isQl ? qlPeople : Math.max(1, Math.ceil(fteCalc)));
     return {
       id: existing?.id || `c3-sync-${idx + 1}`,
       maVtvl: vCode,
-      phuongPhap: isQl ? 'PP1' : (existing?.phuongPhap || 'PP2'),
-      gioB1: isQl ? '' : Math.round(sumB1),
-      gioB2: isQl ? 0 : Math.round(sumB2),
-      gioRong: isQl ? '' : netHours,
+      phuongPhap: existing?.phuongPhap || (isQl ? 'PP1' : 'PP2'),
+      gioB1: Math.round(sumB1),
+      gioB2: Math.round(sumB2),
+      gioRong: netHours,
       gioPp2: stdHours,
-      nguoiQuyDoi: isQl ? '' : fteCalc,
+      nguoiQuyDoi: fteCalc,
       nguoiPp1: isQl ? qlPeople : 0,
       nguoiCanBoTri: people,
-      nguonGiaiTrinh: resolvedExplain,
+      nguonGiaiTrinh: existing?.nguonGiaiTrinh ?? '',
       canhBao: 'ĐẠT'
     };
   });

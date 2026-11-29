@@ -133,19 +133,21 @@ async function main() {
   );
 
   // 2D. C1 validation & suffix preservation (-02, -03 không bị cắt mất trên server)
-  const firstCatalogCode = getVtvlCatalog({ activeOnly: true })[0]?.code;
-  assert.ok(firstCatalogCode, 'Danh mục VTVL chuẩn phải có ít nhất 1 mã đang hoạt động');
+  const catalogList = getVtvlCatalog({ activeOnly: true });
+  const firstCatalogCode = catalogList[0]?.code;
+  const secondCatalogCode = catalogList[1]?.code;
+  assert.ok(firstCatalogCode && secondCatalogCode, 'Danh mục VTVL chuẩn phải có ít nhất 2 mã đang hoạt động');
   const c1Res = validateAndNormalizeUnitC1Rows({
     unitCode: 'CNTT',
     incomingC1: [
       { id: 'c1-1', maVtvl: 'CNTT.' + firstCatalogCode, tenVtvl: '', cheDoLamViec: 'Phổ biến (40 giờ/tuần)', trangThai: 'Tiếp tục sử dụng' },
-      { id: 'c1-2', maVtvl: 'CNTT.' + firstCatalogCode + '-02', tenVtvl: '', cheDoLamViec: 'Phổ biến (40 giờ/tuần)', trangThai: 'Tiếp tục sử dụng' }
+      { id: 'c1-2', maVtvl: 'CNTT.' + secondCatalogCode + '-02', tenVtvl: '', cheDoLamViec: 'Phổ biến (40 giờ/tuần)', trangThai: 'Tiếp tục sử dụng' }
     ]
   });
   assert.strictEqual(c1Res.ok, true, 'C1 có hậu tố -02 hợp lệ phải được chấp nhận');
   if (c1Res.ok) {
     assert.strictEqual(c1Res.normalizedC1[0].maVtvl, 'CNTT.' + firstCatalogCode);
-    assert.strictEqual(c1Res.normalizedC1[1].maVtvl, 'CNTT.' + firstCatalogCode + '-02', 'Hậu tố -02 phải được bảo toàn nguyên vẹn');
+    assert.strictEqual(c1Res.normalizedC1[1].maVtvl, 'CNTT.' + secondCatalogCode + '-02', 'Hậu tố -02 phải được bảo toàn nguyên vẹn');
   }
 
   // C1 dòng mới hoặc dòng cũ bị xóa trống maVtvl -> client validation chặn trước khi gửi server

@@ -49,7 +49,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
       if (stored) {
         const cleaned = normalizeDuplicateC1Data(JSON.parse(stored));
         setData(cleaned);
-        try { localStorage.setItem(`hcmute_vtvl_grid_${code.toUpperCase()}`, JSON.stringify(cleaned)); } catch { /* ignore */ }
+        safeSetUnitGridOnly(code, cleaned);
         return;
       }
     } catch { /* ignore */ }
@@ -69,7 +69,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
         const stored = localStorage.getItem(`hcmute_vtvl_grid_${newUnitCode.toUpperCase()}`);
         if (stored) {
           fresh = normalizeDuplicateC1Data(JSON.parse(stored));
-          try { localStorage.setItem(`hcmute_vtvl_grid_${newUnitCode.toUpperCase()}`, JSON.stringify(fresh)); } catch { /* ignore */ }
+          safeSetUnitGridOnly(newUnitCode, fresh);
         }
       } catch { /* ignore */ }
     }

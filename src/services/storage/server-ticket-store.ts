@@ -270,7 +270,7 @@ export async function upsertTicketAndSyncUnit(
   try { await persistTicketToSupabase(ticket, !existing); } catch (persistErr) {
     const msg = persistErr instanceof Error ? persistErr.message : String(persistErr);
     if (!existing && ((msg.includes('unit_code') && msg.includes('ma_cong_viec')) || msg.includes('uq_staff_ticket_unit_task'))) {
-      ticket.maCongViec = await allocateNextTaskCodeAsync(unit.code, input.maNhiemVu, currentA2, [...store.values(), ticket], existing?.id);
+      ticket.maCongViec = await allocateNextTaskCodeAsync(unit.code, input.maNhiemVu, currentA2, [...store.values(), ticket], undefined);
       bumpMissionCounterWatermark(unit.code, input.maNhiemVu, ticket.maCongViec);
       await persistTicketToSupabase(ticket, true);
     } else throw persistErr;

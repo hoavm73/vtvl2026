@@ -206,7 +206,7 @@ export async function POST(req: NextRequest) {
         }
         throw txErr;
       }
-    }));
+    }, { waitTimeoutMs: 15000 }));
   } catch (err: unknown) {
     return handleTicketRouteError(err, 'Lưu phiếu công việc thất bại.');
   }

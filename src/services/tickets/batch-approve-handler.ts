@@ -73,7 +73,7 @@ export async function executeBatchApproveTickets(
 
     await withCrossProcessLock(`ticket_unit_${uc}`, async () => {
       const nowIso = new Date().toISOString();
-      let unitApproved = 0;
+      const eligible: Array<{ latest: StaffWorkTicket; curCanon: string }> = [];
       for (const item of unitTickets) {
         const latest = getTicketById(item.id) || item;
         const curCanon = toCanonicalStatus(latest.status);
@@ -85,16 +85,25 @@ export async function executeBatchApproveTickets(
           failed.push(latest.maCongViec || latest.id);
           continue;
         }
-        const res = await upsertTicketAndSyncUnit({
-          ...latest, status: 'Đã duyệt', approvedBy: caller.email, approvedAt: nowIso
-        });
-        await appendTicketStatusHistory(res.ticket, {
-          surveyId: latest.id, fromStatus: curCanon, toStatus: 'approved', action: 'APPROVE',
-          actorId: caller.email, actorRole: caller.role, unitId: latest.unitCode
-        });
-        approvedCount += 1;
-        unitApproved += 1;
-        approvedCodes.push(latest.maCongViec);
+        eligible.push({ latest, curCanon });
+      }
+
+      let unitApproved = 0;
+      const CHUNK_SIZE = 10;
+      for (let i = 0; i < eligible.length; i += CHUNK_SIZE) {
+        const chunk = eligible.slice(i, i + CHUNK_SIZE);
+        await Promise.all(chunk.map(async ({ latest, curCanon }) => {
+          const res = await upsertTicketAndSyncUnit({
+            ...latest, status: 'Đã duyệt', approvedBy: caller.email, approvedAt: nowIso
+          });
+          await appendTicketStatusHistory(res.ticket, {
+            surveyId: latest.id, fromStatus: curCanon as 'submitted' | 'resubmitted', toStatus: 'approved', action: 'APPROVE',
+            actorId: caller.email, actorRole: caller.role, unitId: latest.unitCode
+          });
+          approvedCount += 1;
+          unitApproved += 1;
+          approvedCodes.push(latest.maCongViec);
+        }));
       }
 
       if (unitApproved > 0 && body.autoMerge !== false) {
@@ -110,7 +119,7 @@ export async function executeBatchApproveTickets(
           actorEmail: caller.email, actorRole: caller.role,
           oldValues: { count: unitApproved }, newValues: { status: 'approved', unitWorkbookRevision: unitWorkbookRevisions[uc] }
         });
-        await persistAuditLogToSupabase(audit);
+        void persistAuditLogToSupabase(audit).catch(() => {});
       }
     });
   }

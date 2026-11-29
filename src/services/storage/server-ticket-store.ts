@@ -249,11 +249,12 @@ export async function upsertTicketAndSyncUnit(
 
   const missionChanged = Boolean(existing && existing.maNhiemVu.trim().toUpperCase() !== input.maNhiemVu.trim().toUpperCase());
   let resolvedTaskCode = !missionChanged ? (existing?.maCongViec || (input.maCongViec || '').trim()) : '';
-  if (!resolvedTaskCode) {
-    resolvedTaskCode = await allocateNextTaskCodeAsync(unit.code, input.maNhiemVu, currentA2, store.values(), existing?.id);
-  } else {
-    bumpMissionCounterWatermark(unit.code, input.maNhiemVu, resolvedTaskCode);
+  if (!existing && resolvedTaskCode) {
+    const cu = resolvedTaskCode.toUpperCase(), uu = unit.code.toUpperCase();
+    for (const t of store.values()) if (t.unitCode.toUpperCase() === uu && t.maCongViec.trim().toUpperCase() === cu) { resolvedTaskCode = ''; break; }
   }
+  if (!resolvedTaskCode) resolvedTaskCode = await allocateNextTaskCodeAsync(unit.code, input.maNhiemVu, currentA2, store.values(), existing?.id);
+  else bumpMissionCounterWatermark(unit.code, input.maNhiemVu, resolvedTaskCode);
 
   const status: TicketStatus = toDisplayStatus(input.status);
   const ticketId = existing?.id || `tkt-${unit.code}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;

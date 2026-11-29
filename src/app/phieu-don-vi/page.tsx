@@ -147,19 +147,28 @@ export default function UnitTicketsManagementPage() {
     if (!window.confirm(`Xác nhận phê duyệt hàng loạt ${targetTickets.length} phiếu đã chọn và tự động đưa vào Biểu A2 & B1?`)) return;
     const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-actor-email': session.email };
     if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
-    let okCount = 0;
-    const failed: string[] = [];
-    for (const t of targetTickets) {
-      try {
-        const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify({ ticketId: t.id, action: 'approve', unitCode: t.unitCode }) });
-        if (res.ok) okCount += 1;
-        else failed.push(t.maCongViec);
-      } catch {
-        failed.push(t.maCongViec);
+    try {
+      const res = await fetchWithRetry('/api/tickets', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          action: 'batch_approve',
+          ticketIds: targetTickets.map((t) => t.id),
+          unitCode: targetTickets[0]?.unitCode
+        })
+      });
+      const json = await readJsonSafe<{ ok?: boolean; approvedCount?: number; failed?: string[]; error?: string }>(res);
+      await loadTicketsData(session, true);
+      if (!res.ok) {
+        alert(json?.error || `Duyệt hàng loạt không thành công (HTTP ${res.status}).`);
+        return;
       }
+      if (json?.failed && json.failed.length > 0) {
+        alert(`Đã duyệt ${json.approvedCount ?? 0}/${targetTickets.length} phiếu. Không thể duyệt: ${json.failed.join(', ')}`);
+      }
+    } catch {
+      alert('Không kết nối được với máy chủ sau nhiều lần thử. Vui lòng thử lại sau vài giây.');
     }
-    await loadTicketsData(session, true);
-    if (failed.length > 0) alert(`Đã duyệt ${okCount}/${targetTickets.length} phiếu. Không thể duyệt: ${failed.join(', ')}`);
   };
 
   const handleRevisionSubmit = (t: StaffWorkTicket, m: TicketModerationModalMode) => setModerationModal({ ticket: t, mode: m, seq: Date.now() });

@@ -29,9 +29,14 @@ import {
   saveIdempotencyResponse
 } from '@/services/storage/server-mission-counter';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
+import { executeBatchApproveTickets } from './batch-approve-handler';
 
 export async function executePatchTicketAction(caller: CallerAuthContext, body: Record<string, unknown>) {
   const { id, ticketId, action, note, reason, revisionNotes, changeSummary } = body;
+  const act = String(action || '').trim();
+  if (act === 'batch_approve') {
+    return executeBatchApproveTickets(caller, body);
+  }
   const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
   const reqActor = body.actorEmail || body.actor_id;
   if (reqActor && normalizeEmail(String(reqActor)) !== normalizeEmail(caller.email)) {
@@ -42,7 +47,6 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
   }
   const targetId = String(ticketId || id || '').trim();
   const reasonText = String(reason || revisionNotes || note || '').trim();
-  const act = String(action || '').trim();
 
   if (!targetId) return NextResponse.json({ error: 'Thiếu mã phiếu.', code: 'INVALID_ID' }, { status: 400 });
   if (!['approve', 'return', 'changes_requested', 'request_changes', 'submit', 'resubmit', 'merge', 'revoke_approval', 'cancel_ticket'].includes(act)) {

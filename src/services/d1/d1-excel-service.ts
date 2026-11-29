@@ -116,12 +116,16 @@ export function exportD1RowsToExcel(unitCode: string, unitNameVi: string, rows: 
     [`BIỂU 9. D1_NHANLUC — ĐƠN VỊ ${uc} (${unitNameVi})`],
     [],
     D1_HEADERS,
-    ...rows.map((r) => [
-      String(r.maNguonLuc || ''), String(r.maVtvl || ''), String(r.loaiNhanLuc || 'Viên chức'),
-      Number(r.gioQuyDoiNam || 0), Number(r.gioChoVtvl || 0), Number(r.gioViecKhac || 0),
-      String(r.noiTinhBc || ''), String(r.nguon || ''), String(r.trangThai || 'Đã kiểm chứng'),
-      String(r.canhBao || ''), r.gioRieng !== undefined && r.gioRieng !== '' ? Number(r.gioRieng) : ''
-    ])
+    ...rows.map((r) => {
+      const numOrBlank = (v: unknown): number | '' =>
+        v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? '' : Number(v);
+      return [
+        String(r.maNguonLuc || ''), String(r.maVtvl || ''), String(r.loaiNhanLuc || 'Viên chức'),
+        numOrBlank(r.gioQuyDoiNam), numOrBlank(r.gioChoVtvl), numOrBlank(r.gioViecKhac),
+        String(r.noiTinhBc || ''), String(r.nguon || ''), String(r.trangThai || 'Đã kiểm chứng'),
+        String(r.canhBao || ''), numOrBlank(r.gioRieng)
+      ];
+    })
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 26 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];

@@ -5,7 +5,13 @@ import JSZip from 'jszip';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
 import { HD07_SHEET_MAPPINGS, injectRowsIntoHd07SheetXml, resolveSheetFileMap } from './hd07-template-injector';
-import { extractRow3Formulas, verifySheetFormulaContinuity } from './hd07-formula-cloner';
+import {
+  extractRow3Formulas,
+  sanitizeC1ZeroCustomHoursFormulaXml,
+  sanitizeKiemTraBrokenRefsXml,
+  verifySheetFormulaContinuity,
+  verifySheetXmlNoExcelErrors
+} from './hd07-formula-cloner';
 
 export interface UserWorkbookExportOptions {
   unitCode: string;
@@ -73,12 +79,23 @@ function prepareHd07RowsForExport(
   period: string
 ): GenericGridRow[] {
   if (key === 'B1') {
-    return rows.map((r) => ({
-      ...r,
-      trangThaiCanCu: r.trangThaiCanCu || 'Đã kiểm chứng',
-      ky: r.ky || period,
-      nguon: r.nguon || 'Số liệu đơn vị'
-    }));
+    return rows.map((r) => {
+      const rawStatus = String(r.trangThaiCanCu || '').trim();
+      const isValidB1Status = rawStatus === 'Có định mức' || rawStatus === 'Kiểm đếm, ước lượng thực tế';
+      const pp = String(r.ppThucTe || '').trim().toLowerCase();
+      const resolvedStatus = isValidB1Status
+        ? rawStatus
+        : pp.includes('bấm giờ')
+          ? 'Có định mức'
+          : 'Kiểm đếm, ước lượng thực tế';
+      return {
+        ...r,
+        ppThucTe: r.ppThucTe || 'Ước lượng chuyên gia',
+        trangThaiCanCu: resolvedStatus,
+        ky: r.ky || period,
+        nguon: r.nguon || 'Số liệu đơn vị'
+      };
+    });
   }
   if (key === 'B2_CT') {
     return rows.map((r) => {
@@ -97,12 +114,21 @@ function prepareHd07RowsForExport(
     });
   }
   if (key === 'C1') {
-    return rows.map((r) => ({
-      ...r,
-      quyetDinh: r.quyetDinh || 'Chờ quyết định',
-      canCuQuyGio: r.canCuQuyGio || 'Mức chung 1.904 giờ',
-      xacNhanGioRieng: r.xacNhanGioRieng || 'Không'
-    }));
+    return rows.map((r) => {
+      const rawCustomHours = r.gioRieng;
+      const numericCustomHours =
+        rawCustomHours === undefined || rawCustomHours === null || rawCustomHours === ''
+          ? NaN
+          : Number(rawCustomHours);
+      const isCustomActive = !Number.isNaN(numericCustomHours) && numericCustomHours > 0;
+      return {
+        ...r,
+        gioRieng: isCustomActive ? numericCustomHours : '',
+        quyetDinh: r.quyetDinh || 'Chờ quyết định',
+        canCuQuyGio: r.canCuQuyGio || 'Mức chung 1.904 giờ',
+        xacNhanGioRieng: isCustomActive ? (r.xacNhanGioRieng || 'Không') : 'Không'
+      };
+    });
   }
   if (key === 'DU_BAO') {
     return rows.map((r) => ({
@@ -111,7 +137,13 @@ function prepareHd07RowsForExport(
     }));
   }
   if (key === 'D2') {
-    return rows.map((r) => ({ ...r, dieuChuyen: r.dieuChuyen ?? 0 }));
+    return rows.map((r) => ({
+      ...r,
+      dieuChuyen:
+        r.dieuChuyen !== undefined && r.dieuChuyen !== null && r.dieuChuyen !== ''
+          ? Number(r.dieuChuyen)
+          : ''
+    }));
   }
   return rows;
 }
@@ -139,10 +171,29 @@ export async function exportHd07ComparisonWorkbookToExcel(opts: UserWorkbookExpo
     const xml = await f.async('string');
     const formulaCols = Array.from(extractRow3Formulas(xml).keys());
     const rows = prepareHd07RowsForExport(mapping.sheetKey, opts.data[mapping.sheetKey] || [], period);
-    const updatedXml = injectRowsIntoHd07SheetXml(xml, mapping, rows);
+    let updatedXml = injectRowsIntoHd07SheetXml(xml, mapping, rows);
+    if (mapping.sheetKey === 'C1') {
+      updatedXml = sanitizeC1ZeroCustomHoursFormulaXml(updatedXml);
+    }
     continuityErrors.push(...verifySheetFormulaContinuity(updatedXml, mapping.sheetName, mapping.maxTemplateRow, formulaCols));
     zip.file(targetFile, updatedXml);
   }
+
+  const kTarget = sheetFileMap.get('13. K_KiemTra');
+  const kFile = kTarget ? zip.file(kTarget) : null;
+  if (kFile && kTarget) {
+    const kXml = await kFile.async('string');
+    const cleanKXml = sanitizeKiemTraBrokenRefsXml(kXml);
+    zip.file(kTarget, cleanKXml);
+  }
+
+  for (const [sName, sPath] of sheetFileMap.entries()) {
+    const sf = zip.file(sPath);
+    if (!sf) continue;
+    const sXml = await sf.async('string');
+    continuityErrors.push(...verifySheetXmlNoExcelErrors(sName, sXml));
+  }
+
   if (continuityErrors.length > 0) {
     throw new Error(`Lỗi kiểm tra công thức Excel: ${continuityErrors.slice(0, 3).join('; ')}`);
   }

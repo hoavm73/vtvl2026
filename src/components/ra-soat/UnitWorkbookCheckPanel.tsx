@@ -13,14 +13,13 @@ import { findHcmuteUnit } from '@/configs/hcmute-units';
 import {
   getActiveUnitSession,
   getRealtimeDateYYYYMMDD,
-  getSessionFilesForUnit,
   recordActivity,
-  saveActiveUnitSession,
-  setSessionRootWorkbook
+  saveActiveUnitSession
 } from '@/services/telemetry/activity-log';
 import { syncAuditResultToSupabase } from '@/services/storage/vtvl-sync';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { getCanonicalWorkbookId, verifyWorkbookContextMatch } from '@/services/context/workbook-context';
+import { runLiveWorkbookAudit } from '@/services/ra-soat/live-workbook-audit';
 
 interface UnitWorkbookCheckPanelProps {
   unitCode: string;
@@ -62,33 +61,35 @@ export function UnitWorkbookCheckPanel({
       const op = getCurrentOperatorSession();
       const sessionUnit = (op?.unitCode || session.unitCode || '').toUpperCase();
       const isOwnSessionUnit = !asSampleDemo && sessionUnit === unitToAudit.code.toUpperCase();
-      const cached = getSessionFilesForUnit(unitToAudit.code);
-      let fileToAudit = !asSampleDemo ? cached.mergedFile || cached.rootFile : null;
+      let res: AuditReportResult;
 
-      if (!fileToAudit) {
+      if (!asSampleDemo) {
+        const liveOutcome = await runLiveWorkbookAudit({
+          unit: unitToAudit,
+          canonicalWbId,
+          expectedRevision: revision
+        });
+        if (!liveOutcome.ok) {
+          setReport(null);
+          setContextError(liveOutcome.error);
+          return;
+        }
+        res = liveOutcome.report;
+      } else {
         const split = await generateUnitFiles({
           kind: unitToAudit.group,
-          unitCode: asSampleDemo ? 'X99' : unitToAudit.code,
-          unitNameVi: asSampleDemo ? 'Đơn vị giả định minh họa (X99)' : unitToAudit.nameVi,
+          unitCode: 'X99',
+          unitNameVi: 'Đơn vị giả định minh họa (X99)',
           unitNameEn: unitToAudit.nameEn,
           period: HD07_CONSTANTS.STATISTICAL_PERIOD,
-          exportDate: (isOwnSessionUnit ? session.customDate : '') || getRealtimeDateYYYYMMDD(),
+          exportDate: getRealtimeDateYYYYMMDD(),
           includeZipPerPosition: false,
+          ngachOverrides: {},
           actorEmail: op?.email || session.actorEmail,
-          actorTitle: op?.title || session.actorTitle,
-          scaleMetrics: isOwnSessionUnit ? session.scaleMetrics : undefined,
-          ngachAllocations: isOwnSessionUnit ? session.ngachAllocations : undefined,
-          ngachOverrides: isOwnSessionUnit ? session.ngachOverrides : {},
-          customPositionNames: isOwnSessionUnit ? session.customPositionNames : undefined,
-          customCareerLevels: isOwnSessionUnit ? session.customCareerLevels : undefined,
-          proposedPositions: isOwnSessionUnit ? session.proposedPositions : undefined
+          actorTitle: op?.title || session.actorTitle
         });
-        fileToAudit = new File([split.unitBlob], split.unitFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        if (!asSampleDemo) setSessionRootWorkbook(unitToAudit.code, split.unitBlob, split.unitFileName);
-      }
-
-      const res = await auditUnitWorkbooks([fileToAudit], asSampleDemo);
-      if (asSampleDemo) {
+        const fileToAudit = new File([split.unitBlob], split.unitFileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        res = await auditUnitWorkbooks([fileToAudit], true);
         res.issues.unshift(
           {
             id: 'demo-fix-1', ruleId: 'R-TT31-40', fileName: fileToAudit.name, unitCode: 'X99', sheet: 'A2', cellRef: 'A2_CongViec!H5',
@@ -121,14 +122,14 @@ export function UnitWorkbookCheckPanel({
     } finally {
       setAuditing(false);
     }
-  }, [mode, onAuditCompleted]);
+  }, [canonicalWbId, mode, onAuditCompleted, revision]);
 
   useEffect(() => {
-    const key = `${activeUnit.code}::${canonicalWbId}`;
+    const key = `${activeUnit.code}::${canonicalWbId}::${revision ?? 'none'}`;
     if (mountedAuditRef.current === key) return;
     mountedAuditRef.current = key;
     void handleAuditActiveUnit(activeUnit, false);
-  }, [activeUnit, canonicalWbId, handleAuditActiveUnit]);
+  }, [activeUnit, canonicalWbId, revision, handleAuditActiveUnit]);
 
   const handleFilesSelected = async (fileList: FileList | File[] | null, allowDemoTcns = false) => {
     const files = Array.from(fileList || []).filter((f) => f.name.endsWith('.xlsx') || f.name.endsWith('.xlsm'));

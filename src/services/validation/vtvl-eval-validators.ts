@@ -253,13 +253,15 @@ export function validateD2Sheet(rows: GenericGridRow[], validVtvlCodes: Set<stri
     const rowNum = idx + 3;
     const vCode = String(r.maVtvl || '').trim();
     const rawAdjust = r.deNghiDieuChinh;
+    const rawBienChe = r.bienCheGiao;
+    const rawNote = String(r.nguonGiaiTrinh ?? '').trim();
 
-    if (vCode && !validVtvlCodes.has(vCode)) {
+    if (rawBienChe === '' || rawBienChe === null || rawBienChe === undefined || isNaN(Number(rawBienChe))) {
       issues.push({
-        id: `d2-vtvl-${idx}`, ruleId: 'R-D2-01', sheetKey: 'D2', sheetName: '11. D2_PhuongAn',
-        cellRef: `11. D2_PhuongAn!A${rowNum}`, rowId: r.id, field: 'maVtvl', severity: 'fix',
-        title: `Mã VTVL chưa có ở C1: "${vCode}"`, currentValue: vCode,
-        suggestion: 'Phương án biên chế chỉ lập cho các vị trí việc làm có trong danh mục C1.'
+        id: `d2-bienche-${idx}`, ruleId: 'R-D2-03', sheetKey: 'D2', sheetName: '11. D2_PhuongAn',
+        cellRef: `11. D2_PhuongAn!F${rowNum}`, rowId: r.id, field: 'bienCheGiao', severity: 'fix',
+        title: 'THIẾU BIÊN CHẾ ĐƯỢC GIAO', currentValue: String(rawBienChe ?? 'Trống'),
+        suggestion: 'Bắt buộc nhập số biên chế được giao (nhập 0 nếu chưa được giao).'
       });
     }
 
@@ -269,6 +271,15 @@ export function validateD2Sheet(rows: GenericGridRow[], validVtvlCodes: Set<stri
         cellRef: `11. D2_PhuongAn!G${rowNum}`, rowId: r.id, field: 'deNghiDieuChinh', severity: 'fix',
         title: 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)', currentValue: String(rawAdjust ?? 'Trống'),
         suggestion: 'Bắt buộc nhập số người đề nghị điều chỉnh tăng/giảm (+/- người). Nhập 0 nếu giữ nguyên.'
+      });
+    }
+
+    if (!rawNote) {
+      issues.push({
+        id: `d2-note-${idx}`, ruleId: 'R-D2-04', sheetKey: 'D2', sheetName: '11. D2_PhuongAn',
+        cellRef: `11. D2_PhuongAn!I${rowNum}`, rowId: r.id, field: 'nguonGiaiTrinh', severity: 'fix',
+        title: 'THIẾU NGUỒN / GIẢI TRÌNH PHƯƠNG ÁN', currentValue: 'Trống',
+        suggestion: 'Bắt buộc nhập nguồn nhân sự hoặc lý do giải trình phương án bố trí.'
       });
     }
   });

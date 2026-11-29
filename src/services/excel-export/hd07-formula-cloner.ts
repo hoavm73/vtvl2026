@@ -81,3 +81,41 @@ export function verifySheetFormulaContinuity(
   }
   return errors;
 }
+
+export function sanitizeKiemTraBrokenRefsXml(xml: string): string {
+  return xml.replace(
+    /<c r="([A-Z]+\d+)"([^>]*)>([\s\S]*?)<\/c>/g,
+    (full, ref: string, attrs: string, inner: string) => {
+      if (!inner.includes('#REF!')) return full;
+      const cleanAttrs = attrs.replace(/\s*t="[^"]*"/g, '');
+      return `<c r="${ref}"${cleanAttrs} t="inlineStr"><is><t>Không áp dụng</t></is></c>`;
+    }
+  );
+}
+
+export function sanitizeC1ZeroCustomHoursFormulaXml(xml: string): string {
+  return xml.replace(/(<f(?:\s[^>]*)?>)([\s\S]*?)(<\/f>)/g, (full, open: string, formula: string, close: string) => {
+    if (!/H\d+&lt;&gt;""/.test(formula)) return full;
+    const updated = formula.replace(/H(\d+)&lt;&gt;""/g, 'AND(ISNUMBER(H$1),H$1&gt;0)');
+    return `${open}${updated}${close}`;
+  });
+}
+
+export function verifySheetXmlNoExcelErrors(sheetName: string, xml: string): string[] {
+  const errors: string[] = [];
+  const errTokens = ['#REF!', '#DIV/0!', '#VALUE!', '#NAME?'];
+  for (const m of xml.matchAll(/<c r="([A-Z]+\d+)"([^>]*)>([\s\S]*?)<\/c>/g)) {
+    const ref = m[1];
+    const attrs = m[2];
+    const inner = m[3];
+    const fMatch = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/);
+    const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
+    const isErrorType = /\bt="e"/.test(attrs);
+    for (const token of errTokens) {
+      if ((fMatch && fMatch[1].includes(token)) || (isErrorType && vMatch && vMatch[1].includes(token))) {
+        errors.push(`${sheetName}!${ref}: Chứa lỗi Excel ${token}`);
+      }
+    }
+  }
+  return errors;
+}

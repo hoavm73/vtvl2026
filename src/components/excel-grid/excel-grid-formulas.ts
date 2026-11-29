@@ -222,20 +222,19 @@ export function recalculateGridFormulas(
     const yr = String(r.nam || '');
     const key = `${vCode}_${yr}`;
     const duBaoItem = duBaoLookup.get(key);
-    const countD1 = d1Staff.filter((d) => d.maVtvl === vCode).length;
+    const countD1 = d1Staff.filter((d) => String(d.maVtvl || '').trim().toUpperCase() === vCode.trim().toUpperCase()).length;
     const need = duBaoItem ? Number(duBaoItem.nguoiCanBoTriNam) : (Number(r.soNguoiCanBoTri) || 1);
-    const count = r.soNguoiCoTheBoTri !== undefined && r.soNguoiCoTheBoTri !== '' ? Number(r.soNguoiCoTheBoTri) : countD1;
     const rawAdjust = r.deNghiDieuChinh;
     const isMissingAdjust = rawAdjust === '' || rawAdjust === null || rawAdjust === undefined;
-    const adjustVal = isMissingAdjust ? (need - count) : Number(rawAdjust);
-    const d2Alert = isMissingAdjust ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT';
+    const isMissingBienChe = r.bienCheGiao === '' || r.bienCheGiao === null || r.bienCheGiao === undefined;
+    const d2Alert = isMissingAdjust || isMissingBienChe ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT';
 
     return {
       ...r,
       soNguoiCanBoTri: need,
-      soNguoiCoTheBoTri: count,
-      bienCheGiao: r.bienCheGiao ?? count,
-      deNghiDieuChinh: isMissingAdjust ? '' : adjustVal,
+      soNguoiCoTheBoTri: countD1,
+      bienCheGiao: isMissingBienChe ? '' : Number(r.bienCheGiao),
+      deNghiDieuChinh: isMissingAdjust ? '' : Number(rawAdjust),
       nguonGiaiTrinh: String(r.nguonGiaiTrinh || '').includes('Phương án cân đối') ? '' : (r.nguonGiaiTrinh ?? ''),
       canhBao: d2Alert,
       trangThai: r.trangThai || 'Đã hoàn thành ở đơn vị'

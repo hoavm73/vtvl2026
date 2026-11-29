@@ -141,7 +141,8 @@ export function recalculateGridFormulas(
       nguoiPp1: isQl ? qlPeople : 0,
       nguoiCanBoTri: people,
       nguonGiaiTrinh: existing?.nguonGiaiTrinh ?? '',
-      canhBao: 'ĐẠT'
+      canhBao: 'ĐẠT',
+      trangThai: existing?.trangThai || 'Đã kiểm chứng'
     };
   });
   next.C3 = updatedC3;

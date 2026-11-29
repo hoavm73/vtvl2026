@@ -19,6 +19,10 @@ import { useOperatorSession } from './useOperatorSession';
 import { useA1ExcelWorkflow } from './useA1ExcelWorkflow';
 import { A1ExcelToolbarActions } from './A1ExcelToolbarActions';
 import { A1ImportModal } from './A1ImportModal';
+import { D1ExcelToolbarActions } from './D1ExcelToolbarActions';
+import { D1ImportModal } from './D1ImportModal';
+import { downloadD1TemplateExcel, exportD1RowsToExcel } from '@/services/d1/d1-excel-service';
+import { recalculateGridFormulas } from './excel-grid-formulas';
 import { validateWorkbookData } from '@/services/validation';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
@@ -37,6 +41,8 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const [showGuidanceModal, setShowGuidanceModal] = useState(false);
   const [showChartModal, setShowChartModal] = useState(false);
   const [showOrgTreeModal, setShowOrgTreeModal] = useState(false);
+  const [showD1Import, setShowD1Import] = useState(false);
+  const [isImportingD1, setIsImportingD1] = useState(false);
   const [dirtySheets, setDirtySheets] = useState<Set<ExcelSheetKey>>(new Set());
 
   const markSheetDirty = (sheetKey: ExcelSheetKey) => setDirtySheets((p) => (p.has(sheetKey) ? p : new Set(p).add(sheetKey)));
@@ -241,10 +247,10 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         meta={activeMeta} rows={activeRows} dynamicOptionsMap={dynamicOptionsMap} lastSaved={lastSaved} lastSavedSheet={lastSavedSheet}
         isC1Unlocked={effectiveC1Unlocked} isReadOnly={isReadOnlyViewer} touchedCells={touchedCells}
         cellErrors={a1Flow.cellErrors}
-        a1Actions={activeSheet === 'A1' ? <A1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={a1Flow.handleDownloadA1Template} onExportA1={a1Flow.handleExportA1} onOpenImport={() => a1Flow.setShowA1ImportModal(true)} onSortByCode={() => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } }} /> : undefined}
+        a1Actions={activeSheet === 'A1' ? <A1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={a1Flow.handleDownloadA1Template} onExportA1={a1Flow.handleExportA1} onOpenImport={() => a1Flow.setShowA1ImportModal(true)} onSortByCode={() => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } }} /> : activeSheet === 'D1' ? <D1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, currentUnit.nameVi, data.C1 || [])} onExportD1={() => exportD1RowsToExcel(unitCode, currentUnit.nameVi, data.D1 || [])} onOpenImport={() => setShowD1Import(true)} /> : undefined}
         onCellTouch={markCellTouched}
         onCellChange={(rowId, field, val) => { if (isReadOnlyViewer) return; const key = `${rowId}_${field}`; markCellTouched(key); clearCellError(key); markSheetDirty(activeSheet); updateCell(activeSheet, rowId, field, val); }}
-        onAddRow={(!isReadOnlyViewer && (isAdmin || activeSheet === 'A1' || activeSheet === 'C1')) ? () => { markSheetDirty(activeSheet); addRow(activeSheet); } : undefined}
+        onAddRow={!isReadOnlyViewer ? () => { markSheetDirty(activeSheet); addRow(activeSheet); } : undefined}
         onSplitRow={(rowId) => { if (isReadOnlyViewer) return; markSheetDirty(activeSheet); splitRow(activeSheet, rowId); }}
         onMoveRow={(rowId, dir) => { if (isReadOnlyViewer) return; if (moveRow(activeSheet, rowId, dir)) markSheetDirty(activeSheet); }}
         onRestoreRow={(row, index) => { if (isReadOnlyViewer) return; restoreDeletedRow(activeSheet, row, index); markSheetDirty(activeSheet); }}
@@ -256,6 +262,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
       <C1AdminLockModal isOpen={showUnlockModal} onClose={() => setShowUnlockModal(false)} onUnlock={unlockC1} />
       <DataQualityReportModal isOpen={showQualityModal} onClose={() => setShowQualityModal(false)} report={qualityReport} onSelectSheet={handleSelectSheetSafe} />
       <A1ImportModal isOpen={a1Flow.showA1ImportModal} unitCode={unitCode} unitNameVi={currentUnit.nameVi} existingA1={data.A1 || []} isSaving={a1Flow.isImportingA1} onClose={() => a1Flow.setShowA1ImportModal(false)} onDownloadTemplate={a1Flow.handleDownloadA1Template} onConfirmImport={a1Flow.handleConfirmA1Import} />
+      <D1ImportModal isOpen={showD1Import} unitCode={unitCode} c1Rows={data.C1 || []} isSaving={isImportingD1} onClose={() => setShowD1Import(false)} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, currentUnit.nameVi, data.C1 || [])} onConfirmImport={async (rows, mode) => { setIsImportingD1(true); try { const nextWb = recalculateGridFormulas({ ...data, D1: mode === 'replace' ? rows : [...(data.D1 || []), ...rows] }, unitCode, currentUnit.nameVi); const ok = await persistDataForSession(nextWb, true, unitCode); if (ok) { restoreWorkbookData(nextWb, unitCode); syncWorkbookBaseline(nextWb); } return ok; } finally { setIsImportingD1(false); } }} />
       {a1Flow.feedbackToast && (
         <div role="status" className={`fixed bottom-5 right-5 z-[110] max-w-md rounded-xl border px-4 py-3 shadow-lg text-xs flex items-start justify-between gap-3 ${a1Flow.feedbackToast.kind === 'error' ? 'bg-[#fdeceb] border-[#f8b4af] text-[#b42318]' : a1Flow.feedbackToast.kind === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-[#eef5ff] border-[#bfe0fa] text-[#004776]'}`}>
           <div className="space-y-0.5"><div className="font-bold">{a1Flow.feedbackToast.title}</div>{a1Flow.feedbackToast.detail && <div className="opacity-90">{a1Flow.feedbackToast.detail}</div>}</div>

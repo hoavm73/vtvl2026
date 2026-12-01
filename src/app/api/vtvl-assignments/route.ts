@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { getUserAccountByEmail, syncAccountsFromSupabase } from '@/services/storage/server-account-store';
 import {
@@ -108,6 +109,8 @@ export async function PUT(req: NextRequest) {
   if (caller.isStaff) {
     return NextResponse.json({ error: 'Chỉ Quản trị viên hoặc Lãnh đạo đơn vị được phân công mã VTVL.', code: 'FORBIDDEN_STAFF_ASSIGN_VTVL' }, { status: 403 });
   }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const body = await req.json();

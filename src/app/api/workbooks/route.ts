@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 import {
   getAllActiveServerWorkbooks,
   getOrCreateWorkbook,
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const body = await req.json();

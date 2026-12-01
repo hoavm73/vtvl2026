@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import {
   getOrCreateWorkbook,
@@ -145,6 +146,8 @@ export async function POST(req: Request, context: RouteContext) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isStaff) return NextResponse.json({ error: 'Cán bộ không có quyền gửi hoặc thẩm định hồ sơ đơn vị.', code: 'FORBIDDEN_STAFF' }, { status: 403 });
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const { id } = await context.params;

@@ -12,6 +12,8 @@ import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { getCurrentOperatorSession, OperatorSession } from '@/services/telemetry/operator-session';
 import { consumeGoogleOAuthCallback } from '@/services/auth/google-auth';
 import { syncUnitsWithServer } from '@/services/units/unit-management';
+import { useSystemReadOnly } from '@/services/context/use-system-readonly';
+import { Lock } from 'lucide-react';
 
 const SIDEBAR_STORAGE_KEY = 'vtvl_sidebar_collapsed';
 
@@ -26,6 +28,7 @@ export function AppShell({ children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [session, setSession] = useState<OperatorSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const { readOnly: isSystemReadOnly, message: readOnlyMessage } = useSystemReadOnly();
 
   // Khôi phục trạng thái thu gọn sidebar từ localStorage
   useEffect(() => {
@@ -124,6 +127,12 @@ export function AppShell({ children }: AppShellProps) {
             onToggle={handleToggleSidebar}
           />
           <main className="flex-1 w-full max-w-full min-w-0 flex flex-col overflow-x-clip print:block print:overflow-visible">
+            {isSystemReadOnly && session?.role !== 'admin' && (
+              <div role="status" className="px-4 py-2 bg-[#fff8eb] border-b border-amber-200 text-xs font-semibold text-[#004776] flex items-center gap-2 print:hidden">
+                <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                <span>{readOnlyMessage}</span>
+              </div>
+            )}
             {children}
           </main>
         </div>

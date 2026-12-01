@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, FileSpreadsheet, LogOut, Network } from 'lucide-react';
 import { PageHeaderActions } from '@/components/layout/PageHeaderContext';
+import { AdminReadOnlySwitch } from './AdminReadOnlySwitch';
 
 interface AdminHeaderProps {
   onLogout: () => void;
@@ -13,6 +14,7 @@ interface AdminHeaderProps {
 export function AdminHeader({ onLogout, onOpenOrgTree }: AdminHeaderProps) {
   const actionButtons = (
     <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <AdminReadOnlySwitch />
       {onOpenOrgTree && (
         <button
           type="button"

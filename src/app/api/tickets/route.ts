@@ -25,18 +25,15 @@ import {
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 
 export async function GET(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   const unitCodeParam = (req.nextUrl.searchParams.get('unitCode') || '').trim().toUpperCase();
-  if (!caller.isAdmin && unitCodeParam === 'ALL') {
-    return NextResponse.json({ error: 'Chỉ Quản trị viên mới được phép lọc toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-  }
-  if (!caller.isAdmin && unitCodeParam && unitCodeParam !== caller.unitCode.toUpperCase()) {
-    return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-  }
+  if (!caller.isAdmin && unitCodeParam === 'ALL') return NextResponse.json({ error: 'Chỉ Quản trị viên mới được phép lọc toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+  if (!caller.isAdmin && unitCodeParam && unitCodeParam !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
   const rateErr = enforceApiRateLimit('read', caller.email);
   if (rateErr) return rateErr;
   return executeGetTicketsRoute(req, caller);
@@ -46,6 +43,7 @@ export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
 
   try {
     const parsed = await parseTicketJsonWithGuard(req);
@@ -216,6 +214,7 @@ export async function DELETE(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
   const id = req.nextUrl.searchParams.get('id') || '';
@@ -255,6 +254,7 @@ export async function DELETE(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
   const parsed = await parseTicketJsonWithGuard(req);
@@ -278,6 +278,7 @@ export async function PATCH(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
   try {
     const parsed = await parseTicketJsonWithGuard(req);
     if (!parsed.ok) return parsed.response;

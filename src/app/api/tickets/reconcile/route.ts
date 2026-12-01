@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { batchReconcileUnitTickets } from '@/services/storage/server-ticket-merge';
 import {
@@ -52,6 +53,8 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const parsed = await parseTicketJsonWithGuard(req);

@@ -27,6 +27,7 @@ import { validateWorkbookData } from '@/services/validation';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { shouldApplyRemoteWorkbook, persistUnitGridCache } from './workbook-sync-queue';
+import { useSystemReadOnly } from '@/services/context/use-system-readonly';
 
 interface ExcelWorkbookViewerProps {
   initialUnitCode?: string; requestedUnitCode?: string; initialSheet?: ExcelSheetKey; hideUnitSelector?: boolean; targetRowId?: string; targetField?: string;
@@ -94,8 +95,9 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
 
   const activeMeta = EXCEL_SHEET_METAS[activeSheet];
   const activeRows = data[activeSheet] || [];
+  const { readOnly: isSystemReadOnly } = useSystemReadOnly();
   const isWorkbookLocked = remoteWorkbook?.status === 'approved' || remoteWorkbook?.status === 'archived';
-  const isReadOnlyViewer = session?.role === 'staff' || isWorkbookLocked;
+  const isReadOnlyViewer = session?.role === 'staff' || isWorkbookLocked || (isSystemReadOnly && !isAdmin);
   const effectiveC1Unlocked = !isWorkbookLocked && (isC1Unlocked || session?.role === 'admin' || session?.role === 'unit_leader');
 
   const a1Flow = useA1ExcelWorkflow({ unitCode, unitNameVi: currentUnit.nameVi, data, isReadOnly: isReadOnlyViewer, restoreWorkbookData, persistDataForSession });
@@ -235,7 +237,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
       {isReadOnlyViewer && (
         <div className="px-4 py-2.5 border-b border-amber-200 bg-amber-50 flex items-center gap-2 text-xs font-semibold text-amber-900">
           <Eye className="w-4 h-4 text-amber-700 shrink-0" />
-          <span>{isWorkbookLocked ? 'Hồ sơ đơn vị đã khóa (Đã nộp / Đã phê duyệt) — chế độ chỉ xem' : 'Chế độ chỉ xem (Cán bộ – Giảng viên)'}</span>
+          <span>{isSystemReadOnly && !isAdmin ? 'Hệ thống đang bật chế độ chỉ đọc (Read-only) — chỉ Quản trị viên mới có quyền chỉnh sửa' : isWorkbookLocked ? 'Hồ sơ đơn vị đã khóa (Đã nộp / Đã phê duyệt) — chế độ chỉ xem' : 'Chế độ chỉ xem (Cán bộ – Giảng viên)'}</span>
         </div>
       )}
 

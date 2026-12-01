@@ -27,6 +27,7 @@ import { validateAndNormalizeUnitC1Rows } from '@/services/storage/server-vtvl-c
 import { validateNewA1RowsForSave } from '@/services/a1/a1-validation';
 import { validateNewSheetRowsForSave } from '@/services/workbooks/workbook-sheet-validation';
 import { buildUnitWorkbookLockedResponse, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -122,6 +123,8 @@ export async function PUT(req: Request, context: RouteContext) {
       { status: 403 }
     );
   }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const parsed = await readBoundedJsonBody<Record<string, unknown>>(req, MAX_WORKBOOK_PAYLOAD_BYTES);

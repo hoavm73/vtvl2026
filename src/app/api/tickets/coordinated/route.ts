@@ -23,6 +23,7 @@ import {
   queryProposedTasksForUser
 } from '@/services/tickets/vtvl-coordination-service';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 
 async function syncAllCoordinationSources(): Promise<void> {
   if (isIsolatedLocalMode()) return;
@@ -141,6 +142,8 @@ export async function PATCH(req: NextRequest) {
   }
   const rateErr = enforceApiRateLimit('ticket_review', caller.email);
   if (rateErr) return rateErr;
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const parsed = await readBoundedJsonBody<{ relationshipId?: string; side?: string; approved?: boolean }>(req, MAX_STANDARD_PAYLOAD_BYTES);

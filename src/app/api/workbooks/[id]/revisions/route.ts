@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
 import {
   getWorkbookById,
   rollbackServerWorkbookRevisionAndPersist,
@@ -70,6 +71,8 @@ export async function POST(req: Request, context: RouteContext) {
   if (!caller.isAdmin && !caller.isUnitLeader) {
     return NextResponse.json({ error: 'Chỉ Lãnh đạo đơn vị hoặc Quản trị viên mới có quyền khôi phục phiên bản.', code: 'FORBIDDEN' }, { status: 403 });
   }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
   try {
     const parsed = await readBoundedJsonBody<{ targetRevision?: unknown; reason?: unknown }>(req, MAX_WORKBOOK_PAYLOAD_BYTES);
     if (!parsed.ok) {

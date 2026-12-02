@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { UploadCloud, RefreshCw, Download, FlaskConical, Briefcase, Send, ExternalLink } from 'lucide-react';
+import { UploadCloud, RefreshCw, Download, Send, ExternalLink } from 'lucide-react';
 import { AuditIssue, AuditReportResult, HcmuteUnit } from '@/types/vtvl';
 import { auditUnitWorkbooks, exportAuditReportToExcel } from '@/services/excel-audit/audit-engine';
 import { generateUnitFiles } from '@/services/excel-split/workbook-builder';
@@ -243,12 +243,6 @@ export function UnitWorkbookCheckPanel({
               <Download className="w-3.5 h-3.5 text-[#006cee]" /><span>Tải báo cáo</span>
             </button>
           )}
-          <button type="button" onClick={() => void handleLoadRealTcnsTemplate()} disabled={auditing} className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[10px] hover:bg-[#eef5ff] text-xs font-medium text-[#004776] cursor-pointer transition-colors">
-            <Briefcase className="w-3.5 h-3.5 text-[#006cee]" /><span>Nạp mẫu TCNS</span>
-          </button>
-          <button type="button" onClick={() => void handleAuditActiveUnit(activeUnit, true)} disabled={auditing} className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[10px] hover:bg-[#eef5ff] text-xs font-medium text-[#004776] cursor-pointer transition-colors">
-            <FlaskConical className="w-3.5 h-3.5 text-[#006cee]" /><span>Xem ví dụ (X99)</span>
-          </button>
           {canSubmit && (
             <button type="button" onClick={() => void handleSubmitToTcns()} disabled={auditing || submitState.status === 'submitting' || !report || fixCount > 0} className="sm:ml-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#13653f] hover:bg-[#0e4f31] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors" title={fixCount > 0 ? 'Xử lý hết mục Phải sửa trước khi gửi TCNS' : 'Gửi hồ sơ chính thức cho Phòng TCNS'}>
               <Send className="w-3.5 h-3.5" /><span>{submitState.status === 'submitting' ? 'Đang gửi…' : 'Gửi hồ sơ cho Phòng TCNS'}</span>

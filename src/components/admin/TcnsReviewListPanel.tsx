@@ -9,6 +9,7 @@ import { getCurrentOperatorSession } from '@/services/telemetry/operator-session
 import { getCanonicalWorkbookId } from '@/services/context/workbook-context';
 import { TableRowsSkeleton } from '@/components/ui/Skeleton';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
+import { SchoolMasterExportBar } from '@/components/admin/SchoolMasterExportBar';
 
 interface TcnsReviewListPanelProps {
   onSelectUnit: (unitCode: string, workbookId: string) => void;
@@ -133,6 +134,8 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
         activeFilter={statusFilter}
         onSelectFilter={(st) => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
       />
+
+      <SchoolMasterExportBar />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">

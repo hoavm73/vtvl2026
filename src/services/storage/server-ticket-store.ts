@@ -277,25 +277,18 @@ export async function upsertTicketAndSyncUnit(
     } else throw persistErr;
   }
   saveDraftCoordinationExtras(ticket.id, ticket.coordinatedVtvls, ticket.coordinationNote);
-  store.set(ticket.id, ticket);
-  bumpTicketMutationWatermark(unit.code, undefined, ticket.id);
-  persistTickets();
+  store.set(ticket.id, ticket); bumpTicketMutationWatermark(unit.code, undefined, ticket.id); persistTickets();
   const hasCoord = Boolean(existing?.maVtvlPhoiHop?.trim() || existing?.coordinatedVtvls?.length || ticket.maVtvlPhoiHop?.trim() || ticket.coordinatedVtvls?.length);
   if (hasCoord) invalidateCacheTags(['tickets', 'overview-stats', 'unit-monitor', 'coordination']);
   else invalidateUnitMutationCache(unit.code);
-
   return { ticket: enrichTicket(ticket), unitWorkbookRevision: wb.currentRevision };
 }
 
 export async function deleteTicketAndSyncUnit(ticketId: string, actorEmail: string): Promise<boolean> {
-  const store = loadTickets();
-  const target = store.get(ticketId);
+  const store = loadTickets(); const target = store.get(ticketId);
   if (!target || normalizeEmail(target.ownerEmail) !== normalizeEmail(actorEmail)) return false;
-  await deleteTicketFromSupabase(ticketId);
-  removeCoordinationDataForSurvey(ticketId);
-  store.delete(ticketId);
-  bumpTicketMutationWatermark(target.unitCode, ticketId);
-  persistTickets();
+  await deleteTicketFromSupabase(ticketId); removeCoordinationDataForSurvey(ticketId);
+  store.delete(ticketId); bumpTicketMutationWatermark(target.unitCode, ticketId); persistTickets();
   invalidateCacheTags(['tickets', 'overview-stats', 'unit-monitor', 'coordination']);
   return true;
 }

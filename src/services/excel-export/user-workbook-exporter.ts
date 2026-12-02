@@ -79,7 +79,7 @@ export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions)
   return fileName;
 }
 
-function prepareHd07RowsForExport(
+export function prepareHd07RowsForExport(
   key: ExcelSheetKey,
   rows: GenericGridRow[],
   period: string

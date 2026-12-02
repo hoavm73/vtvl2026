@@ -246,46 +246,36 @@ export async function computeWorkRelationshipsAndEnrichProposals(
       if (bucket) bucket.push(t); else ticketsByUnitVtvl.set(k, [t]);
     }
   }
-  const state = loadState();
-  const relMap = new Map<string, WorkRelationshipItem>();
-
+  const state = loadState(), relMap = new Map<string, WorkRelationshipItem>();
   for (const { src, snap, targets } of coordSources) {
     const hostUnit = resolveUnitCodeSafe(snap.unitCode || src.unitCode);
     for (const target of targets) {
       const targetUnit = resolveUnitCodeSafe(target.targetUnitCode);
       if (!targetUnit || !target.maVtvl) continue;
-      const relId = makeWorkRelationshipId(src.id, targetUnit, target.maVtvl);
-      const manual = state.manualApprovals[relId] || {};
+      const relId = makeWorkRelationshipId(src.id, targetUnit, target.maVtvl), manual = state.manualApprovals[relId] || {};
       const targetTicket = findTargetDeclaredTicket(ticketsByUnitVtvl.get(`${targetUnit}|${normalizeCode(target.maVtvl)}`) || [], src, hostUnit, targetUnit, target.maVtvl, pointsBackCache);
       const srcApproved = toCanonicalStatus(src.status) === 'approved', tgtApproved = Boolean(targetTicket && toCanonicalStatus(targetTicket.status) === 'approved');
-      const hostApproved = srcApproved || Boolean(manual.hostLeaderApproved);
-      const targetApproved = tgtApproved || Boolean(manual.targetLeaderApproved);
-      const tcnsAuto = (srcApproved && normalizeEmail(src.approvedBy || '') === 'tcns@hcmute.edu.vn') ||
-        Boolean(tgtApproved && targetTicket && normalizeEmail(targetTicket.approvedBy || '') === 'tcns@hcmute.edu.vn');
+      const hostApproved = srcApproved || Boolean(manual.hostLeaderApproved), targetApproved = tgtApproved || Boolean(manual.targetLeaderApproved);
+      const tcnsAuto = (srcApproved && normalizeEmail(src.approvedBy || '') === 'tcns@hcmute.edu.vn') || Boolean(tgtApproved && targetTicket && normalizeEmail(targetTicket.approvedBy || '') === 'tcns@hcmute.edu.vn');
       const tcnsApproved = Boolean(manual.tcnsApproved) || tcnsAuto;
       const meta = buildApprovalMeta(hostUnit, targetUnit, targetTicket, hostApproved, targetApproved, tcnsApproved);
       const relItem: WorkRelationshipItem = {
-        id: relId, sourceSurveyId: src.id, sourceTaskCode: snap.maCongViec || src.maCongViec,
-        sourceTaskName: snap.tenCongViec || src.tenCongViec, sourceMissionCode: snap.maNhiemVu || src.maNhiemVu,
-        hostUnitCode: hostUnit, hostUnitName: snap.unitNameSnapshot || resolveUnitNameSafe(hostUnit),
+        id: relId, sourceSurveyId: src.id, sourceTaskCode: snap.maCongViec || src.maCongViec, sourceTaskName: snap.tenCongViec || src.tenCongViec,
+        sourceMissionCode: snap.maNhiemVu || src.maNhiemVu, hostUnitCode: hostUnit, hostUnitName: snap.unitNameSnapshot || resolveUnitNameSafe(hostUnit),
         hostVtvlCode: snap.maVtvl || src.maVtvl, hostVtvlName: snap.tenVtvlSnapshot || resolveUnitVtvlName(hostUnit, snap.maVtvl || src.maVtvl),
-        proposerName: snap.ownerName || src.ownerName, targetUnitCode: targetUnit,
-        targetUnitName: target.targetUnitName || resolveUnitNameSafe(targetUnit), targetVtvlCode: target.maVtvl,
-        targetVtvlName: target.tenVtvl || resolveUnitVtvlName(targetUnit, target.maVtvl),
-        coordinationNote: target.note || snap.coordinationNote || undefined, sanPham: snap.sanPham || '',
-        isDeclaredByTargetUnit: Boolean(targetTicket), targetDeclaredTicketId: targetTicket?.id,
-        targetDeclaredTicketCode: targetTicket?.maCongViec, targetDeclaredTaskName: targetTicket?.tenCongViec,
-        targetDeclaredStatus: targetTicket ? toDisplayStatus(targetTicket.status) : undefined,
-        hostLeaderApproved: hostApproved, hostApprovedBy: manual.hostApprovedBy || (srcApproved ? src.approvedBy : undefined),
-        hostApprovedAt: manual.hostApprovedAt || (srcApproved ? src.approvedAt : undefined),
+        proposerName: snap.ownerName || src.ownerName, targetUnitCode: targetUnit, targetUnitName: target.targetUnitName || resolveUnitNameSafe(targetUnit),
+        targetVtvlCode: target.maVtvl, targetVtvlName: target.tenVtvl || resolveUnitVtvlName(targetUnit, target.maVtvl),
+        coordinationNote: target.note || snap.coordinationNote || undefined, sanPham: snap.sanPham || '', isDeclaredByTargetUnit: Boolean(targetTicket),
+        targetDeclaredTicketId: targetTicket?.id, targetDeclaredTicketCode: targetTicket?.maCongViec, targetDeclaredTaskName: targetTicket?.tenCongViec,
+        targetDeclaredStatus: targetTicket ? toDisplayStatus(targetTicket.status) : undefined, hostLeaderApproved: hostApproved,
+        hostApprovedBy: manual.hostApprovedBy || (srcApproved ? src.approvedBy : undefined), hostApprovedAt: manual.hostApprovedAt || (srcApproved ? src.approvedAt : undefined),
         targetLeaderApproved: targetApproved, targetApprovedBy: manual.targetApprovedBy || (tgtApproved ? targetTicket?.approvedBy : undefined),
-        targetApprovedAt: manual.targetApprovedAt || (tgtApproved ? targetTicket?.approvedAt : undefined),
-        tcnsApproved, tcnsApprovedBy: manual.tcnsApprovedBy || (tcnsAuto ? 'tcns@hcmute.edu.vn' : undefined),
+        targetApprovedAt: manual.targetApprovedAt || (tgtApproved ? targetTicket?.approvedAt : undefined), tcnsApproved,
+        tcnsApprovedBy: manual.tcnsApprovedBy || (tcnsAuto ? 'tcns@hcmute.edu.vn' : undefined),
         tcnsApprovedAt: manual.tcnsApprovedAt || (tcnsAuto ? (src.approvedAt || targetTicket?.approvedAt) : undefined),
         ...meta, updatedAt: targetTicket && targetTicket.updatedAt > src.updatedAt ? targetTicket.updatedAt : src.updatedAt
       };
-      relMap.set(relId, relItem);
-      state.relationships[relId] = relItem;
+      relMap.set(relId, relItem); state.relationships[relId] = relItem;
     }
   }
 

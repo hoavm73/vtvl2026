@@ -22,7 +22,7 @@ export interface TicketDuplicateIndex {
 }
 
 /**
- * Chuẩn hóa tên công việc để so khớp trùng & tương đồng:
+ * Chuẩn hóa chuỗi tiếng Việt để so khớp trùng & tương đồng:
  * - Unicode NFC, chữ thường, gom khoảng trắng
  * - Loại bỏ ký tự dấu câu thừa để so khớp từ tiếng Việt chính xác
  */
@@ -55,7 +55,7 @@ function diceSimilarity(tokensA: string[], tokensB: string[]): number {
 }
 
 /**
- * Tính % trùng / tương đồng giữa 2 tên công việc (0..100).
+ * Tính % trùng / tương đồng giữa 2 chuỗi văn bản (0..100).
  * - Trả về 100 chỉ khi chuỗi đã chuẩn hóa trùng hệt nhau.
  * - Các cặp khác kết hợp Dice theo từ (75%) + Dice theo cụm 2 từ (25%), tối đa 99%.
  */
@@ -76,19 +76,51 @@ export function computeWorkNameSimilarityPct(normA: string, normB: string, token
 }
 
 /**
- * Lập chỉ mục các nhóm phiếu trùng (100%) và tương đồng (>= threshold%) trong cùng đơn vị.
+ * Tính % tương đồng tổng hợp của 2 phiếu dựa trên:
+ * - Tên công việc cụ thể (70% trọng số)
+ * - Sản phẩm đầu ra (30% trọng số — chỉ áp dụng khi cả 2 phiếu đều có sản phẩm đầu ra;
+ *   nếu 1 trong 2 phiếu để trống sản phẩm thì tính theo Tên công việc).
+ */
+export function computeTicketPairSimilarityPct(
+  a: { normName: string; nameTokens: string[]; normProduct: string; productTokens: string[] },
+  b: { normName: string; nameTokens: string[]; normProduct: string; productTokens: string[] }
+): number {
+  const namePct = computeWorkNameSimilarityPct(a.normName, b.normName, a.nameTokens, b.nameTokens);
+  if (!a.normProduct || !b.normProduct) return namePct;
+  const productPct = computeWorkNameSimilarityPct(a.normProduct, b.normProduct, a.productTokens, b.productTokens);
+  if (namePct === 100 && productPct === 100) return 100;
+  return Math.min(99, Math.round(namePct * 0.7 + productPct * 0.3));
+}
+
+/**
+ * Lập chỉ mục các nhóm phiếu trùng (100%) và tương đồng (>= threshold%) trong cùng đơn vị,
+ * xét kết hợp Tên công việc (70%) + Sản phẩm đầu ra (30%).
  */
 export function buildTicketDuplicateIndex(
   tickets: StaffWorkTicket[],
   threshold: DuplicateSimilarityThreshold = 75
 ): TicketDuplicateIndex {
-  const byUnit = new Map<string, Array<{ ticket: StaffWorkTicket; norm: string; tokens: string[] }>>();
+  interface IndexedEntry {
+    ticket: StaffWorkTicket;
+    normName: string;
+    nameTokens: string[];
+    normProduct: string;
+    productTokens: string[];
+  }
+  const byUnit = new Map<string, IndexedEntry[]>();
   for (const t of tickets) {
-    const norm = normalizeWorkNameForDuplicate(t.tenCongViec);
-    if (!norm) continue;
+    const normName = normalizeWorkNameForDuplicate(t.tenCongViec);
+    if (!normName) continue;
+    const normProduct = normalizeWorkNameForDuplicate(t.sanPham);
     const unitKey = String(t.unitCode || '').trim().toUpperCase();
     const list = byUnit.get(unitKey);
-    const entry = { ticket: t, norm, tokens: tokenizeWords(norm) };
+    const entry: IndexedEntry = {
+      ticket: t,
+      normName,
+      nameTokens: tokenizeWords(normName),
+      normProduct,
+      productTokens: tokenizeWords(normProduct)
+    };
     if (list) list.push(entry);
     else byUnit.set(unitKey, [entry]);
   }
@@ -114,9 +146,10 @@ export function buildTicketDuplicateIndex(
     if (threshold === 100) {
       const exactMap = new Map<string, number[]>();
       entries.forEach((e, idx) => {
-        const arr = exactMap.get(e.norm);
+        const key = `${e.normName}||${e.normProduct}`;
+        const arr = exactMap.get(key);
         if (arr) arr.push(idx);
-        else exactMap.set(e.norm, [idx]);
+        else exactMap.set(key, [idx]);
       });
       for (const idxs of exactMap.values()) {
         if (idxs.length < 2) continue;
@@ -124,15 +157,18 @@ export function buildTicketDuplicateIndex(
         for (const i of idxs) bestPct[i] = 100;
       }
     } else {
-      const minLenRatio = threshold / (200 - threshold) * 0.85;
+      // Lọc nhanh theo cận trên: ngay cả khi sản phẩm trùng 100% (đóng góp tối đa 30 điểm),
+      // Tên công việc vẫn phải đạt tối thiểu (threshold - 30) / 0.7 điểm.
+      const minNamePctNeeded = Math.max(0, (threshold - 30) / 0.7);
+      const minLenRatio = minNamePctNeeded > 0 ? (minNamePctNeeded / (200 - minNamePctNeeded)) * 0.85 : 0;
       for (let i = 0; i < n; i++) {
         const ei = entries[i];
         for (let j = i + 1; j < n; j++) {
           const ej = entries[j];
-          const minL = Math.min(ei.tokens.length, ej.tokens.length);
-          const maxL = Math.max(ei.tokens.length, ej.tokens.length);
+          const minL = Math.min(ei.nameTokens.length, ej.nameTokens.length);
+          const maxL = Math.max(ei.nameTokens.length, ej.nameTokens.length);
           if (maxL === 0 || minL / maxL < minLenRatio) continue;
-          const pct = computeWorkNameSimilarityPct(ei.norm, ej.norm, ei.tokens, ej.tokens);
+          const pct = computeTicketPairSimilarityPct(ei, ej);
           if (pct >= threshold) {
             union(i, j);
             if (pct > bestPct[i]) bestPct[i] = pct;

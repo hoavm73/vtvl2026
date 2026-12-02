@@ -44,7 +44,7 @@ export function UnitTicketsDuplicateBar({
       <div className="px-3 py-2 bg-[#f8fbff] border-b border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2 text-xs text-[#20446c]">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <CheckCircle2 className="w-3.5 h-3.5 text-[#008f5d] shrink-0" aria-hidden="true" />
-          <span>Không phát hiện phiếu trùng/tương đồng (ngưỡng ≥ {threshold}%) trong bộ lọc hiện tại.</span>
+          <span>Không phát hiện phiếu trùng/tương đồng Tên công việc + Sản phẩm đầu ra (ngưỡng ≥ {threshold}%) trong bộ lọc hiện tại.</span>
         </span>
         {thresholdSelect}
       </div>
@@ -83,8 +83,8 @@ export function UnitTicketsDuplicateBar({
           )}
           {' — '}
           {duplicateOnly
-            ? 'đang gom từng nhóm cạnh nhau để kiểm tra và bấm Hủy duyệt bản dư.'
-            : 'bấm để gom nhóm trùng cạnh nhau và hủy duyệt bản dư.'}
+            ? 'đang gom từng nhóm cạnh nhau (xét Tên CV 70% + Sản phẩm 30%) để kiểm tra và bấm Hủy duyệt bản dư.'
+            : 'xét Tên CV (70%) + Sản phẩm đầu ra (30%) — bấm để gom nhóm và hủy duyệt bản dư.'}
         </span>
       </div>
       {duplicateOnly && (

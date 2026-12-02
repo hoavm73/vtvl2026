@@ -8,14 +8,15 @@ import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalPro
 import { formatApprovalDateTime } from './TicketApprovalHistoryTimeline';
 import { UnitTicketActionButtons } from './UnitTicketActionButtons';
 import { UnitTicketsBatchActionBar } from './UnitTicketsBatchActionBar';
+import { UnitTicketsDuplicateBar } from './UnitTicketsDuplicateBar';
 import { TicketListSkeleton } from '@/components/ui/Skeleton';
-import {
-  ApprovedSubFilter,
-  PendingSubFilter,
-  UnitReviewMode,
-  UnitTicketsFilterBar
-} from './UnitTicketsFilterBar';
+import { ApprovedSubFilter, PendingSubFilter, UnitReviewMode, UnitTicketsFilterBar } from './UnitTicketsFilterBar';
 import { buildPendingCascadeState } from './unit-tickets-cascade-helpers';
+import {
+  buildTicketDuplicateIndex,
+  DuplicateSimilarityThreshold,
+  filterAndGroupDuplicateTickets
+} from '@/services/tickets/ticket-duplicate-helpers';
 
 interface UnitTicketsReviewListProps {
   tickets: StaffWorkTicket[];
@@ -63,6 +64,8 @@ export function UnitTicketsReviewList({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBatchApproving, setIsBatchApproving] = useState(false);
   const [missionFilter, setMissionFilter] = useState('ALL');
+  const [duplicateOnly, setDuplicateOnly] = useState(false);
+  const [duplicateThreshold, setDuplicateThreshold] = useState<DuplicateSimilarityThreshold>(75);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -94,7 +97,7 @@ export function UnitTicketsReviewList({
   const handlePendingOwnerChange = (val: string) => { setPendingOwnerFilter(val); setPendingSubFilter('ALL'); setPage(1); };
   const handleResetPendingFilters = () => { setPendingMissionFilter('ALL'); setPendingOwnerFilter('ALL'); setPendingSubFilter('ALL'); setSearch(''); setPage(1); };
 
-  const displayedTickets = useMemo(() => {
+  const baseDisplayedTickets = useMemo(() => {
     let list = [...unitScopedTickets];
     if (mode === 'pending') {
       list = pendingCascade.filteredTickets;
@@ -126,6 +129,12 @@ export function UnitTicketsReviewList({
     }
     return list;
   }, [unitScopedTickets, mode, pendingCascade, approvedSubFilter, statusFilter, ownerFilter, missionFilter, search]);
+
+  const duplicateIndex = useMemo(() => buildTicketDuplicateIndex(baseDisplayedTickets, duplicateThreshold), [baseDisplayedTickets, duplicateThreshold]);
+  const displayedTickets = useMemo(
+    () => (duplicateOnly ? filterAndGroupDuplicateTickets(baseDisplayedTickets, duplicateIndex) : baseDisplayedTickets),
+    [baseDisplayedTickets, duplicateIndex, duplicateOnly]
+  );
 
   const totalPages = Math.max(1, Math.ceil(displayedTickets.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -162,13 +171,10 @@ export function UnitTicketsReviewList({
         owners={owners} missions={missions}
       />
 
+      <UnitTicketsDuplicateBar duplicateTicketCount={duplicateIndex.duplicateTicketCount} duplicateGroupCount={duplicateIndex.duplicateGroupCount} exactTicketCount={duplicateIndex.exactTicketCount} similarTicketCount={duplicateIndex.similarTicketCount} threshold={duplicateThreshold} duplicateOnly={duplicateOnly} onChangeThreshold={(v) => { setDuplicateThreshold(v); setPage(1); }} onToggleDuplicateOnly={() => { setDuplicateOnly((v) => !v); setPage(1); }} />
+
       {isLeader && onBatchApprove && (
-        <UnitTicketsBatchActionBar
-          approvableCount={approvableTickets.length} selectedCount={selectedApprovable.length}
-          allSelected={allApprovableSelected} isApproving={isBatchApproving}
-          onToggleSelectAll={toggleSelectAll} onClearSelection={() => setSelectedIds(new Set())}
-          onBatchApprove={runBatchApprove}
-        />
+        <UnitTicketsBatchActionBar approvableCount={approvableTickets.length} selectedCount={selectedApprovable.length} allSelected={allApprovableSelected} isApproving={isBatchApproving} onToggleSelectAll={toggleSelectAll} onClearSelection={() => setSelectedIds(new Set())} onBatchApprove={runBatchApprove} />
       )}
 
       <div className="divide-y divide-[#eef3f8]">
@@ -186,6 +192,7 @@ export function UnitTicketsReviewList({
             const isOwnTicket = t.ownerEmail.toLowerCase() === (currentUserEmail || '').toLowerCase();
             const isOwnLeaderTicket = currentUserRole === 'unit_leader' && isOwnTicket;
             const submittedDateIso = t.resubmittedAt || t.submittedAt;
+            const dupMeta = duplicateIndex.byTicketId.get(t.id);
 
             return (
               <div key={t.id} className="relative pl-4 sm:pl-5 pr-4 sm:pr-5 py-4 hover:bg-[#f8fbff]/80 transition-colors">
@@ -202,6 +209,12 @@ export function UnitTicketsReviewList({
                         <span className="text-xs font-semibold text-[#004776] bg-[#f1f6fc] border border-[#dbe8f5] px-2.5 py-0.5 rounded-md">VTVL: {t.maVtvl}</span>
                         {t.maNhiemVu && <span className="text-[11px] font-medium text-[#20446c] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded-md">NV: {t.maNhiemVu}</span>}
                         {(t.currentVersionNo || 0) > 0 && <span className="text-[11px] font-bold text-[#004776] bg-white border border-[#cbd5e1] px-2 py-0.5 rounded-md tabular-nums">v{t.currentVersionNo}</span>}
+                        {dupMeta && (
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border tabular-nums ${dupMeta.isExact ? 'text-[#b42318] bg-[#fdeceb] border-[#f5c2c7]' : 'text-[#92400e] bg-[#fef3c7] border-[#fcd34d]'}`}>
+                            {duplicateOnly ? `Nhóm #${dupMeta.groupIndex} · ` : ''}
+                            {dupMeta.isExact ? `Trùng 100% (×${dupMeta.count})` : `Tương đồng ${dupMeta.similarityPct}% (×${dupMeta.count})`}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-sm sm:text-[15px] font-bold text-[#004776] leading-snug">{t.tenCongViec}</h3>
@@ -215,25 +228,11 @@ export function UnitTicketsReviewList({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">
-                        Sản lượng: <strong className="text-[#004776]">{t.soSpNam}</strong> SP
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">
-                        Thời gian: <strong className="text-[#004776]">{t.phutThucTe}</strong> phút/SP
-                      </span>
-                      {t.gioBoSung > 0 && (
-                        <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">
-                          Giờ bổ sung: <strong className="text-[#004776]">+{t.gioBoSung}</strong> giờ
-                        </span>
-                      )}
-                      <span className="px-2.5 py-1 rounded-lg bg-[#eef5ff] border border-[#cfe2fc] text-[#004776] font-semibold">
-                        Tổng: <strong className="text-[#006cee]">{hours}</strong> giờ/năm
-                      </span>
-                      {t.coordinatedTasks && t.coordinatedTasks.length > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f1f6fc] border border-[#dbe8f5] text-[#006cee] font-medium">
-                          <Link2 className="w-3 h-3" /> {t.coordinatedTasks.length} việc phối hợp
-                        </span>
-                      )}
+                      <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">Sản lượng: <strong className="text-[#004776]">{t.soSpNam}</strong> SP</span>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">Thời gian: <strong className="text-[#004776]">{t.phutThucTe}</strong> phút/SP</span>
+                      {t.gioBoSung > 0 && <span className="px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#20446c]">Giờ bổ sung: <strong className="text-[#004776]">+{t.gioBoSung}</strong> giờ</span>}
+                      <span className="px-2.5 py-1 rounded-lg bg-[#eef5ff] border border-[#cfe2fc] text-[#004776] font-semibold">Tổng: <strong className="text-[#006cee]">{hours}</strong> giờ/năm</span>
+                      {t.coordinatedTasks && t.coordinatedTasks.length > 0 && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f1f6fc] border border-[#dbe8f5] text-[#006cee] font-medium"><Link2 className="w-3 h-3" /> {t.coordinatedTasks.length} việc phối hợp</span>}
                     </div>
                     {coordBadges.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

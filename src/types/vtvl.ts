@@ -296,4 +296,5 @@ export interface AuditReportResult {
   vtvlRecalcRows: AuditVtvlRecalcRow[];
   evidenceItems: AuditEvidenceItem[];
   templateFeedbackItems: AuditTemplateFeedbackItem[];
+  criteriaEvaluations?: Array<{ code: string; status: 'pass' | 'fail' | 'warning' | 'manual'; issueCount: number; remark: string }>;
 }

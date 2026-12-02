@@ -4,6 +4,15 @@
  * xác định nhu cầu nhân lực giai đoạn 2027–2031 của Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE).
  * Tuyệt đối không tùy biến hay rút gọn câu chữ.
  */
+export type PreSubmitEvalStatus = 'pass' | 'fail' | 'warning' | 'manual';
+
+export interface PreSubmitCriterionEvaluation {
+  code: string;
+  status: PreSubmitEvalStatus;
+  issueCount: number;
+  remark: string;
+}
+
 export interface PreSubmitCriterionItem {
   stt: number;
   code: string;

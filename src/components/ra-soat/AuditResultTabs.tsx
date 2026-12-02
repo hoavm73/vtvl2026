@@ -261,7 +261,7 @@ export function AuditResultTabs({ report, onQuickFixIssue }: Props) {
       )}
 
       {/* TAB 5: BẢNG TIÊU CHÍ KIỂM TRA TRƯỚC KHI GỬI (NGUYÊN VĂN MỤC 8.1) */}
-      {activeTab === 'rules' && <PreSubmitCriteriaTable />}
+      {activeTab === 'rules' && <PreSubmitCriteriaTable report={report} />}
     </div>
   );
 }

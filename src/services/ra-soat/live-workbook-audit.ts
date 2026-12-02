@@ -3,6 +3,7 @@ import { recalculateGridFormulas } from '@/components/excel-grid/excel-grid-form
 import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-queue';
 import { validateWorkbookData } from '@/services/validation/vtvl-data-quality-checker';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
+import { evaluatePreSubmitCriteriaFromWorkbook } from '@/services/ra-soat/evaluate-pre-submit-criteria';
 import { AuditIssue, AuditReportResult, AuditSheetCode, HcmuteUnit } from '@/types/vtvl';
 
 export type LiveWorkbookAuditOutcome =
@@ -175,7 +176,8 @@ export async function runLiveWorkbookAudit(opts: {
     issues,
     vtvlRecalcRows: [],
     evidenceItems: [],
-    templateFeedbackItems: []
+    templateFeedbackItems: [],
+    criteriaEvaluations: evaluatePreSubmitCriteriaFromWorkbook(normalizedData, issues)
   };
 
   return { ok: true, report, revision: chosenRev };

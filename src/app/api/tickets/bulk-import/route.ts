@@ -30,6 +30,26 @@ interface BulkImportRowInput {
   nguonSoLieu?: string;
 }
 
+interface ValidatedImportItem {
+  row: BulkImportRowInput;
+  ownerEmail: string;
+  ownerName: string;
+  ownerTitle: string;
+  status: TicketStatus;
+  autoDrafted: boolean;
+}
+
+function hasAllSubmitFields(r: BulkImportRowInput): boolean {
+  return Boolean(
+    String(r.sanPham || '').trim() &&
+    String(r.chatLuong || '').trim() &&
+    String(r.canCu || '').trim() &&
+    Number(r.soSpNam) > 0 &&
+    String(r.nguonSoLieu || '').trim() &&
+    Number(r.phutThucTe) > 0
+  );
+}
+
 export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) {
@@ -77,7 +97,7 @@ export async function POST(req: NextRequest) {
     const asSubmitted = parsed.data.targetStatus === 'submitted';
     await syncAccountsFromSupabase().catch(() => {});
 
-    const validated: Array<{ row: BulkImportRowInput; ownerEmail: string; ownerName: string; ownerTitle: string }> = [];
+    const validated: ValidatedImportItem[] = [];
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const email = normalizeEmail(String(r.ownerEmail || ''));
@@ -94,29 +114,30 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      if (asSubmitted && (!String(r.sanPham || '').trim() || !String(r.chatLuong || '').trim() || !String(r.canCu || '').trim() || !Number(r.soSpNam) || !String(r.nguonSoLieu || '').trim() || !Number(r.phutThucTe))) {
-        return NextResponse.json(
-          { error: `Dòng ${i + 1} (${r.tenCongViec}): Thiếu trường bắt buộc để nạp ở trạng thái "Đã nộp". Vui lòng chọn nạp ở trạng thái "Nháp".`, code: 'MISSING_SUBMIT_FIELDS' },
-          { status: 400 }
-        );
-      }
+      const canSubmitRow = asSubmitted && hasAllSubmitFields(r);
+      const rowStatus: TicketStatus = canSubmitRow ? 'Đã nộp' : 'Nháp';
       validated.push({
         row: r,
         ownerEmail: acc.email,
         ownerName: acc.displayName || acc.email.split('@')[0],
-        ownerTitle: acc.role === 'unit_leader' ? 'Lãnh đạo đơn vị' : 'Cán bộ – Giảng viên'
+        ownerTitle: acc.role === 'unit_leader' ? 'Lãnh đạo đơn vị' : 'Cán bộ – Giảng viên',
+        status: rowStatus,
+        autoDrafted: asSubmitted && !canSubmitRow
       });
     }
 
     const created: StaffWorkTicket[] = [];
     const ownerSet = new Set<string>();
+    let submittedCount = 0;
+    let draftCount = 0;
+    let autoDraftedCount = 0;
 
     await withHeavyMutationBudget({ kind: 'unit_reconcile', op: 'submit_ticket', unitCode: unitInfo.code, actorEmail: caller.email }, () =>
       withCrossProcessLock(`ticket_unit_${unitInfo.code}`, async () => {
-        const status: TicketStatus = asSubmitted ? 'Đã nộp' : 'Nháp';
         const nowIso = new Date().toISOString();
         for (const item of validated) {
-          const { row, ownerEmail, ownerName, ownerTitle } = item;
+          const { row, ownerEmail, ownerName, ownerTitle, status, autoDrafted } = item;
+          const isRowSubmitted = status === 'Đã nộp';
           const res = await upsertTicketAndSyncUnit({
             unitCode: unitInfo.code,
             ownerEmail,
@@ -135,10 +156,13 @@ export async function POST(req: NextRequest) {
             nguonSoLieu: String(row.nguonSoLieu || '').trim(),
             phutThucTe: Number(row.phutThucTe) || 0,
             gioBoSung: Number(row.gioBoSung) || 0,
-            submittedAt: asSubmitted ? nowIso : undefined,
-            lastChangeSummary: `Nhập từ Excel A2 bởi Admin (${caller.email})`
+            submittedAt: isRowSubmitted ? nowIso : undefined,
+            lastChangeSummary: autoDrafted
+              ? `Nhập từ Excel A2 bởi Admin (${caller.email}) — Tự lưu Nháp do thiếu dữ liệu bắt buộc khi nộp`
+              : `Nhập từ Excel A2 bởi Admin (${caller.email})`
           });
-          if (asSubmitted) {
+          if (isRowSubmitted) {
+            submittedCount += 1;
             await createImmutableSurveyVersion({
               surveyId: res.ticket.id,
               ticket: res.ticket,
@@ -146,6 +170,9 @@ export async function POST(req: NextRequest) {
               submittedAt: nowIso,
               changeSummary: `Nhập từ Excel A2 bởi Admin (${caller.email}) thay mặt ${ownerEmail}`
             });
+          } else {
+            draftCount += 1;
+            if (autoDrafted) autoDraftedCount += 1;
           }
           created.push(res.ticket);
           ownerSet.add(ownerEmail);
@@ -153,20 +180,26 @@ export async function POST(req: NextRequest) {
       })
     );
 
+    const statusDetail = autoDraftedCount > 0
+      ? `${submittedCount} Đã nộp, ${autoDraftedCount} tự lưu Nháp do thiếu trường`
+      : asSubmitted ? 'Đã nộp' : 'Nháp';
     const audit = appendAuditLog({
       unitCode: unitInfo.code,
       unitName: unitInfo.nameVi,
       action: 'NHẬP_EXCEL_PHIẾU_HÀNG_LOẠT',
-      details: `Admin nhập Excel chuẩn A2: tạo ${created.length} phiếu (${asSubmitted ? 'Đã nộp' : 'Nháp'}) cho ${ownerSet.size} cán bộ tại ${unitInfo.nameVi}`,
+      details: `Admin nhập Excel chuẩn A2: tạo ${created.length} phiếu (${statusDetail}) cho ${ownerSet.size} cán bộ tại ${unitInfo.nameVi}`,
       actorEmail: caller.email,
       actorRole: caller.role,
       targetEntity: 'staff_work_tickets'
     });
-    await persistAuditLogToSupabase(audit).catch(() => {});
+    void persistAuditLogToSupabase(audit).catch(() => {});
 
     return NextResponse.json({
       ok: true,
       importedCount: created.length,
+      submittedCount,
+      draftCount,
+      autoDraftedCount,
       staffCount: ownerSet.size,
       targetStatus: asSubmitted ? 'submitted' : 'draft',
       tickets: created

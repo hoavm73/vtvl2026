@@ -156,7 +156,12 @@ export function AdminA2TicketImportModal({
         setErrorMsg(json.error || 'Nạp phiếu từ Excel thất bại.');
         return;
       }
-      setSuccessMsg(`Đã nạp thành công ${json.importedCount} phiếu cho ${json.staffCount} cán bộ thuộc ${currentUnit.nameVi}.`);
+      const autoDrafted = Number(json.autoDraftedCount || 0);
+      const submitted = Number(json.submittedCount || 0);
+      const breakdown = autoDrafted > 0
+        ? ` (${submitted} phiếu Đã nộp, ${autoDrafted} phiếu tự lưu Nháp do thiếu dữ liệu)`
+        : '';
+      setSuccessMsg(`Đã nạp thành công ${json.importedCount} phiếu${breakdown} cho ${json.staffCount} cán bộ thuộc ${currentUnit.nameVi}.`);
       onImported();
     } catch {
       setErrorMsg('Lỗi kết nối khi gửi dữ liệu nạp phiếu lên máy chủ.');
@@ -207,7 +212,7 @@ export function AdminA2TicketImportModal({
                 className="w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-xs font-semibold text-[#004776]"
               >
                 <option value="draft">Lưu Nháp (khuyến nghị — cán bộ mở ra tự kiểm tra & nộp)</option>
-                <option value="submitted">Đã nộp (chuyển thẳng sang Chờ duyệt đơn vị)</option>
+                <option value="submitted">Đã nộp (đủ trường → Đã nộp; thiếu trường → tự lưu Nháp)</option>
               </select>
             </div>
 
@@ -245,22 +250,29 @@ export function AdminA2TicketImportModal({
             </div>
           )}
 
-          {parsed && parsed.rows.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#476885]">
-                <span>Sheet nguồn: <strong className="text-[#004776]">{parsed.sheetName}</strong> · Tổng <strong>{parsed.rows.length}</strong> dòng</span>
-                <span>Sẵn sàng nạp: <strong className="text-[#008f5d]">{readyRows.length} phiếu</strong></span>
+          {parsed && parsed.rows.length > 0 && (() => {
+            const autoDraftPreview = targetStatus === 'submitted' ? readyRows.filter((r) => r.missingSubmitFields.length > 0).length : 0;
+            return (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#476885]">
+                  <span>Sheet nguồn: <strong className="text-[#004776]">{parsed.sheetName}</strong> · Tổng <strong>{parsed.rows.length}</strong> dòng</span>
+                  <span>
+                    Sẵn sàng nạp: <strong className="text-[#008f5d]">{readyRows.length} phiếu</strong>
+                    {autoDraftPreview > 0 && <span className="text-[#92400e] font-semibold"> ({readyRows.length - autoDraftPreview} Đã nộp · {autoDraftPreview} tự lưu Nháp)</span>}
+                  </span>
+                </div>
+                <AdminA2TicketImportPreviewTable
+                  rows={parsed.rows}
+                  unitAccounts={unitAccounts}
+                  targetStatus={targetStatus}
+                  ownerOverrides={ownerOverrides}
+                  duplicateDecisions={duplicateDecisions}
+                  onChangeOwner={(idx, email) => setOwnerOverrides((prev) => ({ ...prev, [idx]: email }))}
+                  onChangeDuplicate={(idx, dec) => setDuplicateDecisions((prev) => ({ ...prev, [idx]: dec }))}
+                />
               </div>
-              <AdminA2TicketImportPreviewTable
-                rows={parsed.rows}
-                unitAccounts={unitAccounts}
-                ownerOverrides={ownerOverrides}
-                duplicateDecisions={duplicateDecisions}
-                onChangeOwner={(idx, email) => setOwnerOverrides((prev) => ({ ...prev, [idx]: email }))}
-                onChangeDuplicate={(idx, dec) => setDuplicateDecisions((prev) => ({ ...prev, [idx]: dec }))}
-              />
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         <div className="px-5 py-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between gap-3">

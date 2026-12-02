@@ -28,6 +28,25 @@ export interface ParsedA2TicketRow {
   isDuplicate: boolean;
   duplicateCode?: string;
   errors: string[];
+  missingSubmitFields: string[];
+}
+
+export function getMissingA2SubmitFields(row: {
+  sanPham?: string;
+  chatLuong?: string;
+  canCu?: string;
+  soSpNam?: number;
+  nguonSoLieu?: string;
+  phutThucTe?: number;
+}): string[] {
+  const missing: string[] = [];
+  if (!String(row.sanPham || '').trim()) missing.push('Sản phẩm');
+  if (!String(row.chatLuong || '').trim()) missing.push('Chất lượng');
+  if (!String(row.canCu || '').trim()) missing.push('Căn cứ');
+  if (!Number(row.soSpNam) || Number(row.soSpNam) <= 0) missing.push('Số SP/năm');
+  if (!String(row.nguonSoLieu || '').trim()) missing.push('Nguồn số liệu');
+  if (!Number(row.phutThucTe) || Number(row.phutThucTe) <= 0) missing.push('Phút/SP');
+  return missing;
 }
 
 export interface A2TicketParseResult {
@@ -183,7 +202,15 @@ export function parseA2TicketExcelBuffer(
       nguonSoLieu,
       isDuplicate: Boolean(dup),
       duplicateCode: dup?.maCongViec,
-      errors
+      errors,
+      missingSubmitFields: getMissingA2SubmitFields({
+        sanPham,
+        chatLuong,
+        canCu,
+        soSpNam,
+        nguonSoLieu,
+        phutThucTe
+      })
     });
   }
 

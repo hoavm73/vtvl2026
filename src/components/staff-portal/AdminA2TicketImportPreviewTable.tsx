@@ -6,6 +6,7 @@ import { ParsedA2TicketRow, UnitAccountLite } from '@/services/tickets/a2-ticket
 interface AdminA2TicketImportPreviewTableProps {
   rows: ParsedA2TicketRow[];
   unitAccounts: UnitAccountLite[];
+  targetStatus: 'draft' | 'submitted';
   ownerOverrides: Record<number, string>;
   duplicateDecisions: Record<number, 'skip' | 'add_new'>;
   onChangeOwner: (rowIndex: number, email: string) => void;
@@ -15,6 +16,7 @@ interface AdminA2TicketImportPreviewTableProps {
 export function AdminA2TicketImportPreviewTable({
   rows,
   unitAccounts,
+  targetStatus,
   ownerOverrides,
   duplicateDecisions,
   onChangeOwner,
@@ -41,13 +43,16 @@ export function AdminA2TicketImportPreviewTable({
               const dupDecision = duplicateDecisions[r.rowIndex] || 'skip';
               const missingOwner = !effectiveOwner;
               const hasHardError = r.errors.length > 0 || missingOwner;
+              const willAutoDraft = !hasHardError && targetStatus === 'submitted' && r.missingSubmitFields.length > 0;
               const rowBg = hasHardError
                 ? 'bg-[#fff5f5]'
                 : r.isDuplicate
                   ? dupDecision === 'add_new'
-                    ? 'bg-[#f0fdf4]'
+                    ? willAutoDraft ? 'bg-[#fffbeb]' : 'bg-[#f0fdf4]'
                     : 'bg-[#fffbeb]'
-                  : 'bg-white';
+                  : willAutoDraft
+                    ? 'bg-[#fffbeb]'
+                    : 'bg-white';
 
               return (
                 <tr key={r.rowIndex} className={rowBg}>
@@ -61,6 +66,11 @@ export function AdminA2TicketImportPreviewTable({
                     {r.errors.length > 0 && (
                       <div className="text-[11px] text-[#b42318] font-medium mt-0.5">
                         {r.errors.join(' · ')}
+                      </div>
+                    )}
+                    {willAutoDraft && (
+                      <div className="text-[11px] text-[#92400e] font-medium mt-0.5">
+                        Tự lưu Nháp (thiếu: {r.missingSubmitFields.join(', ')})
                       </div>
                     )}
                   </td>
@@ -121,9 +131,13 @@ export function AdminA2TicketImportPreviewTable({
                           </button>
                         </div>
                       </div>
+                    ) : willAutoDraft ? (
+                      <span className="inline-flex px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] text-[11px] font-semibold">
+                        Tự lưu Nháp
+                      </span>
                     ) : (
                       <span className="inline-flex px-2 py-0.5 rounded-full bg-[#e6f9f1] text-[#008f5d] text-[11px] font-semibold">
-                        Sẵn sàng nạp
+                        {targetStatus === 'submitted' ? 'Nạp Đã nộp' : 'Nạp Nháp'}
                       </span>
                     )}
                   </td>

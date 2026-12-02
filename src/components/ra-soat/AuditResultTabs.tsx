@@ -4,7 +4,8 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Search, AlertOctagon, AlertCircle, Eye, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { AuditIssue, AuditReportResult, AuditSeverity } from '@/types/vtvl';
-import { AUDIT_RULES_CATALOG } from '@/services/excel-audit/audit-engine';
+import { PRE_SUBMIT_VERBATIM_CRITERIA } from '@/configs/hcmute-audit-criteria';
+import { PreSubmitCriteriaTable } from '@/components/ra-soat/PreSubmitCriteriaTable';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { useQueryFilter } from '@/services/query/use-query-filter';
 import { InlineIssueQuickFix } from '@/components/ra-soat/InlineIssueQuickFix';
@@ -72,7 +73,7 @@ export function AuditResultTabs({ report, onQuickFixIssue }: Props) {
     { key: 'vtvl', label: '2. Tổng hợp VTVL', count: report.vtvlRecalcRows.length },
     { key: 'evidence', label: '3. Chưa đủ căn cứ', count: report.evidenceItems.length },
     { key: 'template', label: '4. Lỗi của biểu mẫu', count: report.templateFeedbackItems.length },
-    { key: 'rules', label: '5. Công cụ kiểm tra gì', count: AUDIT_RULES_CATALOG.length }
+    { key: 'rules', label: '5. Tiêu chí kiểm tra trước khi gửi', count: PRE_SUBMIT_VERBATIM_CRITERIA.length }
   ];
 
   return (
@@ -259,20 +260,8 @@ export function AuditResultTabs({ report, onQuickFixIssue }: Props) {
         </div>
       )}
 
-      {/* TAB 5: CÔNG CỤ KIỂM TRA GÌ */}
-      {activeTab === 'rules' && (
-        <div role="tabpanel" className="border-t border-[#e2e8f0] divide-y divide-[#e2e8f0]">
-          {AUDIT_RULES_CATALOG.map((r) => (
-            <div key={r.code} className="py-3 space-y-1 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--primary)]">{r.code} ({r.sheet})</span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#004776]">{r.level}</span>
-              </div>
-              <p className="text-[var(--foreground)]">{r.desc}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* TAB 5: BẢNG TIÊU CHÍ KIỂM TRA TRƯỚC KHI GỬI (NGUYÊN VĂN MỤC 8.1) */}
+      {activeTab === 'rules' && <PreSubmitCriteriaTable />}
     </div>
   );
 }

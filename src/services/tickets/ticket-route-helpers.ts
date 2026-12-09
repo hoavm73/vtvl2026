@@ -6,10 +6,20 @@ import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { CallerAuthContext } from '@/services/storage/server-auth-guard';
 import { CanonicalTicketStatus, StaffWorkTicket, toCanonicalStatus } from '@/types/staff-ticket';
 import { normalizeCoordinatedVtvls, resolveUnitCodeSafe } from './vtvl-coordination-helpers';
-import { paginateTicketsWithCursor, queryTicketsFromPostgresPaginated } from './ticket-query-service';
+import { getAdminOverviewSqlAggregate, paginateTicketsWithCursor, queryTicketsFromPostgresPaginated } from './ticket-query-service';
 import { MAX_STANDARD_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth/payload-limiter';
 
 export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAuthContext): Promise<NextResponse> {
+  if (req.nextUrl.searchParams.get('countsOnly') === '1') {
+    if (!caller.isAdmin) {
+      return NextResponse.json({ error: 'Chỉ Quản trị viên mới được xem thống kê toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+    }
+    const agg = await getAdminOverviewSqlAggregate('ALL');
+    const unitCounts: Record<string, number> = {};
+    for (const u of agg.units) unitCounts[u.unitCode.toUpperCase()] = u.total;
+    return NextResponse.json({ ok: true, unitCounts, totalCount: agg.totals.total }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const singleTicketId = (req.nextUrl.searchParams.get('id') || '').trim();
   if (singleTicketId) {
     await fetchTicketVersionsFromSupabase(singleTicketId).catch(() => []);

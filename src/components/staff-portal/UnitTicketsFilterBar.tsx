@@ -34,7 +34,7 @@ interface UnitTicketsFilterBarProps {
   missionFilter: string;
   onMissionFilterChange: (value: string) => void;
   owners: string[];
-  missions: string[];
+  missions: { value: string; label: string }[];
 }
 
 export function UnitTicketsFilterBar({
@@ -212,7 +212,7 @@ export function UnitTicketsFilterBar({
           </select>
           <select aria-label="Lọc phiếu nháp theo mã nhiệm vụ Biểu A1" value={missionFilter} onChange={(e) => onMissionFilterChange(e.target.value)} className="p-1.5 rounded-lg border border-[#cbd5e1] bg-white text-[#004776] outline-none">
             <option value="ALL">Tất cả nhiệm vụ (A1)</option>
-            {missions.map((m) => (<option key={m} value={m}>{m}</option>))}
+            {missions.map((m) => (<option key={m.value} value={m.value}>{m.label}</option>))}
           </select>
         </div>
       )}
@@ -244,7 +244,7 @@ export function UnitTicketsFilterBar({
           </select>
           <select aria-label="Lọc theo mã nhiệm vụ Biểu A1" value={missionFilter} onChange={(e) => onMissionFilterChange(e.target.value)} className="p-1.5 rounded-lg border border-[#cbd5e1] bg-white text-[#004776] outline-none">
             <option value="ALL">Tất cả nhiệm vụ (A1)</option>
-            {missions.map((m) => (<option key={m} value={m}>{m}</option>))}
+            {missions.map((m) => (<option key={m.value} value={m.value}>{m.label}</option>))}
           </select>
         </div>
       )}

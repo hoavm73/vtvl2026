@@ -272,7 +272,6 @@ export interface AuditTemplateFeedbackItem {
   templateIssue: string;
   unitFeedbackSuggestion: string;
 }
-
 export interface AuditReportResult {
   filesCount: number;
   isSampleDemo?: boolean;

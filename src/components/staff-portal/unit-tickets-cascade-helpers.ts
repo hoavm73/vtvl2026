@@ -66,30 +66,31 @@ export function buildPendingCascadeState(
   unitScopedTickets: StaffWorkTicket[],
   missionFilter: string,
   ownerFilter: string,
-  statusFilter: PendingSubFilter
+  statusFilter: PendingSubFilter,
+  resolveMissionName?: (code: string, unitCode: string, ticket?: StaffWorkTicket) => string
 ): PendingCascadeResult {
   const pendingPool = unitScopedTickets.filter((t) => matchesPendingStatus(t, 'ALL'));
   const unitMissionCache = new Map<string, Map<string, string>>();
+  const nameOf = (key: string, t: StaffWorkTicket) =>
+    (resolveMissionName ? resolveMissionName(key, t.unitCode || '', t) : '') || lookupMissionNameFromUnit(t.unitCode || '', key, unitMissionCache);
 
   // Tầng 1: Nhiệm vụ (Biểu A1)
   const missionGroups = new Map<string, { code: string; name: string; count: number }>();
   for (const t of pendingPool) {
     const key = getTicketMissionKey(t);
-    const snapName = t.versions?.[t.versions.length - 1]?.snapshot?.tenNhiemVuSnapshot?.trim() || '';
     const existing = missionGroups.get(key);
     if (existing) {
       existing.count += 1;
-      if (!existing.name && snapName) existing.name = snapName;
+      if (!existing.name) existing.name = nameOf(key, t);
     } else {
-      const name = snapName || lookupMissionNameFromUnit(t.unitCode || '', key, unitMissionCache);
-      missionGroups.set(key, { code: key, name, count: 1 });
+      missionGroups.set(key, { code: key, name: nameOf(key, t), count: 1 });
     }
   }
 
   const sortedMissions = Array.from(missionGroups.values()).sort((a, b) => {
     if (a.code === NO_MISSION_KEY) return 1;
     if (b.code === NO_MISSION_KEY) return -1;
-    return a.code.localeCompare(b.code, 'vi');
+    return a.code.localeCompare(b.code, 'vi', { numeric: true, sensitivity: 'base' });
   });
 
   const missionOptions: ShadcnSelectOption[] = [
@@ -97,7 +98,7 @@ export function buildPendingCascadeState(
     ...sortedMissions.map((m) => {
       if (m.code === NO_MISSION_KEY) return { value: m.code, label: `Chưa gắn nhiệm vụ (${m.count})` };
       const titlePart = m.name ? ` — ${truncateLabel(m.name)}` : '';
-      return { value: m.code, label: `${m.code}${titlePart} (${m.count})` };
+      return { value: m.code, label: `${m.code}${titlePart} (${m.count} việc)` };
     })
   ];
 

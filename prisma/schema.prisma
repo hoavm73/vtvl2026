@@ -647,6 +647,7 @@ model staff_work_tickets {
   is_archived                                                                Boolean                         @default(false)
   coordination_note                                                          String?
   coordinated_vtvls                                                          Json                            @default("[]")
+  sort_order                                                                 Int?
   coordinated_task_rows                                                      coordinated_tasks[]
   dm_don_vi_staff_work_tickets_unit_idTodm_don_vi                            dm_don_vi?                      @relation("staff_work_tickets_unit_idTodm_don_vi", fields: [unit_id], references: [ma_don_vi], onDelete: Restrict, onUpdate: NoAction, map: "fk_staff_work_tickets_unit_id")
   user_accounts_staff_work_tickets_approved_byTouser_accounts                user_accounts?                  @relation("staff_work_tickets_approved_byTouser_accounts", fields: [approved_by], references: [email], map: "fk_tickets_approved_by")
@@ -674,6 +675,7 @@ model staff_work_tickets {
   @@index([unit_code, status], map: "idx_swt_unit_status")
   @@index([unit_code, status, updated_at(sort: Desc), id(sort: Desc)], map: "idx_tickets_unit_status_updated")
   @@index([owner_email, updated_at(sort: Desc), id(sort: Desc)], map: "idx_tickets_owner_updated")
+  @@index([unit_code, ma_nhiem_vu, sort_order], map: "idx_swt_unit_mission_sort")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -969,4 +971,21 @@ model background_jobs {
   updated_at    DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([status, run_after, created_at], map: "idx_bg_jobs_status_run_after")
+}
+
+/// Danh mục sản phẩm đầu ra chuẩn dùng chung toàn Trường (chuẩn hoá tên sản phẩm của công việc A2)
+model dm_san_pham_dau_ra {
+  ma_sp       String   @id @db.VarChar(40)
+  ten_chuan   String   @db.VarChar(300)
+  don_vi_tinh String   @default("Sản phẩm") @db.VarChar(60)
+  nhom_la_ma  String   @default("V") @db.VarChar(4)
+  bien_the    Json     @default("[]")
+  so_lan_dung Int      @default(0)
+  don_vi_dung Json     @default("[]")
+  dang_dung   Boolean  @default(true)
+  updated_by  String?  @db.VarChar(255)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([nhom_la_ma], map: "idx_dm_san_pham_dau_ra_nhom")
 }

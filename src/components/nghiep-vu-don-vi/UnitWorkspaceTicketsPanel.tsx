@@ -13,6 +13,8 @@ import { StaffTicketDetailModal } from '@/components/staff-portal/StaffTicketDet
 import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrintModal';
 import { StaffTicketRevisionModal, TicketModerationModalMode } from '@/components/staff-portal/StaffTicketRevisionModal';
 import { StaffTicketMergePreviewModal } from '@/components/staff-portal/StaffTicketMergePreviewModal';
+import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
+import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
 
 interface UnitWorkspaceTicketsPanelProps {
   unitCode: string;
@@ -39,6 +41,13 @@ export function UnitWorkspaceTicketsPanel({
   const [moderationModal, setModerationModal] = useState<{ ticket: StaffWorkTicket; mode: TicketModerationModalMode; seq: number } | null>(null);
 
   const isLeader = session?.role === 'admin' || session?.role === 'unit_leader';
+  const authHeaders = useMemo<Record<string, string>>(() => {
+    const h: Record<string, string> = {};
+    if (session?.email) h['x-actor-email'] = session.email;
+    if (session?.accessToken) h.Authorization = `Bearer ${session.accessToken}`;
+    return h;
+  }, [session]);
+  const a1Missions = useUnitA1Missions(unitCode, authHeaders);
 
   const { pendingCount, approvedCount, draftCount } = useMemo(() => {
     let pending = 0;
@@ -157,6 +166,9 @@ export function UnitWorkspaceTicketsPanel({
           unitFilter={unitCode}
           currentUserRole={session?.role}
           currentUserEmail={session?.email}
+          missionNames={a1Missions.names}
+          a1MissionCodes={a1Missions.codes}
+          onReorderMission={isLeader ? async (uc, mission, ids) => { const ok = await saveMissionTaskOrder(uc, mission, ids, authHeaders); if (ok) onRefresh(); return ok; } : undefined}
           onViewTicket={setDetailTicket}
           onPrintTicket={setPrintTicket}
           onEditTicket={(t) => router.push(`/phieu-cong-viec?editId=${encodeURIComponent(t.id)}`)}

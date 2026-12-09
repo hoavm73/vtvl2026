@@ -4,6 +4,8 @@ import { PRE_SUBMIT_VERBATIM_CRITERIA, PreSubmitEvalStatus } from '@/configs/hcm
 import { evaluatePreSubmitCriteriaFromWorkbook } from '@/services/ra-soat/evaluate-pre-submit-criteria';
 import { normalizeWorkNameForDuplicate } from '@/services/tickets/ticket-duplicate-helpers';
 import { validateWorkbookData } from '@/services/validation/vtvl-data-quality-checker';
+import { buildProductCatalogIndex } from '@/services/products/product-catalog-matcher';
+import type { ProductCatalogItem } from '@/services/products/product-catalog-clustering';
 import { AuditIssue, AuditSheetCode } from '@/types/vtvl';
 
 export interface FeedbackLetterCriteriaRow {
@@ -55,6 +57,7 @@ export interface BuildFeedbackLetterInput {
   deadlineText?: string;
   signerName?: string;
   onlyUnresolved?: boolean;
+  productCatalog?: ProductCatalogItem[];
 }
 
 const str = (v: unknown) => String(v ?? '').trim();
@@ -104,7 +107,9 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
   const uc = input.unitCode.toUpperCase();
   const rev = input.revision || 1;
   const normalized = recalculateGridFormulas(input.workbookData as Record<ExcelSheetKey, GenericGridRow[]>, uc, input.unitNameVi);
-  const validation = validateWorkbookData(normalized, uc, input.unitNameVi);
+  const validation = validateWorkbookData(normalized, uc, input.unitNameVi, {
+    productIndex: input.productCatalog?.length ? buildProductCatalogIndex(input.productCatalog) : null
+  });
 
   const issues: AuditIssue[] = validation.issues.map((it) => ({
     id: it.id,

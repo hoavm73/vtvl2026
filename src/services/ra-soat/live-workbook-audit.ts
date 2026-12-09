@@ -4,6 +4,8 @@ import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-
 import { validateWorkbookData } from '@/services/validation/vtvl-data-quality-checker';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { evaluatePreSubmitCriteriaFromWorkbook } from '@/services/ra-soat/evaluate-pre-submit-criteria';
+import { fetchProductCatalogClient } from '@/services/products/product-catalog-client';
+import { buildProductCatalogIndex } from '@/services/products/product-catalog-matcher';
 import { AuditIssue, AuditReportResult, AuditSheetCode, HcmuteUnit } from '@/types/vtvl';
 
 export type LiveWorkbookAuditOutcome =
@@ -119,7 +121,8 @@ export async function runLiveWorkbookAudit(opts: {
   }
 
   const normalizedData = recalculateGridFormulas(chosenData, opts.unit.code, opts.unit.nameVi);
-  const validation = validateWorkbookData(normalizedData, opts.unit.code, opts.unit.nameVi);
+  const productIndex = buildProductCatalogIndex(await fetchProductCatalogClient().catch(() => []));
+  const validation = validateWorkbookData(normalizedData, opts.unit.code, opts.unit.nameVi, { productIndex });
   const fileName = `BangTinh_Live_${uc}_v${chosenRev}.xlsx`;
 
   const seenKeys = new Set<string>();

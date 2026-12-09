@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Download, Printer } from 'lucide-react';
 import { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { buildFeedbackLetterContent } from '@/services/ra-soat/feedback-letter-content';
 import { downloadFeedbackLetterDocx } from '@/services/ra-soat/feedback-letter-docx-builder';
+import { fetchProductCatalogClient } from '@/services/products/product-catalog-client';
+import type { ProductCatalogItem } from '@/services/products/product-catalog-clustering';
 import { FeedbackLetterA4Preview } from './FeedbackLetterA4Preview';
 
 interface AdminFeedbackLetterCardProps {
@@ -26,6 +28,12 @@ export function AdminFeedbackLetterCard({
   const [onlyUnresolved, setOnlyUnresolved] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [productCatalog, setProductCatalog] = useState<ProductCatalogItem[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void fetchProductCatalogClient().then((items) => { if (alive) setProductCatalog(items); });
+    return () => { alive = false; };
+  }, []);
 
   const letterDoc = useMemo(
     () =>
@@ -37,9 +45,10 @@ export function AdminFeedbackLetterCard({
         docNumber,
         deadlineText,
         signerName,
-        onlyUnresolved
+        onlyUnresolved,
+        productCatalog
       }),
-    [unitCode, unitNameVi, revision, workbookData, docNumber, deadlineText, signerName, onlyUnresolved]
+    [unitCode, unitNameVi, revision, workbookData, docNumber, deadlineText, signerName, onlyUnresolved, productCatalog]
   );
 
   const handleExport = async () => {

@@ -17,6 +17,8 @@ import { AdminA2TicketImportModal } from '@/components/staff-portal/AdminA2Ticke
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
+import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
+import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
 
 export default function UnitTicketsManagementPage() {
   const router = useRouter();
@@ -31,77 +33,103 @@ export default function UnitTicketsManagementPage() {
   const [mergeTicket, setMergeTicket] = useState<StaffWorkTicket | null>(null);
   const [moderationModal, setModerationModal] = useState<{ ticket: StaffWorkTicket; mode: TicketModerationModalMode; seq: number } | null>(null);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [serverUnitCounts, setServerUnitCounts] = useState<Record<string, number>>({});
+  const [serverTotalCount, setServerTotalCount] = useState<number | null>(null);
   const isSyncingTokenRef = useRef(false);
+  const loadSeqRef = useRef(0);
+  const selectedUnitRef = useRef<string>('ALL');
+  selectedUnitRef.current = selectedUnit;
 
-  const loadTicketsData = useCallback(async (op: OperatorSession, showSpinner = false) => {
+  const resolveAuthHeaders = useCallback(async (op: OperatorSession) => {
+    let token = op.accessToken;
+    if (!token && !isSyncingTokenRef.current) {
+      isSyncingTokenRef.current = true;
+      try { await syncOperatorAccountWithServer(op); token = getCurrentOperatorSession()?.accessToken || token; }
+      finally { isSyncingTokenRef.current = false; }
+    }
+    const headers: Record<string, string> = { 'x-actor-email': op.email };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }, []);
+
+  const loadAdminUnitCounts = useCallback(async (op: OperatorSession) => {
+    if (op.role !== 'admin') return;
+    try {
+      const res = await fetch('/api/tickets?countsOnly=1', { headers: await resolveAuthHeaders(op), cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.unitCounts && typeof json.unitCounts === 'object') setServerUnitCounts(json.unitCounts);
+      if (typeof json.totalCount === 'number') setServerTotalCount(json.totalCount);
+    } catch { /* bỏ qua lỗi mạng khi đếm tổng */ }
+  }, [resolveAuthHeaders]);
+
+  const loadTicketsData = useCallback(async (op: OperatorSession, showSpinner = false, unitOverride?: string) => {
+    const seq = ++loadSeqRef.current;
     if (showSpinner) setLoading(true);
     try {
-      let activeToken = op.accessToken;
-      if (!activeToken && !isSyncingTokenRef.current) {
-        isSyncingTokenRef.current = true;
-        try {
-          await syncOperatorAccountWithServer(op);
-          const refreshed = getCurrentOperatorSession();
-          if (refreshed?.accessToken) activeToken = refreshed.accessToken;
-        } finally {
-          isSyncingTokenRef.current = false;
-        }
-      }
-      const headers: Record<string, string> = { 'x-actor-email': op.email };
-      if (activeToken) headers.Authorization = `Bearer ${activeToken}`;
-      const queryUnit = op.role === 'admin' ? 'ALL' : op.unitCode;
-      const res = await fetch(`/api/tickets?email=${encodeURIComponent(op.email)}&unitCode=${encodeURIComponent(queryUnit)}`, { headers, cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        setTickets(json.unitTickets || []);
+      const targetUnit = op.role === 'admin' ? (unitOverride || selectedUnitRef.current || op.unitCode || 'ALL') : op.unitCode;
+      const res = await fetch(`/api/tickets?email=${encodeURIComponent(op.email)}&unitCode=${encodeURIComponent(targetUnit)}`, { headers: await resolveAuthHeaders(op), cache: 'no-store' });
+      if (res.ok && seq === loadSeqRef.current) {
+        const list: StaffWorkTicket[] = (await res.json()).unitTickets || [];
+        setTickets(list);
+        if (op.role === 'admin' && targetUnit !== 'ALL') setServerUnitCounts((prev) => ({ ...prev, [targetUnit.toUpperCase()]: list.length }));
       }
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, []);
+  }, [resolveAuthHeaders]);
 
   useEffect(() => {
     const cur = getCurrentOperatorSession();
     if (!cur) { router.replace('/login?redirect=/phieu-don-vi'); return; }
     setSession(cur);
 
-    const applyUrlParams = () => {
+    const applyUrlParams = (reload = false) => {
       const params = new URLSearchParams(window.location.search);
       const uParam = (params.get('unitCode') || params.get('unit') || '').trim().toUpperCase();
-      if (cur.role === 'admin' && uParam) setSelectedUnit(uParam === 'ALL' ? 'ALL' : findHcmuteUnit(uParam).code);
-      else if (cur.role !== 'admin') setSelectedUnit(cur.unitCode);
-      else if (!uParam) setSelectedUnit('ALL');
+      const nextU = cur.role !== 'admin' ? cur.unitCode : (uParam ? (uParam === 'ALL' ? 'ALL' : findHcmuteUnit(uParam).code) : (cur.unitCode || 'TCNS'));
+      setSelectedUnit(nextU);
       const mParam = params.get('tab') || params.get('mode');
       setMode(mParam === 'pending' || mParam === 'approved' || mParam === 'draft' || mParam === 'all' ? mParam : 'all');
+      if (reload) loadTicketsData(cur, true, nextU);
+      return nextU;
     };
-    applyUrlParams();
-    window.addEventListener('popstate', applyUrlParams);
-    loadTicketsData(cur, true);
-
+    const initialUnit = applyUrlParams(false);
+    const onPopState = () => applyUrlParams(true);
     const onOperatorChanged = () => {
       const next = getCurrentOperatorSession();
       if (!next) { router.replace('/login'); return; }
       setSession(next);
-      loadTicketsData(next, false);
+      loadTicketsData(next, false, next.role === 'admin' ? selectedUnitRef.current : next.unitCode);
+      if (next.role === 'admin') loadAdminUnitCounts(next);
     };
+    window.addEventListener('popstate', onPopState);
     window.addEventListener('vtvl-operator-changed', onOperatorChanged);
-    return () => {
-      window.removeEventListener('popstate', applyUrlParams);
-      window.removeEventListener('vtvl-operator-changed', onOperatorChanged);
-    };
-  }, [router, loadTicketsData]);
+    loadTicketsData(cur, true, initialUnit);
+    if (cur.role === 'admin') loadAdminUnitCounts(cur);
+    return () => { window.removeEventListener('popstate', onPopState); window.removeEventListener('vtvl-operator-changed', onOperatorChanged); };
+  }, [router, loadTicketsData, loadAdminUnitCounts]);
 
   const isAdmin = session?.role === 'admin';
   const isLeader = isAdmin || session?.role === 'unit_leader';
+  const authHeaders = useMemo<Record<string, string>>(() => {
+    const h: Record<string, string> = {};
+    if (session?.email) h['x-actor-email'] = session.email;
+    if (session?.accessToken) h.Authorization = `Bearer ${session.accessToken}`;
+    return h;
+  }, [session]);
+  const a1Missions = useUnitA1Missions(session ? (isAdmin ? selectedUnit : session.unitCode) : null, authHeaders);
 
   const unitCounts = useMemo(() => {
+    if (isAdmin && Object.keys(serverUnitCounts).length > 0) return serverUnitCounts;
     const map: Record<string, number> = {};
     for (const t of tickets) {
       const uc = (t.unitCode || '').toUpperCase();
       if (uc) map[uc] = (map[uc] || 0) + 1;
     }
     return map;
-  }, [tickets]);
+  }, [isAdmin, serverUnitCounts, tickets]);
+  const totalTicketsCount = isAdmin && serverTotalCount !== null ? serverTotalCount : tickets.length;
 
   const scopedTickets = useMemo(() => {
     if (!isAdmin || selectedUnit === 'ALL') return tickets;
@@ -194,7 +222,7 @@ export default function UnitTicketsManagementPage() {
           sessionUnitCode={session.unitCode}
           sessionUnitNameVi={session.unitNameVi}
           selectedUnit={selectedUnit}
-          totalTicketsCount={tickets.length}
+          totalTicketsCount={totalTicketsCount}
           scopedCount={scopedTickets.length}
           pendingCount={pendingCount}
           approvedCount={approvedCount}
@@ -204,20 +232,23 @@ export default function UnitTicketsManagementPage() {
           loading={loading}
           onSelectUnit={(nextU) => {
             setSelectedUnit(nextU);
-            syncContextQueryParams({ unitCode: nextU === 'ALL' ? null : nextU, tab: mode === 'all' ? null : mode }, 'push');
+            syncContextQueryParams({ unitCode: nextU, tab: mode === 'all' ? null : mode }, 'push');
+            loadTicketsData(session, true, nextU);
           }}
           onSelectMode={(nextM) => {
             setMode(nextM);
-            syncContextQueryParams({ tab: nextM === 'all' ? null : nextM, unitCode: selectedUnit === 'ALL' ? null : selectedUnit }, 'push');
+            syncContextQueryParams({ tab: nextM === 'all' ? null : nextM, unitCode: selectedUnit }, 'push');
           }}
-          onRefresh={() => loadTicketsData(session, true)}
+          onRefresh={() => { loadTicketsData(session, true, selectedUnit); if (isAdmin) loadAdminUnitCounts(session); }}
           onOpenBulkImport={isAdmin ? () => setShowBulkImport(true) : undefined}
         />
 
         <UnitTicketsReviewList
           tickets={tickets} loading={loading} mode={mode} unitFilter={selectedUnit}
-          onUnitFilterChange={(u) => { setSelectedUnit(u); syncContextQueryParams({ unitCode: u === 'ALL' ? null : u, tab: mode === 'all' ? null : mode }, 'push'); }}
+          onUnitFilterChange={(u) => { setSelectedUnit(u); syncContextQueryParams({ unitCode: u, tab: mode === 'all' ? null : mode }, 'push'); loadTicketsData(session, true, u); }}
           currentUserRole={session.role} currentUserEmail={session.email}
+          missionNames={a1Missions.names} a1MissionCodes={a1Missions.codes}
+          onReorderMission={isLeader ? async (uc, mission, ids) => { const ok = await saveMissionTaskOrder(uc, mission, ids, authHeaders); if (ok) await loadTicketsData(session, false); return ok; } : undefined}
           onViewTicket={setDetailTicket} onPrintTicket={setPrintTicket}
           onEditTicket={(t) => router.push(`/phieu-cong-viec?editId=${encodeURIComponent(t.id)}`)}
           onApproveTicket={isLeader ? handleApprove : undefined}
@@ -245,7 +276,7 @@ export default function UnitTicketsManagementPage() {
           isOpen={showBulkImport}
           defaultUnitCode={selectedUnit}
           allTickets={tickets}
-          authHeaders={session.accessToken ? { Authorization: `Bearer ${session.accessToken}`, 'x-actor-email': session.email } : { 'x-actor-email': session.email }}
+          authHeaders={authHeaders}
           onClose={() => setShowBulkImport(false)}
           onImported={() => loadTicketsData(session, false)}
         />

@@ -9,11 +9,14 @@ import {
   validateD2Sheet
 } from './vtvl-eval-validators';
 import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
+import { validateA2ProductCatalog } from './vtvl-product-validators';
+import type { ProductCatalogIndex } from '@/services/products/product-catalog-matcher';
 
 export function validateWorkbookData(
   data: Record<ExcelSheetKey, GenericGridRow[]>,
   unitCode: string,
-  unitNameVi?: string
+  unitNameVi?: string,
+  options?: { productIndex?: ProductCatalogIndex | null }
 ): ValidationReport {
   const unitInfo = findHcmuteUnit(unitCode);
   const resolvedUnitName = unitNameVi || unitInfo?.nameVi || `Đơn vị ${unitCode}`;
@@ -46,6 +49,7 @@ export function validateWorkbookData(
   issues.push(...validateC1Sheet(c1Rows, unitCode));
   issues.push(...validateA1Sheet(a1Rows, unitCode));
   issues.push(...validateA2Sheet(a2Rows, validMissionCodes, validVtvlCodes, unitCode));
+  issues.push(...validateA2ProductCatalog(a2Rows, options?.productIndex));
   issues.push(...validateB1Sheet(b1Rows, validTaskCodes, validVtvlCodes, stdMinutesMap));
   issues.push(...validateC3Sheet(c3Rows, validVtvlCodes));
   issues.push(...validateDuBaoSheet(duBaoRows, validVtvlCodes));

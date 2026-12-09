@@ -282,6 +282,8 @@ export interface StaffWorkTicket {
   lastChangeSummary?: string;
   isTestData?: boolean;
   isArchived?: boolean;
+  /** Thứ tự hiển thị công việc trong nhiệm vụ (không đổi mã công việc). */
+  sortOrder?: number;
   statusHistory?: WorkSurveyStatusHistory[];
   versions?: WorkSurveyVersion[];
   mergeLinks?: WorkSurveyMergeLink[];

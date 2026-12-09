@@ -64,10 +64,14 @@ export function evaluatePreSubmitCriteriaFromWorkbook(
   const linkErr = countByRules(issues, ['R-A2-01', 'R-A2-02', 'R-A2-03', 'R-A2-04', 'R-A2-05', 'R-B1-01', 'R-B1-02']);
   const b1TaskSet = new Set(b1.map((r) => str(r.maCongViec)).filter(Boolean));
   const a2MissingB1 = a2.filter((r) => str(r.maCongViec) && !b1TaskSet.has(str(r.maCongViec))).length;
+  const nonStdProducts = countByRules(issues, ['R-A2-SP']);
+  const tc03Warnings: string[] = [];
+  if (a2MissingB1 > 0) tc03Warnings.push(`còn ${a2MissingB1} công việc tại A2 chưa có dòng khối lượng ở B1`);
+  if (nonStdProducts > 0) tc03Warnings.push(`có ${nonStdProducts} tên sản phẩm đầu ra chưa thuộc danh mục sản phẩm chuẩn toàn Trường`);
   const tc03 = linkErr > 0
     ? makeEval('TC-03', 'fail', linkErr, `Phát hiện ${linkErr} lỗi liên kết mã giữa A1 ↔ A2 ↔ B1 ↔ C1 (xem chi tiết tại Tab 1).`)
-    : a2MissingB1 > 0
-      ? makeEval('TC-03', 'warning', a2MissingB1, `Liên kết mã A2–B1 hợp lệ, nhưng còn ${a2MissingB1} công việc tại A2 chưa có dòng khối lượng ở B1.`)
+    : tc03Warnings.length > 0
+      ? makeEval('TC-03', 'warning', a2MissingB1 + nonStdProducts, `Liên kết mã A2–B1 hợp lệ, nhưng ${tc03Warnings.join('; ')}.`)
       : makeEval('TC-03', 'pass', 0, `Đạt: ${a2.length} công việc A2 và ${b1.length} dòng B1 có mã liên kết thống nhất 100%.`);
 
   // TC-04: Trùng sản phẩm / thời gian lao động (A2 + B2_CT)

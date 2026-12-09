@@ -42,7 +42,7 @@ export function toTicketListDto(ticket: StaffWorkTicket): StaffWorkTicket {
     isMergedToB1B2: Boolean(ticket.isMergedToB1B2), currentVersionNo: Number(ticket.currentVersionNo) || 0,
     revision: Number(ticket.revision ?? ticket.currentVersionNo ?? 1),
     versionCount, historyCount: historyList.length, lastChangeSummary: ticket.lastChangeSummary,
-    isTestData: ticket.isTestData, isArchived: ticket.isArchived, statusHistory: latestHistory,
+    isTestData: ticket.isTestData, isArchived: ticket.isArchived, sortOrder: ticket.sortOrder, statusHistory: latestHistory,
     createdAt: ticket.createdAt, updatedAt: ticket.updatedAt
   };
 }

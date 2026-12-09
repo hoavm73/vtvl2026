@@ -66,7 +66,7 @@ export interface DbTicketRow {
   merged_at?: Date | string | null; merged_by?: string | null; a2_row_id?: string | null;
   b1_row_id?: string | null; b2_row_id?: string | null; is_merged_to_b1_b2?: boolean;
   current_version_no?: number; last_change_summary?: string | null; is_test_data?: boolean;
-  is_archived?: boolean; created_at?: Date | string; updated_at?: Date | string;
+  is_archived?: boolean; created_at?: Date | string; updated_at?: Date | string; sort_order?: number | null;
 }
 
 export function mapDbRowToTicket(row: DbTicketRow): StaffWorkTicket {
@@ -93,7 +93,7 @@ export function mapDbRowToTicket(row: DbTicketRow): StaffWorkTicket {
     a2RowId: row.a2_row_id || undefined, b1RowId: row.b1_row_id || undefined, b2RowId: row.b2_row_id || undefined,
     isMergedToB1B2: Boolean(row.is_merged_to_b1_b2), currentVersionNo: Number(row.current_version_no) || 0,
     lastChangeSummary: row.last_change_summary || undefined, isTestData: Boolean(row.is_test_data),
-    isArchived: Boolean(row.is_archived),
+    isArchived: Boolean(row.is_archived), sortOrder: row.sort_order ?? undefined,
     createdAt: toIsoString(row.created_at) || new Date().toISOString(),
     updatedAt: toIsoString(row.updated_at) || new Date().toISOString()
   };
@@ -161,7 +161,7 @@ export async function persistTicketToSupabase(ticket: StaffWorkTicket, isNewInse
     current_version_no: Number(ticket.currentVersionNo) || 0,
     last_change_summary: ticket.lastChangeSummary ?? null,
     is_test_data: Boolean(ticket.isTestData),
-    is_archived: Boolean(ticket.isArchived),
+    is_archived: Boolean(ticket.isArchived), ...(ticket.sortOrder !== undefined ? { sort_order: ticket.sortOrder } : {}),
     created_at: ticket.createdAt ? new Date(ticket.createdAt) : new Date(),
     updated_at: ticket.updatedAt ? new Date(ticket.updatedAt) : new Date()
   };

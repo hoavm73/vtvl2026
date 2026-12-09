@@ -26,7 +26,6 @@ import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-loc
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
 import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
-
 export async function GET(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });

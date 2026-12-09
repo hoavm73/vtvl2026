@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Building2, ClipboardCheck, FileSpreadsheet, FileText, ShieldCheck,
-  BookOpen, Home, ChevronLeft, ChevronRight, ChevronDown, BarChart3, Network, Settings
+  BookOpen, Home, ChevronLeft, ChevronRight, ChevronDown, BarChart3, Network, Settings, Package
 } from 'lucide-react';
 import { OperatorSession } from '@/services/telemetry/operator-session';
 import { SidebarTechDocTree } from './SidebarTechDocTree';
@@ -48,7 +48,8 @@ const SIDEBAR_GROUPS: NavGroupDef[] = [
       { href: '/bang-tinh', label: 'Bảng tính 10 biểu', icon: FileSpreadsheet },
       { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck, roles: ['admin', 'unit_leader'] },
       { href: '/nghiep-vu-don-vi?tab=org-tree', label: 'Sơ đồ VTVL dự kiến', icon: Network },
-      { href: '/nghiep-vu-don-vi?tab=workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 }
+      { href: '/nghiep-vu-don-vi?tab=workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 },
+      { href: '/danh-muc-san-pham', label: 'Danh mục sản phẩm chuẩn', icon: Package }
     ]
   },
   {

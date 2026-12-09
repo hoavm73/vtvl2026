@@ -5,6 +5,7 @@ import { HelpCircle } from 'lucide-react';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { CoordinatedVtvlEntry } from '@/types/staff-ticket';
 import { CoordinatedVtvlPreviewPanel } from '@/components/staff-portal/CoordinatedVtvlSection';
+import { ProductCatalogField } from '@/components/staff-portal/ProductCatalogField';
 
 interface StaffTicketModernFormProps {
   unitCode: string;
@@ -167,12 +168,10 @@ export function StaffTicketModernForm(props: StaffTicketModernFormProps) {
             <label htmlFor="field-san-pham" className="text-xs sm:text-[13px] font-bold text-[#004776]">
               Sản phẩm đầu ra cụ thể *
             </label>
-            <textarea
+            <ProductCatalogField
               id="field-san-pham"
-              name="sanPham"
-              rows={2}
               value={props.sanPham}
-              onChange={(e) => props.onChangeSanPham(e.target.value)}
+              onChange={props.onChangeSanPham}
               placeholder="Ví dụ: Kế hoạch giảng dạy được phê duyệt..."
               className={textareaClass(props.sanPham)}
             />

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  FileSpreadsheet, UserCheck, Building2, AlertCircle, Users, BarChart3, History
+  FileSpreadsheet, UserCheck, Building2, AlertCircle, Users, BarChart3, History, Package
 } from 'lucide-react';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { AdminHeader } from '@/components/admin/AdminHeader';
@@ -13,6 +13,7 @@ import { AdminAccountsTab } from '@/components/admin/AdminAccountsTab';
 import { AdminSessionControlTab } from '@/components/admin/AdminSessionControlTab';
 import { AdminUnitsTab } from '@/components/admin/AdminUnitsTab';
 import { AdminSystemLogsTab } from '@/components/admin/AdminSystemLogsTab';
+import { AdminProductCatalogTab } from '@/components/admin/AdminProductCatalogTab';
 import { UnitMonitoringDashboard } from '@/components/overview/UnitMonitoringDashboard';
 import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
 import { AdminSkeletonLoading } from '@/components/admin/AdminSkeletonLoading';
@@ -22,11 +23,11 @@ import { performFullLogout } from '@/services/auth/google-auth';
 import { getAdminUnits } from '@/services/units/unit-management';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 
-type AdminTabKey = 'overview' | 'sessions' | 'accounts' | 'units' | 'session-control' | 'system-logs';
+type AdminTabKey = 'overview' | 'sessions' | 'accounts' | 'units' | 'session-control' | 'system-logs' | 'products';
 
 function parseAdminTab(raw: string | null): AdminTabKey {
   if (raw === 'unit-monitor' || raw === 'overview') return 'overview';
-  if (raw === 'sessions' || raw === 'accounts' || raw === 'units' || raw === 'session-control' || raw === 'system-logs') return raw;
+  if (raw === 'sessions' || raw === 'accounts' || raw === 'units' || raw === 'session-control' || raw === 'system-logs' || raw === 'products') return raw;
   return 'overview';
 }
 
@@ -215,7 +216,8 @@ export default function AdminPage() {
         { key: 'accounts', label: `3. Tài khoản & Phân quyền (${accBadge})`, shortLabel: `Tài khoản (${accBadge})`, icon: Users },
         { key: 'units', label: `4. Đơn vị (${unitCount})`, shortLabel: `Đơn vị (${unitCount})`, icon: Building2 },
         { key: 'session-control', label: '5. Quản trị phiên', shortLabel: 'Phiên', icon: UserCheck },
-        { key: 'system-logs', label: '6. Nhật ký hệ thống', shortLabel: 'Nhật ký', icon: History }
+        { key: 'system-logs', label: '6. Nhật ký hệ thống', shortLabel: 'Nhật ký', icon: History },
+        { key: 'products', label: '7. Danh mục sản phẩm', shortLabel: 'Sản phẩm', icon: Package }
       ];
 
   return (
@@ -273,6 +275,7 @@ export default function AdminPage() {
           {activeTab === 'units' && !isLeader && <AdminUnitsTab />}
           {activeTab === 'session-control' && !isLeader && <AdminSessionControlTab />}
           {activeTab === 'system-logs' && !isLeader && <AdminSystemLogsTab />}
+          {activeTab === 'products' && !isLeader && <AdminProductCatalogTab />}
         </div>
 
         {!isLeader && (

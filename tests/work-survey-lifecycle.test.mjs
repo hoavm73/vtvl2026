@@ -28,6 +28,8 @@ const pageCode = fs.readFileSync(path.join(root, 'src/app/phieu-cong-viec/page.t
 const reviewListCode =
   fs.readFileSync(path.join(root, 'src/components/staff-portal/UnitTicketsReviewList.tsx'), 'utf8') +
   '\n' +
+  fs.readFileSync(path.join(root, 'src/components/staff-portal/UnitTicketCard.tsx'), 'utf8') +
+  '\n' +
   fs.readFileSync(path.join(root, 'src/components/staff-portal/UnitTicketActionButtons.tsx'), 'utf8');
 const myListCode = fs.readFileSync(path.join(root, 'src/components/staff-portal/StaffMyTicketsList.tsx'), 'utf8');
 const inlineFormCode = fs.readFileSync(path.join(root, 'src/components/staff-portal/StaffTicketInlineForm.tsx'), 'utf8');

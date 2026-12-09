@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   FileSpreadsheet, FileText, ClipboardCheck, Home, ChevronRight,
-  Menu, X, ShieldCheck, Building2, BookOpen, Settings, Network, BarChart3
+  Menu, X, ShieldCheck, Building2, BookOpen, Settings, Network, BarChart3, Package
 } from 'lucide-react';
 import { InfoTip } from './MilestonesBar';
 import { BreadcrumbIconKey, getDefaultBreadcrumbs, HEADER_ACTIONS_SLOT_ID, usePageBreadcrumbs } from './PageHeaderContext';
@@ -34,6 +34,7 @@ const MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType
   { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck, roles: ['admin', 'unit_leader'] },
   { href: '/nghiep-vu-don-vi?tab=org-tree', label: 'Sơ đồ VTVL dự kiến', icon: Network },
   { href: '/nghiep-vu-don-vi?tab=workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 },
+  { href: '/danh-muc-san-pham', label: 'Danh mục sản phẩm chuẩn', icon: Package },
   { href: '/admin/tham-dinh', label: 'Thẩm định cấp trường', icon: ShieldCheck, roles: ['admin'] },
   { href: '/admin', label: 'Quản trị hệ thống', icon: Settings, roles: ['admin', 'unit_leader'] },
   { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }

@@ -220,7 +220,7 @@ runTest('6. Kiểm tra Email/Chức vụ, Phân bổ mã ngạch (Tách & D1), 4
 // 7. Kiểm tra 5 Thẻ Rà soát, Xuất Excel Chua_du_can_cu, Ví dụ X99 & Cảnh báo xung đột gộp phiếu
 runTest('7. Kiểm tra 5 Thẻ Rà soát, Xuất Excel Chua_du_can_cu, Ví dụ X99 & Cảnh báo xung đột gộp phiếu', () => {
   const auditTabs = fs.readFileSync(path.join(root, 'src/components/ra-soat/AuditResultTabs.tsx'), 'utf8');
-  for (const label of ['1. Cần xử lý', '2. Tổng hợp VTVL', '3. Chưa đủ căn cứ', '4. Lỗi của biểu mẫu', '5. Công cụ kiểm tra gì']) {
+  for (const label of ['1. Cần xử lý', '2. Tổng hợp VTVL', '3. Chưa đủ căn cứ', '4. Lỗi của biểu mẫu', '5. Tiêu chí kiểm tra trước khi gửi']) {
     assert.ok(auditTabs.includes(label), `Sổ kết quả rà soát thiếu thẻ: ${label}`);
   }
   const auditEngine = fs.readFileSync(path.join(root, 'src/services/excel-audit/audit-engine.ts'), 'utf8');

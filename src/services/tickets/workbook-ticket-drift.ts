@@ -13,12 +13,29 @@ export interface DriftFieldDiff {
   workbookVal: string;
 }
 
+export interface WorkbookRowPrefill {
+  unitCode: string;
+  maCongViec: string;
+  maNhiemVu: string;
+  maVtvl: string;
+  maVtvlPhoiHop: string;
+  tenCongViec: string;
+  sanPham: string;
+  chatLuong: string;
+  canCu: string;
+  soSpNam: number;
+  phutThucTe: number;
+  gioBoSung: number;
+  nguonSoLieu: string;
+}
+
 export interface UnitDriftRowDetail {
   maCongViec: string;
   tenCongViec: string;
   ownerName: string;
   type: 'value_diff' | 'wb_only_a2' | 'missing_a2' | 'missing_b1';
   diffs: DriftFieldDiff[];
+  wbPayload?: WorkbookRowPrefill;
 }
 
 export interface UnitDriftSummary {
@@ -206,7 +223,31 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
   for (const [code, rA2] of a2Map.entries()) {
     if (!tkMap.has(code)) {
       wbOnlyA2Count++;
-      if (includeDetails) rows.push({ maCongViec: code, tenCongViec: normStr(rA2.tenCongViec), ownerName: '— (Nhập trên bảng tính)', type: 'wb_only_a2', diffs: [] });
+      if (includeDetails) {
+        const rB1 = b1Map.get(code);
+        rows.push({
+          maCongViec: code,
+          tenCongViec: normStr(rA2.tenCongViec),
+          ownerName: '— (Nhập trên bảng tính)',
+          type: 'wb_only_a2',
+          diffs: [],
+          wbPayload: {
+            unitCode: wb.unitCode,
+            maCongViec: code,
+            maNhiemVu: normCode(rA2.maNhiemVu),
+            maVtvl: normCode(rA2.maVtvl),
+            maVtvlPhoiHop: normStr(rA2.maVtvlPhoiHop),
+            tenCongViec: normStr(rA2.tenCongViec),
+            sanPham: normStr(rA2.sanPham),
+            chatLuong: normStr(rA2.chatLuong),
+            canCu: normStr(rA2.canCu),
+            soSpNam: rB1 ? normNum(rB1.soSpNam) : 0,
+            phutThucTe: rB1 ? normNum(rB1.phutSpThucTe ?? rB1.phutThucTe ?? rB1.phutSp) : 0,
+            gioBoSung: rB1 ? normNum(rB1.gioBoSung) : 0,
+            nguonSoLieu: rB1 ? normStr(rB1.nguon ?? rB1.nguonSoLieu) : ''
+          }
+        });
+      }
     }
   }
 

@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, GitCompareArrows, RefreshCw, Search
+  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, GitCompareArrows, RefreshCw, Search, Upload
 } from 'lucide-react';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
-import type { SyncDriftOverviewResult, UnitDriftRowDetail } from '@/services/tickets/workbook-ticket-drift';
+import type { SyncDriftOverviewResult, UnitDriftRowDetail, WorkbookRowPrefill } from '@/services/tickets/workbook-ticket-drift';
+import { ImportWorkbookRowModal } from './ImportWorkbookRowModal';
 
 function buildAdminHeaders(): Record<string, string> {
   const cur = getCurrentOperatorSession();
@@ -36,12 +37,12 @@ export function AdminSyncDriftTab() {
   const [detailByUnit, setDetailByUnit] = useState<Record<string, UnitDriftRowDetail[]>>({});
   const [detailLoading, setDetailLoading] = useState<string | null>(null);
   const [reconcilingUnit, setReconcilingUnit] = useState<string | null>(null);
+  const [importRow, setImportRow] = useState<WorkbookRowPrefill | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [detailFilter, setDetailFilter] = useState<'all' | UnitDriftRowDetail['type']>('all');
 
   const fetchOverview = useCallback(async (forceRefresh = false) => {
-    setLoading(true);
-    setError(null);
+    setLoading(true); setError(null);
     try {
       const res = await fetch(`/api/admin/sync-drift${forceRefresh ? '?refresh=1' : ''}`, { headers: buildAdminHeaders(), cache: 'no-store' });
       const json = await res.json();
@@ -54,32 +55,30 @@ export function AdminSyncDriftTab() {
 
   useEffect(() => { void fetchOverview(false); }, [fetchOverview]);
 
+  const reloadUnitDetail = useCallback(async (unitCode: string) => {
+    const res = await fetch(`/api/admin/sync-drift?unitCode=${encodeURIComponent(unitCode)}`, { headers: buildAdminHeaders(), cache: 'no-store' });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(json.rows)) setDetailByUnit((prev) => ({ ...prev, [unitCode]: json.rows }));
+  }, []);
+
   const toggleUnit = async (unitCode: string) => {
     if (expandedUnit === unitCode) { setExpandedUnit(null); return; }
     setExpandedUnit(unitCode);
     setDetailFilter('all');
     if (detailByUnit[unitCode]) return;
     setDetailLoading(unitCode);
-    try {
-      const res = await fetch(`/api/admin/sync-drift?unitCode=${encodeURIComponent(unitCode)}`, { headers: buildAdminHeaders(), cache: 'no-store' });
-      const json = await res.json();
-      if (res.ok && Array.isArray(json.rows)) setDetailByUnit((prev) => ({ ...prev, [unitCode]: json.rows }));
-    } finally { setDetailLoading(null); }
+    try { await reloadUnitDetail(unitCode); } finally { setDetailLoading(null); }
   };
 
   const handleReconcileUnit = async (unitCode: string) => {
-    setReconcilingUnit(unitCode);
-    setError(null);
-    setNotice(null);
+    setReconcilingUnit(unitCode); setError(null); setNotice(null);
     try {
       const res = await fetch('/api/tickets/reconcile', { method: 'POST', headers: { ...buildAdminHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ unitCode }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || `Đồng bộ thất bại (HTTP ${res.status})`);
       setNotice(`Đã đồng bộ ${json.mergedCount ?? 0} phiếu đã duyệt của [${unitCode}] vào Biểu A2 & B1.`);
       await fetchOverview(true);
-      const detRes = await fetch(`/api/admin/sync-drift?unitCode=${encodeURIComponent(unitCode)}`, { headers: buildAdminHeaders(), cache: 'no-store' });
-      const detJson = await detRes.json().catch(() => ({}));
-      if (detRes.ok && Array.isArray(detJson.rows)) setDetailByUnit((prev) => ({ ...prev, [unitCode]: detJson.rows }));
+      await reloadUnitDetail(unitCode);
     } catch (e) { setError(e instanceof Error ? e.message : 'Không thể đồng bộ lại phiếu.'); }
     finally { setReconcilingUnit(null); }
   };
@@ -107,14 +106,8 @@ export function AdminSyncDriftTab() {
               Phát hiện các dòng đã bị sửa tay trực tiếp trên Biểu A2/B1 nhưng chưa đồng bộ với phiếu đã duyệt của cán bộ, dòng nhập tay không có phiếu, hoặc phiếu đã duyệt nhưng thiếu trên bảng tính.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void fetchOverview(true)}
-            disabled={loading}
-            className="h-9 px-3 rounded-lg bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Quét lại toàn Trường</span>
+          <button type="button" onClick={() => void fetchOverview(true)} disabled={loading} className="h-9 px-3 rounded-lg bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /><span>Quét lại toàn Trường</span>
           </button>
         </div>
 
@@ -138,13 +131,7 @@ export function AdminSyncDriftTab() {
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <div className="relative flex-1 min-w-[220px] max-w-[340px]">
             <Search className="w-3.5 h-3.5 text-[#476885] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã hoặc tên đơn vị..."
-              className="w-full h-9 pl-8 pr-3 rounded-lg border border-[#cbd5e1] text-xs text-[#004776] outline-none focus:border-[#006cee]"
-            />
+            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm mã hoặc tên đơn vị..." className="w-full h-9 pl-8 pr-3 rounded-lg border border-[#cbd5e1] text-xs text-[#004776] outline-none focus:border-[#006cee]" />
           </div>
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#004776] cursor-pointer select-none px-2">
             <input type="checkbox" checked={onlyDrift} onChange={(e) => setOnlyDrift(e.target.checked)} className="rounded" />
@@ -267,7 +254,14 @@ export function AdminSyncDriftTab() {
                                     </span>
                                   </td>
                                   <td className="px-3 py-2 space-y-1">
-                                    {r.diffs.length === 0 ? (
+                                    {r.type === 'wb_only_a2' && r.wbPayload ? (
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-[#476885]">Chưa có phiếu cá nhân tương ứng</span>
+                                        <button type="button" onClick={() => setImportRow(r.wbPayload!)} className="h-7 px-2.5 rounded-lg bg-[#006cee] hover:bg-[#005ecc] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                                          <Upload className="w-3 h-3" /><span>Nhập lên hệ thống</span>
+                                        </button>
+                                      </div>
+                                    ) : r.diffs.length === 0 ? (
                                       <span className="text-[#476885]">Không khớp sự tồn tại dòng giữa Phiếu và Bảng tính</span>
                                     ) : r.diffs.map((d, di) => (
                                       <div key={di} className="text-[11.5px]">
@@ -291,6 +285,15 @@ export function AdminSyncDriftTab() {
           </div>
         )}
       </div>
+      {importRow && (
+        <ImportWorkbookRowModal
+          key={`${importRow.unitCode}-${importRow.maCongViec}`}
+          row={importRow}
+          authHeaders={buildAdminHeaders()}
+          onClose={() => setImportRow(null)}
+          onImported={async (uc, msg) => { setNotice(msg); await fetchOverview(true); await reloadUnitDetail(uc); }}
+        />
+      )}
     </div>
   );
 }

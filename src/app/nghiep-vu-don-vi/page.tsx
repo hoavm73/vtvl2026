@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { Building2, LayoutDashboard, FileSpreadsheet, ClipboardList, History, ShieldCheck, ExternalLink, Network, BarChart3 } from 'lucide-react';
+import { Building2, LayoutDashboard, FileSpreadsheet, ClipboardList, History, ShieldCheck, ExternalLink, Network, BarChart3, FileText } from 'lucide-react';
 import { HCMUTE_UNITS, findHcmuteUnit, UNIT_GROUPS } from '@/configs/hcmute-units';
 import { useOperatorSession } from '@/components/excel-grid/useOperatorSession';
 import { ExcelWorkbookViewer } from '@/components/excel-grid/ExcelWorkbookViewer';
@@ -25,19 +25,20 @@ import { StaffWorkTicket } from '@/types/staff-ticket';
 import { WorkbookReviewProgressStepper } from '@/components/workbooks/WorkbookReviewProgressStepper';
 import { PageHeaderActions, useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
 
-type UnitWorkspaceTabKey = 'overview' | 'workbook' | 'tickets' | 'org-tree' | 'workforce-chart' | 'history' | 'check';
+type UnitWorkspaceTabKey = 'overview' | 'workbook' | 'tickets' | 'org-tree' | 'workforce-chart' | 'history' | 'check' | 'feedback';
 
-const UNIT_TABS: { key: UnitWorkspaceTabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const UNIT_TABS: { key: UnitWorkspaceTabKey; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }[] = [
   { key: 'overview', label: 'Tổng quan đơn vị', icon: LayoutDashboard },
   { key: 'workbook', label: 'Bảng tính 10 biểu', icon: FileSpreadsheet },
   { key: 'tickets', label: 'Phiếu đơn vị', icon: ClipboardList },
   { key: 'org-tree', label: 'Sơ đồ VTVL dự kiến', icon: Network },
   { key: 'workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 },
   { key: 'history', label: 'Lịch sử & khôi phục', icon: History },
-  { key: 'check', label: 'Kiểm tra trước khi gửi', icon: ShieldCheck }
+  { key: 'check', label: 'Kiểm tra trước khi gửi', icon: ShieldCheck },
+  { key: 'feedback', label: 'CV phản hồi', icon: FileText, adminOnly: true }
 ];
 
-const VALID_UNIT_TABS: ReadonlySet<string> = new Set(['overview', 'workbook', 'tickets', 'org-tree', 'workforce-chart', 'history', 'check']);
+const VALID_UNIT_TABS: ReadonlySet<string> = new Set(['overview', 'workbook', 'tickets', 'org-tree', 'workforce-chart', 'history', 'check', 'feedback']);
 const parseTab = (raw: string | null): UnitWorkspaceTabKey => (raw && VALID_UNIT_TABS.has(raw) ? (raw as UnitWorkspaceTabKey) : 'overview');
 
 export default function NghiepVuDonViPage() {
@@ -76,7 +77,9 @@ export default function NghiepVuDonViPage() {
 
   const canonicalWbId = getCanonicalWorkbookId(selectedUnitCode);
   const activeUnit = findHcmuteUnit(selectedUnitCode);
-  const activeTabLabel = UNIT_TABS.find((t) => t.key === activeTab)?.label || 'Tổng quan đơn vị';
+  const visibleTabs = UNIT_TABS.filter((t) => !t.adminOnly || isAdmin);
+  const effectiveTab: UnitWorkspaceTabKey = activeTab === 'feedback' && !isAdmin ? 'overview' : activeTab;
+  const activeTabLabel = visibleTabs.find((t) => t.key === effectiveTab)?.label || 'Tổng quan đơn vị';
   const activeTabIcon = activeTab === 'workbook' ? 'sheet' : activeTab === 'tickets' ? 'tickets' : activeTab === 'org-tree' ? 'org' : activeTab === 'workforce-chart' ? 'chart' : activeTab === 'check' ? 'shield' : 'unit';
   useSetPageBreadcrumbs([
     { label: 'Tổng quan', href: '/' },
@@ -222,18 +225,18 @@ export default function NghiepVuDonViPage() {
         <select
           id="unit-workspace-mobile-tab"
           aria-label="Chọn phân hệ hồ sơ đơn vị"
-          value={activeTab}
+          value={effectiveTab}
           onChange={(e) => handleSelectTab(parseTab(e.target.value))}
           className="w-full min-h-[44px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white text-sm font-bold text-[#004776]"
         >
-          {UNIT_TABS.map((t) => (<option key={t.key} value={t.key}>{t.label}</option>))}
+          {visibleTabs.map((t) => (<option key={t.key} value={t.key}>{t.label}</option>))}
         </select>
       </div>
 
       <nav role="tablist" aria-label="Phân hệ hồ sơ đơn vị" className="hidden sm:flex items-center gap-1 border-b border-[#e2e8f0] overflow-x-auto no-scrollbar print:hidden">
-        {UNIT_TABS.map((t) => {
+        {visibleTabs.map((t) => {
           const Icon = t.icon;
-          const active = activeTab === t.key;
+          const active = effectiveTab === t.key;
           return (
             <button
               key={t.key}
@@ -250,27 +253,10 @@ export default function NghiepVuDonViPage() {
         })}
       </nav>
 
-      {activeTab === 'overview' && (
+      {effectiveTab === 'overview' && (
         <>
           <WorkbookReviewProgressStepper status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedAt={summary?.submittedAt} reviewerEmail={summary?.reviewerEmail} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} loading={loading} />
-          <UnitProfileOverviewPanel
-            unitCode={activeUnit.code}
-            unitNameVi={activeUnit.nameVi}
-            groupLabel={groupLabel}
-            summary={summary}
-            loading={loading}
-            error={error}
-            recentEvents={recentEvents}
-            onSelectTab={(t) => handleSelectTab(t)}
-          />
-          {isAdmin && workbookData && (
-            <AdminFeedbackLetterCard
-              unitCode={activeUnit.code}
-              unitNameVi={activeUnit.nameVi}
-              revision={liveWorkbookRev ?? summary?.workbookRevision}
-              workbookData={workbookData}
-            />
-          )}
+          <UnitProfileOverviewPanel unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} groupLabel={groupLabel} summary={summary} loading={loading} error={error} recentEvents={recentEvents} onSelectTab={(t) => handleSelectTab(t)} />
         </>
       )}
 
@@ -289,8 +275,11 @@ export default function NghiepVuDonViPage() {
       {activeTab === 'history' && (
         <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
       )}
-      {activeTab === 'check' && (
-        <UnitWorkbookCheckPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
+      {effectiveTab === 'check' && (
+        <UnitWorkbookCheckPanel unitCode={activeUnit.code} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
+      )}
+      {effectiveTab === 'feedback' && isAdmin && workbookData && (
+        <AdminFeedbackLetterCard unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} revision={liveWorkbookRev ?? summary?.workbookRevision} workbookData={workbookData} />
       )}
     </div>
   );

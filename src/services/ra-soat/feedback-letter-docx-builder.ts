@@ -50,23 +50,23 @@ function buildDocumentXml(doc: FeedbackLetterDocument): string {
   const draftTag = paraXml(runXml('DỰ THẢO', { bold: true, italic: true, sizeHalfPt: 22, color: '595959' }), { align: 'right', before: 0, after: 40 });
 
   const headerLeft = [
-    paraXml(runXml('BỘ GIÁO DỤC VÀ ĐÀO TẠO', { sizeHalfPt: 24 }), { align: 'center', before: 0, after: 20, line: 240 }),
-    paraXml(runXml('TRƯỜNG ĐẠI HỌC\nCÔNG NGHỆ KỸ THUẬT\nTHÀNH PHỐ HỒ CHÍ MINH', { bold: true, sizeHalfPt: 24 }), { align: 'center', before: 0, after: 20, line: 240 }),
+    paraXml(runXml('BỘ GIÁO DỤC VÀ ĐÀO TẠO', { sizeHalfPt: 22 }), { align: 'center', before: 0, after: 20, line: 240 }),
+    paraXml(runXml('TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT\nTHÀNH PHỐ HỒ CHÍ MINH', { bold: true, sizeHalfPt: 22 }), { align: 'center', before: 0, after: 20, line: 240 }),
     paraXml(runXml('____________', { bold: true, sizeHalfPt: 22 }), { align: 'center', before: 0, after: 60, line: 220 }),
     paraXml(runXml(`Số: ${doc.docNumber}`, { sizeHalfPt: 24 }), { align: 'center', before: 0, after: 40, line: 240 }),
     paraXml(runXml('V/v chỉnh sửa, hoàn thiện\ncác biểu kê khai vị trí việc làm', { sizeHalfPt: 24 }), { align: 'center', before: 0, after: 0, line: 240 })
   ].join('');
 
   const headerRight = [
-    paraXml(runXml('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { bold: true, sizeHalfPt: 24 }), { align: 'center', before: 0, after: 20, line: 240 }),
+    paraXml(runXml('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { bold: true, sizeHalfPt: 22 }), { align: 'center', before: 0, after: 20, line: 240 }),
     paraXml(runXml('Độc lập - Tự do - Hạnh phúc', { bold: true, sizeHalfPt: 26 }), { align: 'center', before: 0, after: 20, line: 240 }),
     paraXml(runXml('________________', { bold: true, sizeHalfPt: 22 }), { align: 'center', before: 0, after: 100, line: 220 }),
     paraXml(runXml(doc.dateLine, { italic: true, sizeHalfPt: 24 }), { align: 'center', before: 40, after: 0, line: 240 })
   ].join('');
 
   const headerTbl = buildTableXml(
-    [`<w:tr>${cellXml(headerLeft, 4155, { noBorders: true })}${cellXml(headerRight, 5200, { noBorders: true })}</w:tr>`],
-    [4155, 5200],
+    [`<w:tr>${cellXml(headerLeft, 4555, { noBorders: true })}${cellXml(headerRight, 4800, { noBorders: true })}</w:tr>`],
+    [4555, 4800],
     false
   );
 

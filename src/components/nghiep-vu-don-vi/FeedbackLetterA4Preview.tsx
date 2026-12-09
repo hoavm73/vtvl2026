@@ -24,11 +24,14 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
       >
         <div className="text-right text-[11px] font-bold italic text-[#595959] mb-1">DỰ THẢO</div>
 
-        <div className="grid grid-cols-12 gap-3 text-center mb-5">
-          <div className="col-span-5">
-            <div className="text-[11.5px] uppercase leading-tight">BỘ GIÁO DỤC VÀ ĐÀO TẠO</div>
-            <div className="text-[11.5px] font-bold uppercase leading-tight mt-0.5">
-              TRƯỜNG ĐẠI HỌC<br />CÔNG NGHỆ KỸ THUẬT<br />THÀNH PHỐ HỒ CHÍ MINH
+        <div className="grid grid-cols-12 gap-2 text-center mb-5">
+          <div className="col-span-6">
+            <div className="text-[11px] uppercase leading-tight">BỘ GIÁO DỤC VÀ ĐÀO TẠO</div>
+            <div className="text-[11px] font-bold uppercase leading-tight mt-0.5 whitespace-nowrap">
+              TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT
+            </div>
+            <div className="text-[11px] font-bold uppercase leading-tight">
+              THÀNH PHỐ HỒ CHÍ MINH
             </div>
             <div className="w-24 h-[1px] bg-[#004776] mx-auto my-1.5" />
             <div className="text-[12px]">Số: {doc.docNumber}</div>
@@ -36,8 +39,8 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
               V/v chỉnh sửa, hoàn thiện<br />các biểu kê khai vị trí việc làm
             </div>
           </div>
-          <div className="col-span-7">
-            <div className="text-[11.5px] font-bold uppercase leading-tight">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div className="col-span-6">
+            <div className="text-[11px] font-bold uppercase leading-tight whitespace-nowrap">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
             <div className="text-[13px] font-bold leading-tight mt-0.5">Độc lập - Tự do - Hạnh phúc</div>
             <div className="w-36 h-[1px] bg-[#004776] mx-auto my-1.5" />
             <div className="text-[12px] italic mt-3">{doc.dateLine}</div>

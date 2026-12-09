@@ -12,6 +12,9 @@ import {
 
 interface TicketA4FieldsTableProps {
   ticket: StaffWorkTicket;
+  missionLabel?: string;
+  vtvlLabel?: string;
+  vtvlPhoiHopLabel?: string;
 }
 
 interface FieldRow {
@@ -24,7 +27,7 @@ interface FieldRow {
   isBold?: boolean;
 }
 
-export function TicketA4FieldsTable({ ticket }: TicketA4FieldsTableProps) {
+export function TicketA4FieldsTable({ ticket, missionLabel, vtvlLabel, vtvlPhoiHopLabel }: TicketA4FieldsTableProps) {
   const adj = ticket.leaderAdjustments;
   const showCol3 = hasLeaderAdjustments(adj);
   const soSp = Number(ticket.soSpNam) || 0;
@@ -37,11 +40,11 @@ export function TicketA4FieldsTable({ ticket }: TicketA4FieldsTableProps) {
   const hoursChanged = eff.totalHours !== totalHoursAll;
 
   const rows: FieldRow[] = [
-    { num: '1', label: 'Mã nhiệm vụ (Biểu A1)', val: ticket.maNhiemVu || '—', key: 'maNhiemVu' },
-    { num: '2', label: 'Mã công việc (tự sinh)', val: ticket.maCongViec, isCode: true },
-    { num: '3', label: 'Tên công việc cụ thể', val: ticket.tenCongViec, key: 'tenCongViec', isBold: true },
-    { num: '3a', label: 'Mã vị trí việc làm chính (Biểu C1)', val: ticket.maVtvl || '—', key: 'maVtvl' },
-    { num: '3b', label: 'Vị trí việc làm phối hợp', val: formatTicketCoordinatedVtvlsText(ticket), key: 'maVtvlPhoiHop' },
+    { num: '1', label: 'Mã nhiệm vụ (Biểu A1)', val: missionLabel || ticket.maNhiemVu || '—', key: 'maNhiemVu' },
+    { num: '2', label: 'Mã công việc (tự sinh)', val: ticket.maCongViec || '—', isCode: true },
+    { num: '3', label: 'Tên công việc cụ thể', val: ticket.tenCongViec || '—', key: 'tenCongViec', isBold: true },
+    { num: '3a', label: 'Mã vị trí việc làm chính (Biểu C1)', val: vtvlLabel || ticket.maVtvl || '—', key: 'maVtvl' },
+    { num: '3b', label: 'Vị trí việc làm phối hợp', val: vtvlPhoiHopLabel || formatTicketCoordinatedVtvlsText(ticket), key: 'maVtvlPhoiHop' },
     { num: '4', label: 'Sản phẩm đầu ra', val: ticket.sanPham || '—', key: 'sanPham' },
     { num: '5', label: 'Yêu cầu chất lượng', val: ticket.chatLuong || '—', key: 'chatLuong' },
     { num: '6', label: 'Căn cứ / Tài liệu giải trình', val: ticket.canCu || '—', key: 'canCu' },

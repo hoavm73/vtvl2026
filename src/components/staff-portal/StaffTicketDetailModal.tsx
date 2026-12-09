@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { getEffectiveTicketValues, hasLeaderAdjustments } from '@/services/tickets/leader-adjustment-helpers';
 import { TicketA4FieldsTable } from './TicketA4FieldsTable';
 import { StaffTicketVersionDiffTab } from './StaffTicketVersionDiffTab';
 import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalProgress';
@@ -43,6 +44,8 @@ export function StaffTicketDetailModal({
   const displayUnitName = unitNameVi || unit.nameVi;
   const today = new Date();
   const versionCount = Array.isArray(ticket.versions) ? ticket.versions.length : (ticket.currentVersionNo || 0);
+  const eff = getEffectiveTicketValues(ticket);
+  const hasAdj = hasLeaderAdjustments(ticket.leaderAdjustments);
 
   const handlePrintA4 = () => {
     if (onPrint) { onClose(); onPrint(ticket); return; }
@@ -73,12 +76,17 @@ export function StaffTicketDetailModal({
                 )}
                 {ticket.isMergedToB1B2 && (
                   <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                    Đã đưa vào Biểu A2 &amp; B1
+                    Đã vào A2 &amp; B1
+                  </span>
+                )}
+                {hasAdj && (
+                  <span className="text-xs font-semibold text-[#92400e] bg-[#fef3c7] px-2 py-0.5 rounded-full border border-[#fcd34d]">
+                    Đã điều chỉnh (Cột 3)
                   </span>
                 )}
               </div>
-              <h3 title={ticket.tenCongViec} className="text-sm sm:text-[15px] font-bold text-[#004776] truncate min-w-0 flex-1">
-                {ticket.tenCongViec}
+              <h3 title={eff.tenCongViec} className="text-sm sm:text-[15px] font-bold text-[#004776] truncate min-w-0 flex-1">
+                {eff.tenCongViec}
               </h3>
             </div>
             <button
@@ -92,70 +100,73 @@ export function StaffTicketDetailModal({
             </button>
           </div>
 
-          {/* Hàng 2: Tabs chế độ xem & cụm nút hành động trên 1 hàng */}
-          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 min-w-0">
-            <div className="inline-flex items-center p-0.5 bg-[#e2e8f0] rounded-[10px] overflow-x-auto no-scrollbar max-w-full">
+          {/* Hàng 2: Tabs chế độ xem & cụm nút hành động gọn 1 hàng không tràn */}
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="inline-flex items-center p-0.5 bg-[#e2e8f0] rounded-[10px] shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('a4')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'a4' ? 'bg-white text-[#004776]' : 'text-[#476885] hover:text-[#004776]'
+                title="Chi tiết phiếu (A4)"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                  activeTab === 'a4' ? 'bg-white text-[#004776] shadow-2xs' : 'text-[#476885] hover:text-[#004776]'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 shrink-0" />
-                <span>Chi tiết phiếu (A4)</span>
+                <span>Phiếu A4</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('diff')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'diff' ? 'bg-white text-[#004776]' : 'text-[#476885] hover:text-[#004776]'
+                title="Thay đổi so với bản trước"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                  activeTab === 'diff' ? 'bg-white text-[#004776] shadow-2xs' : 'text-[#476885] hover:text-[#004776]'
                 }`}
               >
                 <GitCompare className="w-3.5 h-3.5 shrink-0" />
-                <span>Thay đổi so với bản trước</span>
+                <span>So sánh bản</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'history' ? 'bg-white text-[#004776]' : 'text-[#476885] hover:text-[#004776]'
+                title="Lịch sử phê duyệt"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                  activeTab === 'history' ? 'bg-white text-[#004776] shadow-2xs' : 'text-[#476885] hover:text-[#004776]'
                 }`}
               >
                 <History className="w-3.5 h-3.5 shrink-0" />
-                <span>Lịch sử phê duyệt</span>
+                <span>Lịch sử</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 w-full lg:w-auto lg:ml-auto min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 ml-auto">
               {canReview && (
                 <>
-                  <button type="button" onClick={() => onApprove?.(ticket)} className="h-8 px-2.5 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-                    <Check className="w-3.5 h-3.5 shrink-0" /><span>Duyệt phiếu</span>
+                  <button type="button" onClick={() => onApprove?.(ticket)} className="h-8 px-2.5 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
+                    <Check className="w-3.5 h-3.5 shrink-0" /><span>Duyệt</span>
                   </button>
-                  <button type="button" onClick={() => onRequestChanges?.(ticket)} className="h-8 px-2.5 rounded-[8px] bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-                    <CornerDownLeft className="w-3.5 h-3.5 shrink-0" /><span>Yêu cầu bổ sung</span>
+                  <button type="button" onClick={() => onRequestChanges?.(ticket)} className="h-8 px-2.5 rounded-[8px] bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
+                    <CornerDownLeft className="w-3.5 h-3.5 shrink-0" /><span>Yêu cầu sửa</span>
                   </button>
                 </>
               )}
               {canModerate && canonical !== 'draft' && onLeaderAdjust && (
-                <button type="button" onClick={() => onLeaderAdjust(ticket)} className="h-8 px-2.5 rounded-[8px] border border-[#0072BC]/40 bg-[#eef6ff] hover:bg-[#dbeeff] text-[#0072BC] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /><span>Điều chỉnh (Cột 3)</span>
+                <button type="button" onClick={() => onLeaderAdjust(ticket)} title="Lãnh đạo điều chỉnh / đề nghị (Cột 3)" className="h-8 px-2.5 rounded-[8px] border border-[#0072BC]/40 bg-[#eef6ff] hover:bg-[#dbeeff] text-[#0072BC] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /><span>Điều chỉnh</span>
                 </button>
               )}
               {canModerate && canonical === 'approved' && onRevokeApproval && (
-                <button type="button" onClick={() => onRevokeApproval(ticket)} className="h-8 px-2.5 rounded-[8px] border border-[#fcd34d] bg-white hover:bg-[#fff8eb] text-[#b45309] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-                  <RotateCcw className="w-3.5 h-3.5 text-[#d97706] shrink-0" /><span>Thu hồi duyệt</span>
+                <button type="button" onClick={() => onRevokeApproval(ticket)} title="Thu hồi phê duyệt để nhân viên chỉnh sửa lại" className="h-8 px-2.5 rounded-[8px] border border-[#fcd34d] bg-white hover:bg-[#fff8eb] text-[#b45309] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
+                  <RotateCcw className="w-3.5 h-3.5 text-[#d97706] shrink-0" /><span>Thu hồi</span>
                 </button>
               )}
               {canModerate && canonical !== 'draft' && onCancelTicket && (
-                <button type="button" onClick={() => onCancelTicket(ticket)} className="h-8 px-2.5 rounded-[8px] border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-                  <Trash2 className="w-3.5 h-3.5 text-rose-600 shrink-0" /><span>Xóa phiếu</span>
+                <button type="button" onClick={() => onCancelTicket(ticket)} title="Hủy / xóa phiếu" className="h-8 px-2.5 rounded-[8px] border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600 shrink-0" /><span>Xóa</span>
                 </button>
               )}
-              <button type="button" onClick={handlePrintA4} className="h-8 px-2.5 rounded-[8px] bg-[#0072BC] hover:bg-[#004776] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
+              <button type="button" onClick={handlePrintA4} title="In / Xuất PDF khổ A4" className="h-8 px-2.5 rounded-[8px] bg-[#0072BC] hover:bg-[#004776] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors">
                 <Printer className="w-3.5 h-3.5 shrink-0" />
-                <span>In PDF (A4)</span>
+                <span>In A4</span>
               </button>
             </div>
           </div>

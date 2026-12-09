@@ -9,22 +9,22 @@ export function recalculateGridFormulas(
 ): Record<ExcelSheetKey, GenericGridRow[]> {
   const next = { ...prev };
 
-  // 0. Khi A1 hoặc C1 bị xóa trống hoàn toàn, tự động xóa sạch dữ liệu phụ thuộc (giữ nguyên toàn bộ công thức)
-  if ((next.A1 || []).length === 0) { next.A2 = []; next.B1 = []; next.B2_CT = []; next.B2 = []; }
+  // 0. Khi A1 trống: chỉ xóa dòng A2/B1 nhập tay mồ côi, bảo toàn dòng đã gộp từ phiếu duyệt (sourceTicketId)
+  if ((next.A1 || []).length === 0) {
+    const keep = (r: GenericGridRow) => Boolean(r.sourceTicketId) || /^(a2|b1)-/.test(String(r.id || ''));
+    next.A2 = (next.A2 || []).filter(keep); next.B1 = (next.B1 || []).filter(keep);
+    if (next.A2.length === 0) { next.B2_CT = []; next.B2 = []; }
+  }
   if ((next.C1 || []).length === 0) { next.C2 = []; next.C3 = []; next.D1 = []; next.DU_BAO = []; next.D2 = []; }
 
   // 1. Sync tasks from A2 to B1 & B2 if missing, and sync maVtvl
-  // Hỗ trợ nhiều cán bộ cùng kê khai một mã công việc (phân biệt theo sourceTicketId / id dòng)
   const existingA2 = next.A2 || [];
   const b1ByTicket = new Map((next.B1 || []).filter((r) => r.sourceTicketId).map((r) => [String(r.sourceTicketId), r]));
   const b1ById = new Map((next.B1 || []).filter((r) => r.id).map((r) => [String(r.id), r]));
   const b1ByTask = new Map((next.B1 || []).filter((r) => !r.sourceTicketId).map((r) => [String(r.maCongViec), r]));
   const updatedB1: GenericGridRow[] = existingA2.map((t, idx) => {
     const mappedB1Id = t.id && String(t.id).startsWith('a2-') ? `b1-${String(t.id).slice(3)}` : undefined;
-    const existing =
-      (t.sourceTicketId ? b1ByTicket.get(String(t.sourceTicketId)) : undefined) ||
-      (mappedB1Id ? b1ById.get(mappedB1Id) : undefined) ||
-      (!t.sourceTicketId ? b1ByTask.get(String(t.maCongViec)) : undefined);
+    const existing = (t.sourceTicketId ? b1ByTicket.get(String(t.sourceTicketId)) : undefined) || (mappedB1Id ? b1ById.get(mappedB1Id) : undefined) || (!t.sourceTicketId ? b1ByTask.get(String(t.maCongViec)) : undefined);
     const qty = existing?.soSpNam !== undefined && existing?.soSpNam !== null && existing?.soSpNam !== '' ? Number(existing.soSpNam) : '';
     const mins = existing?.phutThucTe !== undefined && existing?.phutThucTe !== null && existing?.phutThucTe !== '' ? Number(existing.phutThucTe) : '';
     const extraVal = existing?.gioBoSung === '' || existing?.gioBoSung === null || existing?.gioBoSung === undefined ? '' : (Number(existing.gioBoSung) || 0);

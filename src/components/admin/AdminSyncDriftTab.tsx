@@ -35,6 +35,8 @@ export function AdminSyncDriftTab() {
   const [expandedUnit, setExpandedUnit] = useState<string | null>(null);
   const [detailByUnit, setDetailByUnit] = useState<Record<string, UnitDriftRowDetail[]>>({});
   const [detailLoading, setDetailLoading] = useState<string | null>(null);
+  const [reconcilingUnit, setReconcilingUnit] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [detailFilter, setDetailFilter] = useState<'all' | UnitDriftRowDetail['type']>('all');
 
   const fetchOverview = useCallback(async (forceRefresh = false) => {
@@ -63,6 +65,23 @@ export function AdminSyncDriftTab() {
       const json = await res.json();
       if (res.ok && Array.isArray(json.rows)) setDetailByUnit((prev) => ({ ...prev, [unitCode]: json.rows }));
     } finally { setDetailLoading(null); }
+  };
+
+  const handleReconcileUnit = async (unitCode: string) => {
+    setReconcilingUnit(unitCode);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/tickets/reconcile', { method: 'POST', headers: { ...buildAdminHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ unitCode }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || `Đồng bộ thất bại (HTTP ${res.status})`);
+      setNotice(`Đã đồng bộ ${json.mergedCount ?? 0} phiếu đã duyệt của [${unitCode}] vào Biểu A2 & B1.`);
+      await fetchOverview(true);
+      const detRes = await fetch(`/api/admin/sync-drift?unitCode=${encodeURIComponent(unitCode)}`, { headers: buildAdminHeaders(), cache: 'no-store' });
+      const detJson = await detRes.json().catch(() => ({}));
+      if (detRes.ok && Array.isArray(detJson.rows)) setDetailByUnit((prev) => ({ ...prev, [unitCode]: detJson.rows }));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Không thể đồng bộ lại phiếu.'); }
+    finally { setReconcilingUnit(null); }
   };
 
   const filteredUnits = useMemo(() => {
@@ -101,26 +120,18 @@ export function AdminSyncDriftTab() {
 
         {data && (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs tabular-nums">
-            <div className="p-3 rounded-xl bg-[#f8fbff] border border-[#e2e8f0]">
-              <div className="text-[#476885]">Đơn vị đã kiểm tra</div>
-              <div className="text-lg font-bold text-[#004776] mt-0.5">{data.totalUnitsChecked}</div>
-            </div>
-            <div className="p-3 rounded-xl bg-[#fff8eb] border border-[#fde68a]">
-              <div className="text-[#92400e]">Đơn vị có sửa lệch giá trị</div>
-              <div className="text-lg font-bold text-[#b45309] mt-0.5">{data.unitsWithValueDiff}</div>
-            </div>
-            <div className="p-3 rounded-xl bg-[#fff8eb] border border-[#fde68a]">
-              <div className="text-[#92400e]">Dòng lệch giá trị A2/B1</div>
-              <div className="text-lg font-bold text-[#b45309] mt-0.5">{data.totalValueDiffRows}</div>
-            </div>
-            <div className="p-3 rounded-xl bg-[#eef5ff] border border-[#bfdbfe]">
-              <div className="text-[#0072BC]">Chỉ có trên bảng tính</div>
-              <div className="text-lg font-bold text-[#006cee] mt-0.5">{data.totalWbOnlyRows}</div>
-            </div>
-            <div className="p-3 rounded-xl bg-[#fdeceb] border border-[#f5c2c7]">
-              <div className="text-[#b42318]">Phiếu thiếu trên A2/B1</div>
-              <div className="text-lg font-bold text-[#b42318] mt-0.5">{data.totalMissingRows}</div>
-            </div>
+            {[
+              { label: 'Đơn vị đã kiểm tra', val: data.totalUnitsChecked, box: 'bg-[#f8fbff] border-[#e2e8f0] text-[#476885]', num: 'text-[#004776]' },
+              { label: 'Đơn vị có sửa lệch giá trị', val: data.unitsWithValueDiff, box: 'bg-[#fff8eb] border-[#fde68a] text-[#92400e]', num: 'text-[#b45309]' },
+              { label: 'Dòng lệch giá trị A2/B1', val: data.totalValueDiffRows, box: 'bg-[#fff8eb] border-[#fde68a] text-[#92400e]', num: 'text-[#b45309]' },
+              { label: 'Chỉ có trên bảng tính', val: data.totalWbOnlyRows, box: 'bg-[#eef5ff] border-[#bfdbfe] text-[#0072BC]', num: 'text-[#006cee]' },
+              { label: 'Phiếu thiếu trên A2/B1', val: data.totalMissingRows, box: 'bg-[#fdeceb] border-[#f5c2c7] text-[#b42318]', num: 'text-[#b42318]' }
+            ].map((k) => (
+              <div key={k.label} className={`p-3 rounded-xl border ${k.box}`}>
+                <div>{k.label}</div>
+                <div className={`text-lg font-bold mt-0.5 ${k.num}`}>{k.val}</div>
+              </div>
+            ))}
           </div>
         )}
 
@@ -142,9 +153,8 @@ export function AdminSyncDriftTab() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-xl bg-[#fdeceb] border border-[#f5c2c7] text-xs font-semibold text-[#b42318]">{error}</div>
-      )}
+      {notice && <div className="p-3 rounded-xl bg-[#e6f9f1] border border-[#a7f3d0] text-xs font-semibold text-[#008f5d]">{notice}</div>}
+      {error && <div className="p-3 rounded-xl bg-[#fdeceb] border border-[#f5c2c7] text-xs font-semibold text-[#b42318]">{error}</div>}
 
       <div className="bg-white rounded-[14px] border border-[#e2e8f0] overflow-hidden">
         {loading && !data ? (
@@ -216,13 +226,15 @@ export function AdminSyncDriftTab() {
                             </button>
                           ))}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Link href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`} className="text-[#006cee] hover:underline font-semibold inline-flex items-center gap-1">
-                            <span>Mở Bảng tính</span><ExternalLink className="w-3 h-3" />
-                          </Link>
-                          <Link href={`/phieu-don-vi?unitCode=${encodeURIComponent(u.unitCode)}`} className="text-[#006cee] hover:underline font-semibold inline-flex items-center gap-1">
-                            <span>Mở Phiếu đơn vị</span><ExternalLink className="w-3 h-3" />
-                          </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(u.missingA2Count > 0 || u.missingB1Count > 0) && (
+                            <button type="button" disabled={reconcilingUnit === u.unitCode} onClick={() => void handleReconcileUnit(u.unitCode)} className="h-7 px-2.5 rounded-lg bg-[#006cee] hover:bg-[#005ecc] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60">
+                              <RefreshCw className={`w-3 h-3 ${reconcilingUnit === u.unitCode ? 'animate-spin' : ''}`} />
+                              <span>{reconcilingUnit === u.unitCode ? 'Đang đồng bộ…' : 'Đồng bộ lại A2/B1 từ phiếu'}</span>
+                            </button>
+                          )}
+                          <Link href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`} className="text-[#006cee] hover:underline font-semibold inline-flex items-center gap-1"><span>Mở Bảng tính</span><ExternalLink className="w-3 h-3" /></Link>
+                          <Link href={`/phieu-don-vi?unitCode=${encodeURIComponent(u.unitCode)}`} className="text-[#006cee] hover:underline font-semibold inline-flex items-center gap-1"><span>Mở Phiếu đơn vị</span><ExternalLink className="w-3 h-3" /></Link>
                         </div>
                       </div>
 

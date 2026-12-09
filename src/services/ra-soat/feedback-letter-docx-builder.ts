@@ -80,7 +80,7 @@ function buildDocumentXml(doc: FeedbackLetterDocument): string {
   ).join('');
 
   // Mục II: 1 bảng gộp duy nhất (15 tiêu chí nguyên văn + vị trí cần sửa + nhận xét & đề xuất sửa)
-  const sec2Title = paraXml(runXml('II. NỘI DUNG RÀ SOÁT VÀ ĐỀ NGHỊ ĐIỀU CHỈNH (THEO 15 TIÊU CHÍ MỤC 8.1)', { bold: true, sizeHalfPt: 26 }), { align: 'left', before: 140, after: 60 });
+  const sec2Title = paraXml(runXml('II. NỘI DUNG RÀ SOÁT VÀ ĐỀ NGHỊ ĐIỀU CHỈNH', { bold: true, sizeHalfPt: 26 }), { align: 'left', before: 140, after: 60 });
   const sec2Lead = paraXml(runXml(`Các vị trí được dẫn theo biểu, mã và ô/dòng trên hồ sơ bảng tính trực tuyến của ${doc.unitNameVi} (phiên bản v${doc.revision}).`, { italic: true }), { align: 'both', before: 20, after: 80 });
 
   const widths = [600, 3350, 1400, 4005];

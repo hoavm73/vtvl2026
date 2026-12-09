@@ -58,7 +58,7 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
         </div>
 
         <div className="font-bold text-[13px] uppercase mt-4 mb-1">
-          II. NỘI DUNG RÀ SOÁT VÀ ĐỀ NGHỊ ĐIỀU CHỈNH (THEO 15 TIÊU CHÍ MỤC 8.1)
+          II. NỘI DUNG RÀ SOÁT VÀ ĐỀ NGHỊ ĐIỀU CHỈNH
         </div>
         <p className="italic text-[12.5px] mb-2">
           Các vị trí được dẫn theo biểu, mã và ô/dòng trên hồ sơ bảng tính trực tuyến của {doc.unitNameVi} (phiên bản v{doc.revision}).

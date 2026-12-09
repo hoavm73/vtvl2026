@@ -11,6 +11,7 @@ import { buildDefaultGridWorkbook } from '@/components/excel-grid/excel-grid-def
 import { normalizeDuplicateC1Data } from '@/components/excel-grid/excel-grid-a1-helpers';
 import { UnitWorkbookHistoryPanel } from '@/components/nghiep-vu-don-vi/UnitWorkbookHistoryPanel';
 import { UnitProfileOverviewPanel } from '@/components/nghiep-vu-don-vi/UnitProfileOverviewPanel';
+import { AdminFeedbackLetterCard } from '@/components/nghiep-vu-don-vi/AdminFeedbackLetterCard';
 import { UnitWorkspaceTicketsPanel } from '@/components/nghiep-vu-don-vi/UnitWorkspaceTicketsPanel';
 import { UnitWorkbookCheckPanel } from '@/components/ra-soat/UnitWorkbookCheckPanel';
 import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
@@ -262,6 +263,14 @@ export default function NghiepVuDonViPage() {
             recentEvents={recentEvents}
             onSelectTab={(t) => handleSelectTab(t)}
           />
+          {isAdmin && workbookData && (
+            <AdminFeedbackLetterCard
+              unitCode={activeUnit.code}
+              unitNameVi={activeUnit.nameVi}
+              revision={liveWorkbookRev ?? summary?.workbookRevision}
+              workbookData={workbookData}
+            />
+          )}
         </>
       )}
 

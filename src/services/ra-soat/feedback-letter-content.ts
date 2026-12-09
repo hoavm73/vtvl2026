@@ -6,13 +6,6 @@ import { normalizeWorkNameForDuplicate } from '@/services/tickets/ticket-duplica
 import { validateWorkbookData } from '@/services/validation/vtvl-data-quality-checker';
 import { AuditIssue, AuditSheetCode } from '@/types/vtvl';
 
-export interface FeedbackLetterAdjustmentRow {
-  stt: number;
-  location: string;
-  issueText: string;
-  suggestion: string;
-}
-
 export interface FeedbackLetterCriteriaRow {
   stt: number;
   code: string;
@@ -20,6 +13,8 @@ export interface FeedbackLetterCriteriaRow {
   status: PreSubmitEvalStatus;
   statusLabel: string;
   remark: string;
+  locations: string[];
+  suggestions: string[];
 }
 
 export interface FeedbackLetterDocument {
@@ -35,7 +30,6 @@ export interface FeedbackLetterDocument {
   openingParagraph: string;
   overviewSections: Array<{ lead: string; body: string }>;
   criteriaRows: FeedbackLetterCriteriaRow[];
-  adjustmentRows: FeedbackLetterAdjustmentRow[];
   closingParagraph: string;
   stats: {
     a1Count: number;
@@ -45,6 +39,7 @@ export interface FeedbackLetterDocument {
     d1Count: number;
     duBaoCount: number;
     criteriaPassCount: number;
+    actionableCriteriaCount: number;
     fixCount: number;
     evidenceCount: number;
     reviewCount: number;
@@ -59,6 +54,7 @@ export interface BuildFeedbackLetterInput {
   docNumber?: string;
   deadlineText?: string;
   signerName?: string;
+  onlyUnresolved?: boolean;
 }
 
 const str = (v: unknown) => String(v ?? '').trim();
@@ -86,6 +82,22 @@ function mapSheetCode(key: ExcelSheetKey): AuditSheetCode {
   if (key === 'DM_SP') return 'DM';
   if (key === 'B2_CT') return 'B2_CT';
   return key as AuditSheetCode;
+}
+
+function mapRuleToCriterionCode(ruleId: string): string {
+  if (ruleId === 'R-A1-05' || ruleId === 'R-TT31-40' || ['R-B1-03', 'R-B1-04', 'R-B1-06', 'R-B1-07'].includes(ruleId)) return 'TC-08';
+  if (ruleId.startsWith('R-A1-') || ruleId === 'R-SYS-02') return 'TC-01';
+  if (ruleId.startsWith('R-A2-') || ruleId === 'R-B1-01' || ruleId === 'R-B1-02') return 'TC-03';
+  if (ruleId === 'R-B1-05') return 'TC-09';
+  if (ruleId.startsWith('R-C1-') || ruleId === 'R-SYS-01' || ruleId === 'R-TT31-TG') return 'TC-05';
+  if (ruleId === 'R-C3-01') return 'TC-03';
+  if (ruleId === 'R-C3-02' || ruleId === 'R-C3-03') return 'TC-10';
+  if (ruleId === 'R-C3-04' || ruleId === 'R-D2-04') return 'TC-14';
+  if (ruleId === 'R-C3-05' || ruleId === 'R-D2-02' || ruleId === 'R-D2-03') return 'TC-11';
+  if (ruleId === 'R-D1-02') return 'TC-03';
+  if (ruleId.startsWith('R-D1-')) return 'TC-12';
+  if (ruleId.startsWith('R-DB-')) return 'TC-13';
+  return 'TC-08';
 }
 
 export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): FeedbackLetterDocument {
@@ -120,50 +132,18 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
   const d1 = normalized.D1 || [];
   const duBao = normalized.DU_BAO || [];
 
-  const criteriaRows: FeedbackLetterCriteriaRow[] = PRE_SUBMIT_VERBATIM_CRITERIA.map((c) => {
-    const ev = evalMap.get(c.code);
-    const st: PreSubmitEvalStatus = ev?.status || 'manual';
-    return {
-      stt: c.stt,
-      code: c.code,
-      textVerbatim: c.textVerbatim,
-      status: st,
-      statusLabel: statusToLabel(st, ev?.issueCount || 0),
-      remark: ev?.remark || 'Đang chờ dữ liệu đối chiếu.'
-    };
-  });
+  // Gom vị trí & đề xuất sửa theo từng tiêu chí TC-01..TC-15
+  const locByTc = new Map<string, string[]>();
+  const sugByTc = new Map<string, string[]>();
+  const addDetail = (tcCode: string, loc: string, sug: string) => {
+    const locs = locByTc.get(tcCode) || [];
+    if (loc && !locs.includes(loc)) locs.push(loc);
+    locByTc.set(tcCode, locs);
+    const sugs = sugByTc.get(tcCode) || [];
+    if (sug && !sugs.includes(sug)) sugs.push(sug);
+    sugByTc.set(tcCode, sugs);
+  };
 
-  const criteriaPassCount = criteriaRows.filter((c) => c.status === 'pass').length;
-  const { fixCount, evidenceCount, reviewCount } = validation.summary;
-  const { full: recipientTitle, short: recipientShort } = resolveUnitLeaderSalutation(input.unitNameVi);
-
-  // Mục I: 5 đoạn nhận xét tổng quan theo đúng mẫu 12 công văn Khoa
-  const tc = (code: string) => evalMap.get(code)?.remark || '';
-  const overviewSections = [
-    {
-      lead: '1. Nhận xét chung về toàn bộ biểu. ',
-      body: `Phần kê khai của ${input.unitNameVi} (phiên bản v${rev}) gồm ${a1.length} nhiệm vụ (Biểu A1), ${a2.length} dòng công việc (Biểu A2), ${b1.length} dòng khối lượng (Biểu B1), ${c1.length} vị trí việc làm (Biểu C1), ${d1.length} nhân sự hiện có (Biểu D1) và ${duBao.length} dòng dự báo 5 năm (DU_BAO_5_NAM). Kết quả đối chiếu tự động 15 tiêu chí trước khi gửi đạt ${criteriaPassCount}/15 tiêu chí; phát hiện ${fixCount} mục phải sửa, ${evidenceCount} mục cần bổ sung căn cứ và ${reviewCount} mục nên xem lại.`
-    },
-    {
-      lead: '2. Biểu A1 – Nhiệm vụ. ',
-      body: `${tc('TC-01')} ${tc('TC-02')}`
-    },
-    {
-      lead: '3. Biểu A2 – Công việc, sản phẩm. ',
-      body: `${tc('TC-03')} ${tc('TC-04')}`
-    },
-    {
-      lead: '4. Biểu B1 – Khối lượng, thời gian và Biểu B2. ',
-      body: `${tc('TC-08')} ${tc('TC-09')}`
-    },
-    {
-      lead: '5. Biểu C1, C2, C3, D1, D2 và Dự báo 5 năm. ',
-      body: `${tc('TC-05')} ${tc('TC-06')} ${tc('TC-07')} ${tc('TC-10')} ${tc('TC-11')} ${tc('TC-12')} ${tc('TC-13')} ${tc('TC-14')}`
-    }
-  ];
-
-  // Mục III: Gom nhóm thông minh các lỗi chi tiết theo biểu & quy tắc (giống 12 công văn mẫu)
-  const adjustmentRows: FeedbackLetterAdjustmentRow[] = [];
   const groupedIssues = new Map<string, AuditIssue[]>();
   for (const iss of issues) {
     const key = `${iss.sheet}::${iss.ruleId}`;
@@ -171,52 +151,42 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
     if (arr) arr.push(iss);
     else groupedIssues.set(key, [iss]);
   }
-
   for (const list of groupedIssues.values()) {
     const first = list[0];
-    const refs = list.slice(0, 4).map((x) => x.cellRef).join(', ');
-    const loc = list.length > 4 ? `${refs} … (${list.length} dòng)` : refs;
-    const issueText = list.length > 1
-      ? `${list.length} dòng gặp lỗi: ${first.title}.`
-      : `${first.title}${first.currentValue ? ` (Giá trị hiện tại: ${first.currentValue})` : ''}.`;
-    adjustmentRows.push({
-      stt: adjustmentRows.length + 1,
-      location: loc,
-      issueText,
-      suggestion: first.suggestion
-    });
+    const tcCode = mapRuleToCriterionCode(first.ruleId);
+    const refs = list.slice(0, 3).map((x) => x.cellRef).join(', ');
+    const loc = list.length > 3 ? `${refs} … (${list.length} dòng)` : refs;
+    addDetail(tcCode, loc, first.suggestion);
   }
 
-  // Bổ sung các nhóm cảnh báo nghiệp vụ đặc thù (học từ 12 công văn mẫu)
+  // Bổ sung chi tiết nghiệp vụ đặc thù vào đúng tiêu chí tương ứng
   const a2VtvlSet = new Set(a2.map((r) => str(r.maVtvl)).filter(Boolean));
   const c1Unused = c1.filter((r) => str(r.maVtvl) && !a2VtvlSet.has(str(r.maVtvl)));
   if (c1Unused.length > 0) {
-    adjustmentRows.push({
-      stt: adjustmentRows.length + 1,
-      location: `3. C1_VTVL (${c1Unused.slice(0, 4).map((r) => str(r.maVtvl)).join(', ')}${c1Unused.length > 4 ? '…' : ''})`,
-      issueText: `${c1Unused.length} vị trí việc làm đã khai tại C1 nhưng chưa có công việc liên kết tại Biểu A2.`,
-      suggestion: 'Xác nhận vị trí đang sử dụng, dùng chung hoặc dự kiến; bổ sung công việc A2 tương ứng hoặc giải trình trạng thái sử dụng tại C1.'
-    });
+    addDetail(
+      'TC-05',
+      `3. C1_VTVL (${c1Unused.slice(0, 4).map((r) => str(r.maVtvl)).join(', ')}${c1Unused.length > 4 ? '…' : ''})`,
+      `${c1Unused.length} VTVL đã khai tại C1 chưa có công việc A2 liên kết — bổ sung công việc tương ứng hoặc giải trình trạng thái sử dụng.`
+    );
   }
 
   const dupA2Map = new Map<string, string[]>();
   for (const r of a2) {
     const k = `${normalizeWorkNameForDuplicate(str(r.tenCongViec))}||${normalizeWorkNameForDuplicate(str(r.sanPham))}`;
     if (k === '||') continue;
+    const code = str(r.maCongViec) || str(r.tenCongViec).slice(0, 28);
     const arr = dupA2Map.get(k);
-    const code = str(r.maCongViec) || str(r.tenCongViec).slice(0, 30);
     if (arr) arr.push(code);
     else dupA2Map.set(k, [code]);
   }
   const dupGroups = Array.from(dupA2Map.values()).filter((g) => g.length >= 2);
   if (dupGroups.length > 0) {
     const sample = dupGroups.slice(0, 3).map((g) => g.slice(0, 3).join(', ')).join('; ');
-    adjustmentRows.push({
-      stt: adjustmentRows.length + 1,
-      location: `2. A2_CongViec (${sample}${dupGroups.length > 3 ? '…' : ''})`,
-      issueText: `Phát hiện ${dupGroups.length} nhóm dòng có Tên công việc và Sản phẩm đầu ra trùng lặp nhau, tiềm ẩn nguy cơ tính trùng giờ lao động.`,
-      suggestion: 'Rà soát bằng bộ lọc trùng trên trang Quản lý phiếu đơn vị; phân định rõ đối tượng/công đoạn từng mã hoặc hủy duyệt bản dư.'
-    });
+    addDetail(
+      'TC-04',
+      `2. A2_CongViec (${sample}${dupGroups.length > 3 ? '…' : ''})`,
+      'Rà soát bằng bộ lọc trùng trên trang Quản lý phiếu đơn vị; phân định rõ đối tượng/công đoạn hoặc hủy duyệt bản dư.'
+    );
   }
 
   const c2Map = new Map(c2.map((r) => [str(r.maVtvl), r]));
@@ -226,32 +196,57 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
     return code && (!row || (!str(row.khungNangLuc) && !str(row.trachNhiem) && !str(row.moTa) && !str(row.yeuCauTrinhDo)));
   });
   if (c1NoC2.length > 0) {
-    adjustmentRows.push({
-      stt: adjustmentRows.length + 1,
-      location: `7. C2_NangLuc (${c1NoC2.slice(0, 4).map((r) => str(r.maVtvl)).join(', ')}${c1NoC2.length > 4 ? '…' : ''})`,
-      issueText: `Còn ${c1NoC2.length}/${c1.length} VTVL chưa có đủ bản mô tả công việc và khung năng lực tại Biểu C2.`,
-      suggestion: 'Bổ sung mô tả trách nhiệm, yêu cầu trình độ và bậc nghề nghiệp (Bậc 1–5 theo NĐ 232/2026/NĐ-CP) cho đủ các VTVL đã khai tại C1.'
-    });
+    addDetail(
+      'TC-07',
+      `7. C2_NangLuc (${c1NoC2.slice(0, 4).map((r) => str(r.maVtvl)).join(', ')}${c1NoC2.length > 4 ? '…' : ''})`,
+      'Bổ sung mô tả trách nhiệm, yêu cầu trình độ và bậc nghề nghiệp (Bậc 1–5 theo NĐ 232/2026/NĐ-CP) cho đủ các VTVL tại C1.'
+    );
   }
 
   const duBaoNoNote = duBao.filter((r) => Number(r.bienDong) !== 0 && !str(r.giaiTrinh) && !str(r.ghiChu) && !str(r.canCu));
   if (duBaoNoNote.length > 0) {
-    adjustmentRows.push({
-      stt: adjustmentRows.length + 1,
-      location: `10. DU_BAO_5_NAM (${duBaoNoNote.length} dòng biến động ≠ 0)`,
-      issueText: `Có ${duBaoNoNote.length} dòng dự báo biến động nhân lực giai đoạn 2027–2031 khác 0 nhưng chưa có căn cứ/giải trình.`,
-      suggestion: 'Bổ sung rõ căn cứ tăng/giảm nhân lực theo quy mô đào tạo, đề án mở ngành hoặc lộ trình chuyển đổi số của từng năm.'
-    });
+    addDetail(
+      'TC-14',
+      `10. DU_BAO_5_NAM (${duBaoNoNote.length} dòng biến động ≠ 0)`,
+      'Bổ sung căn cứ tăng/giảm nhân lực theo quy mô đào tạo, đề án mở ngành hoặc lộ trình chuyển đổi số từng năm.'
+    );
   }
 
-  if (adjustmentRows.length === 0) {
-    adjustmentRows.push({
-      stt: 1,
-      location: 'Toàn bộ 10 biểu (A1–D2)',
-      issueText: 'Không phát hiện lỗi kỹ thuật hoặc sai lệch liên kết bắt buộc trên hệ thống.',
-      suggestion: 'Đơn vị rà soát lại lần cuối 5 thành phần hồ sơ giấy, minh chứng đính kèm và ký xác nhận theo Mục 8.1 & 8.2 trước khi gửi chính thức.'
-    });
-  }
+  const allCriteriaRows: FeedbackLetterCriteriaRow[] = PRE_SUBMIT_VERBATIM_CRITERIA.map((c) => {
+    const ev = evalMap.get(c.code);
+    const st: PreSubmitEvalStatus = ev?.status || 'manual';
+    return {
+      stt: c.stt,
+      code: c.code,
+      textVerbatim: c.textVerbatim,
+      status: st,
+      statusLabel: statusToLabel(st, ev?.issueCount || 0),
+      remark: ev?.remark || 'Đang chờ dữ liệu đối chiếu.',
+      locations: locByTc.get(c.code) || [],
+      suggestions: sugByTc.get(c.code) || []
+    };
+  });
+
+  const criteriaPassCount = allCriteriaRows.filter((c) => c.status === 'pass').length;
+  const actionableCriteriaCount = allCriteriaRows.filter((c) => c.status !== 'pass').length;
+  const criteriaRows = input.onlyUnresolved
+    ? allCriteriaRows.filter((c) => c.status !== 'pass')
+    : allCriteriaRows;
+
+  const { fixCount, evidenceCount, reviewCount } = validation.summary;
+  const { full: recipientTitle, short: recipientShort } = resolveUnitLeaderSalutation(input.unitNameVi);
+  const tc = (code: string) => evalMap.get(code)?.remark || '';
+
+  const overviewSections = [
+    {
+      lead: '1. Nhận xét chung về toàn bộ biểu. ',
+      body: `Phần kê khai của ${input.unitNameVi} (phiên bản v${rev}) gồm ${a1.length} nhiệm vụ (Biểu A1), ${a2.length} dòng công việc (Biểu A2), ${b1.length} dòng khối lượng (Biểu B1), ${c1.length} vị trí việc làm (Biểu C1), ${d1.length} nhân sự hiện có (Biểu D1) và ${duBao.length} dòng dự báo 5 năm (DU_BAO_5_NAM). Kết quả đối chiếu 15 tiêu chí đạt ${criteriaPassCount}/15 tiêu chí; phát hiện ${fixCount} mục phải sửa, ${evidenceCount} mục cần bổ sung căn cứ và ${reviewCount} mục nên xem lại.`
+    },
+    { lead: '2. Biểu A1 – Nhiệm vụ. ', body: `${tc('TC-01')} ${tc('TC-02')}` },
+    { lead: '3. Biểu A2 – Công việc, sản phẩm. ', body: `${tc('TC-03')} ${tc('TC-04')}` },
+    { lead: '4. Biểu B1 – Khối lượng, thời gian và Biểu B2. ', body: `${tc('TC-08')} ${tc('TC-09')}` },
+    { lead: '5. Biểu C1, C2, C3, D1, D2 và Dự báo 5 năm. ', body: `${tc('TC-05')} ${tc('TC-06')} ${tc('TC-07')} ${tc('TC-10')} ${tc('TC-11')} ${tc('TC-12')} ${tc('TC-13')} ${tc('TC-14')}` }
+  ];
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
@@ -271,8 +266,7 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
     openingParagraph: `Trên cơ sở kết quả rà soát các biểu kê khai vị trí việc làm kỳ 01/10/2025 đến 30/9/2026 trên hệ thống HCM-UTE VTVL 360 và đối chiếu Quyết định số 2266/QĐ-ĐHCNKT ngày 23/6/2026 của Hiệu trưởng Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh, Trường đề nghị ${recipientShort} tổ chức rà soát, chỉnh sửa và xác nhận lại các nội dung sau.`,
     overviewSections,
     criteriaRows,
-    adjustmentRows,
-    closingParagraph: `Đề nghị ${recipientShort} phân công đầu mối, kiểm tra và xác nhận nội dung chỉnh sửa trực tiếp trên hệ thống HCM-UTE VTVL 360 (kekhaivtvl.hcmute.edu.vn). Cập nhật tệp Excel, giải trình theo từng mục tại Mục III và minh chứng hoặc địa chỉ truy xuất minh chứng về Phòng Tổ chức – Nhân sự chậm nhất ngày ${input.deadlineText?.trim() || '… tháng … năm 2026'} để kiểm tra, tổng hợp.`,
+    closingParagraph: `Đề nghị ${recipientShort} phân công đầu mối, kiểm tra và xác nhận nội dung chỉnh sửa trực tiếp trên hệ thống HCM-UTE VTVL 360 (kekhaivtvl.hcmute.edu.vn). Cập nhật đầy đủ giải trình theo từng mục tại Mục II và minh chứng hoặc địa chỉ truy xuất minh chứng về Phòng Tổ chức – Nhân sự chậm nhất ngày ${input.deadlineText?.trim() || '… tháng … năm 2026'} để kiểm tra, tổng hợp.`,
     stats: {
       a1Count: a1.length,
       a2Count: a2.length,
@@ -281,6 +275,7 @@ export function buildFeedbackLetterContent(input: BuildFeedbackLetterInput): Fee
       d1Count: d1.length,
       duBaoCount: duBao.length,
       criteriaPassCount,
+      actionableCriteriaCount,
       fixCount,
       evidenceCount,
       reviewCount

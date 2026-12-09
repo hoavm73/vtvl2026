@@ -23,6 +23,7 @@ export function AdminFeedbackLetterCard({
   const [docNumber, setDocNumber] = useState('…/ĐHCNKT-TCNS');
   const [deadlineText, setDeadlineText] = useState('…/…/2026');
   const [signerName, setSignerName] = useState('[Họ và tên người ký]');
+  const [onlyUnresolved, setOnlyUnresolved] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -35,9 +36,10 @@ export function AdminFeedbackLetterCard({
         workbookData,
         docNumber,
         deadlineText,
-        signerName
+        signerName,
+        onlyUnresolved
       }),
-    [unitCode, unitNameVi, revision, workbookData, docNumber, deadlineText, signerName]
+    [unitCode, unitNameVi, revision, workbookData, docNumber, deadlineText, signerName, onlyUnresolved]
   );
 
   const handleExport = async () => {
@@ -99,8 +101,17 @@ export function AdminFeedbackLetterCard({
             Cần bổ sung căn cứ: {letterDoc.stats.evidenceCount}
           </span>
           <span className="px-2.5 py-1 rounded-full bg-[#eef5ff] text-[#006cee] border border-[#cfe2fc] font-semibold">
-            Mục III chi tiết: {letterDoc.adjustmentRows.length} nhóm
+            Cần xử lý/xác nhận: {letterDoc.stats.actionableCriteriaCount}/15 tiêu chí
           </span>
+          <label className="sm:ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#004776] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={onlyUnresolved}
+              onChange={(e) => setOnlyUnresolved(e.target.checked)}
+              className="w-4 h-4 rounded border-[#cbd5e1] text-[#006cee] cursor-pointer"
+            />
+            <span>Chỉ hiện tiêu chí chưa đạt</span>
+          </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">

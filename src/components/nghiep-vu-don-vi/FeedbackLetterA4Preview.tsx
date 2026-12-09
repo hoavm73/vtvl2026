@@ -24,7 +24,6 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
       >
         <div className="text-right text-[11px] font-bold italic text-[#595959] mb-1">DỰ THẢO</div>
 
-        {/* Quốc hiệu & Cơ quan ban hành theo Nghị định 30/2020/NĐ-CP */}
         <div className="grid grid-cols-12 gap-3 text-center mb-5">
           <div className="col-span-5">
             <div className="text-[11.5px] uppercase leading-tight">BỘ GIÁO DỤC VÀ ĐÀO TẠO</div>
@@ -45,11 +44,9 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
           </div>
         </div>
 
-        {/* Kính gửi & Mở đầu */}
         <div className="text-center font-bold text-[13.5px] mb-3">Kính gửi: {doc.recipientTitle}</div>
         <p className="text-justify indent-[10mm] mb-3">{doc.openingParagraph}</p>
 
-        {/* Mục I */}
         <div className="font-bold text-[13px] uppercase mt-3 mb-1.5">I. NHẬN XÉT TỔNG QUAN BIỂU</div>
         <div className="space-y-1.5 mb-3">
           {doc.overviewSections.map((s, idx) => (
@@ -60,38 +57,9 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
           ))}
         </div>
 
-        {/* Mục II: 15 tiêu chí nguyên văn */}
-        <div className="font-bold text-[13px] uppercase mt-4 mb-1.5">
-          II. ĐỐI CHIẾU 15 TIÊU CHÍ TỰ KIỂM TRA TRƯỚC KHI GỬI (MỤC 8.1)
+        <div className="font-bold text-[13px] uppercase mt-4 mb-1">
+          II. NỘI DUNG RÀ SOÁT VÀ ĐỀ NGHỊ ĐIỀU CHỈNH (THEO 15 TIÊU CHÍ MỤC 8.1)
         </div>
-        <table className="w-full border-collapse border border-[#004776] text-[11.5px] leading-[1.35] mb-4">
-          <thead>
-            <tr className="bg-[#e8f1fa]">
-              <th className="border border-[#004776] px-1.5 py-1.5 text-center w-9">STT</th>
-              <th className="border border-[#004776] px-2 py-1.5 text-center w-[38%]">Tiêu chí kiểm tra trước khi gửi (nguyên văn)</th>
-              <th className="border border-[#004776] px-1.5 py-1.5 text-center w-[16%]">Kết quả</th>
-              <th className="border border-[#004776] px-2 py-1.5 text-center">Nhận xét tự động theo dữ liệu đơn vị</th>
-            </tr>
-          </thead>
-          <tbody>
-            {doc.criteriaRows.map((r) => (
-              <tr key={r.code}>
-                <td className="border border-[#004776] px-1.5 py-1 text-center align-top">{r.stt}</td>
-                <td className="border border-[#004776] px-2 py-1 align-top">
-                  <strong>{r.code}. </strong>
-                  {r.textVerbatim}
-                </td>
-                <td className={`border border-[#004776] px-1.5 py-1 text-center font-bold align-top ${statusColorCls(r.status)}`}>
-                  {r.statusLabel}
-                </td>
-                <td className="border border-[#004776] px-2 py-1 text-justify align-top">{r.remark}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {/* Mục III: Nội dung cần điều chỉnh chi tiết */}
-        <div className="font-bold text-[13px] uppercase mt-4 mb-1">III. NỘI DUNG CẦN ĐIỀU CHỈNH CHI TIẾT</div>
         <p className="italic text-[12.5px] mb-2">
           Các vị trí được dẫn theo biểu, mã và ô/dòng trên hồ sơ bảng tính trực tuyến của {doc.unitNameVi} (phiên bản v{doc.revision}).
         </p>
@@ -99,24 +67,44 @@ export function FeedbackLetterA4Preview({ doc }: FeedbackLetterA4PreviewProps) {
           <thead>
             <tr className="bg-[#e8f1fa]">
               <th className="border border-[#004776] px-1.5 py-1.5 text-center w-9">STT</th>
-              <th className="border border-[#004776] px-2 py-1.5 text-center w-[24%]">Vị trí cần sửa</th>
-              <th className="border border-[#004776] px-2 py-1.5 text-center w-[34%]">Nội dung cần sửa</th>
-              <th className="border border-[#004776] px-2 py-1.5 text-center">Đề xuất sửa</th>
+              <th className="border border-[#004776] px-2 py-1.5 text-center w-[36%]">Tiêu chí kiểm tra (nguyên văn Mục 8.1) &amp; Vị trí cần sửa</th>
+              <th className="border border-[#004776] px-1.5 py-1.5 text-center w-[15%]">Kết quả</th>
+              <th className="border border-[#004776] px-2 py-1.5 text-center">Nhận xét &amp; Đề xuất điều chỉnh</th>
             </tr>
           </thead>
           <tbody>
-            {doc.adjustmentRows.map((r) => (
-              <tr key={r.stt}>
-                <td className="border border-[#004776] px-1.5 py-1 text-center align-top">{r.stt}</td>
-                <td className="border border-[#004776] px-2 py-1 font-bold align-top break-words">{r.location}</td>
-                <td className="border border-[#004776] px-2 py-1 text-justify align-top">{r.issueText}</td>
-                <td className="border border-[#004776] px-2 py-1 text-justify align-top">{r.suggestion}</td>
+            {doc.criteriaRows.map((r) => (
+              <tr key={r.code}>
+                <td className="border border-[#004776] px-1.5 py-1.5 text-center align-top">{r.stt}</td>
+                <td className="border border-[#004776] px-2 py-1.5 align-top space-y-1">
+                  <div>
+                    <strong>{r.code}. </strong>
+                    {r.textVerbatim}
+                  </div>
+                  {r.locations.length > 0 && (
+                    <div className="text-[10.5px] italic text-[#20446c] break-words">
+                      <strong>Vị trí: </strong>
+                      {r.locations.join('; ')}
+                    </div>
+                  )}
+                </td>
+                <td className={`border border-[#004776] px-1.5 py-1.5 text-center font-bold align-top ${statusColorCls(r.status)}`}>
+                  {r.statusLabel}
+                </td>
+                <td className="border border-[#004776] px-2 py-1.5 text-justify align-top space-y-1">
+                  <div>{r.remark}</div>
+                  {r.suggestions.length > 0 && (
+                    <div className="text-[11px] pt-0.5">
+                      <strong>Đề xuất sửa: </strong>
+                      {r.suggestions.join(' ')}
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        {/* Kết luận & Chữ ký */}
         <p className="text-justify indent-[10mm] mb-6">{doc.closingParagraph}</p>
         <div className="grid grid-cols-12 gap-4 pt-2 break-inside-avoid">
           <div className="col-span-6 text-[11.5px] leading-snug">

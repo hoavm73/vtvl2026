@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  FileSpreadsheet, UserCheck, Building2, AlertCircle, Users, BarChart3, History, Package
+  FileSpreadsheet, UserCheck, Building2, AlertCircle, Users, BarChart3, History, Package, GitCompareArrows
 } from 'lucide-react';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { AdminHeader } from '@/components/admin/AdminHeader';
@@ -14,6 +14,7 @@ import { AdminSessionControlTab } from '@/components/admin/AdminSessionControlTa
 import { AdminUnitsTab } from '@/components/admin/AdminUnitsTab';
 import { AdminSystemLogsTab } from '@/components/admin/AdminSystemLogsTab';
 import { AdminProductCatalogTab } from '@/components/admin/AdminProductCatalogTab';
+import { AdminSyncDriftTab } from '@/components/admin/AdminSyncDriftTab';
 import { UnitMonitoringDashboard } from '@/components/overview/UnitMonitoringDashboard';
 import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
 import { AdminSkeletonLoading } from '@/components/admin/AdminSkeletonLoading';
@@ -23,11 +24,11 @@ import { performFullLogout } from '@/services/auth/google-auth';
 import { getAdminUnits } from '@/services/units/unit-management';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 
-type AdminTabKey = 'overview' | 'sessions' | 'accounts' | 'units' | 'session-control' | 'system-logs' | 'products';
+type AdminTabKey = 'overview' | 'sessions' | 'accounts' | 'units' | 'session-control' | 'system-logs' | 'products' | 'sync-drift';
 
 function parseAdminTab(raw: string | null): AdminTabKey {
   if (raw === 'unit-monitor' || raw === 'overview') return 'overview';
-  if (raw === 'sessions' || raw === 'accounts' || raw === 'units' || raw === 'session-control' || raw === 'system-logs' || raw === 'products') return raw;
+  if (raw === 'sessions' || raw === 'accounts' || raw === 'units' || raw === 'session-control' || raw === 'system-logs' || raw === 'products' || raw === 'sync-drift') return raw;
   return 'overview';
 }
 
@@ -217,7 +218,8 @@ export default function AdminPage() {
         { key: 'units', label: `4. Đơn vị (${unitCount})`, shortLabel: `Đơn vị (${unitCount})`, icon: Building2 },
         { key: 'session-control', label: '5. Quản trị phiên', shortLabel: 'Phiên', icon: UserCheck },
         { key: 'system-logs', label: '6. Nhật ký hệ thống', shortLabel: 'Nhật ký', icon: History },
-        { key: 'products', label: '7. Danh mục sản phẩm', shortLabel: 'Sản phẩm', icon: Package }
+        { key: 'products', label: '7. Danh mục sản phẩm', shortLabel: 'Sản phẩm', icon: Package },
+        { key: 'sync-drift', label: '8. Đối soát A2/B1 ↔ Phiếu', shortLabel: 'Đối soát', icon: GitCompareArrows }
       ];
 
   return (
@@ -276,6 +278,7 @@ export default function AdminPage() {
           {activeTab === 'session-control' && !isLeader && <AdminSessionControlTab />}
           {activeTab === 'system-logs' && !isLeader && <AdminSystemLogsTab />}
           {activeTab === 'products' && !isLeader && <AdminProductCatalogTab />}
+          {activeTab === 'sync-drift' && !isLeader && <AdminSyncDriftTab />}
         </div>
 
         {!isLeader && (

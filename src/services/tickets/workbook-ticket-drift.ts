@@ -96,7 +96,8 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         },
         select: {
           unit_code: true, ma_cong_viec: true, ma_nhiem_vu: true, ten_cong_viec: true,
-          ma_vtvl: true, san_pham: true, so_sp_nam: true, phut_thuc_te: true, gio_bo_sung: true, owner_name: true
+          ma_vtvl: true, san_pham: true, so_sp_nam: true, phut_thuc_te: true, gio_bo_sung: true, owner_name: true,
+          leader_adjustments: true
         }
       })
     ]);
@@ -113,12 +114,20 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         a2: Array.isArray(data.A2) ? data.A2 : [], b1: Array.isArray(data.B1) ? data.B1 : []
       });
     }
-    const tks: RawTk[] = tkRows.map((t) => ({
-      unitCode: normCode(t.unit_code), maCongViec: normCode(t.ma_cong_viec), maNhiemVu: normCode(t.ma_nhiem_vu),
-      tenCongViec: normStr(t.ten_cong_viec), maVtvl: normCode(t.ma_vtvl), sanPham: normStr(t.san_pham),
-      soSpNam: normNum(t.so_sp_nam), phutThucTe: normNum(t.phut_thuc_te), gioBoSung: normNum(t.gio_bo_sung),
-      ownerName: normStr(t.owner_name)
-    }));
+    const tks: RawTk[] = tkRows.map((t) => {
+      const adj = ((t.leader_adjustments as { fields?: Record<string, unknown> } | null)?.fields) || {};
+      return {
+        unitCode: normCode(t.unit_code), maCongViec: normCode(t.ma_cong_viec),
+        maNhiemVu: normCode(adj.maNhiemVu ?? t.ma_nhiem_vu),
+        tenCongViec: normStr(adj.tenCongViec ?? t.ten_cong_viec),
+        maVtvl: normCode(adj.maVtvl ?? t.ma_vtvl),
+        sanPham: normStr(adj.sanPham ?? t.san_pham),
+        soSpNam: normNum(adj.soSpNam ?? t.so_sp_nam),
+        phutThucTe: normNum(adj.phutThucTe ?? t.phut_thuc_te),
+        gioBoSung: normNum(adj.gioBoSung ?? t.gio_bo_sung),
+        ownerName: normStr(t.owner_name)
+      };
+    });
     return { wbs, tks };
   }
 
@@ -138,10 +147,11 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
     const uc = normCode(t.unitCode);
     if (scope && uc !== scope) continue;
     if (!(['approved', 'Đã duyệt', 'Đã gộp'].includes(String(t.status)) || t.isMergedToB1B2)) continue;
+    const adj = t.leaderAdjustments?.fields || {};
     tks.push({
-      unitCode: uc, maCongViec: normCode(t.maCongViec), maNhiemVu: normCode(t.maNhiemVu),
-      tenCongViec: normStr(t.tenCongViec), maVtvl: normCode(t.maVtvl), sanPham: normStr(t.sanPham),
-      soSpNam: normNum(t.soSpNam), phutThucTe: normNum(t.phutThucTe), gioBoSung: normNum(t.gioBoSung),
+      unitCode: uc, maCongViec: normCode(t.maCongViec), maNhiemVu: normCode(adj.maNhiemVu ?? t.maNhiemVu),
+      tenCongViec: normStr(adj.tenCongViec ?? t.tenCongViec), maVtvl: normCode(adj.maVtvl ?? t.maVtvl), sanPham: normStr(adj.sanPham ?? t.sanPham),
+      soSpNam: normNum(adj.soSpNam ?? t.soSpNam), phutThucTe: normNum(adj.phutThucTe ?? t.phutThucTe), gioBoSung: normNum(adj.gioBoSung ?? t.gioBoSung),
       ownerName: normStr(t.ownerName)
     });
   }

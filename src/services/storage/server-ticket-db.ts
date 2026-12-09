@@ -66,7 +66,7 @@ export interface DbTicketRow {
   merged_at?: Date | string | null; merged_by?: string | null; a2_row_id?: string | null;
   b1_row_id?: string | null; b2_row_id?: string | null; is_merged_to_b1_b2?: boolean;
   current_version_no?: number; last_change_summary?: string | null; is_test_data?: boolean;
-  is_archived?: boolean; created_at?: Date | string; updated_at?: Date | string; sort_order?: number | null;
+  is_archived?: boolean; created_at?: Date | string; updated_at?: Date | string; sort_order?: number | null; leader_adjustments?: unknown;
 }
 
 export function mapDbRowToTicket(row: DbTicketRow): StaffWorkTicket {
@@ -94,6 +94,7 @@ export function mapDbRowToTicket(row: DbTicketRow): StaffWorkTicket {
     isMergedToB1B2: Boolean(row.is_merged_to_b1_b2), currentVersionNo: Number(row.current_version_no) || 0,
     lastChangeSummary: row.last_change_summary || undefined, isTestData: Boolean(row.is_test_data),
     isArchived: Boolean(row.is_archived), sortOrder: row.sort_order ?? undefined,
+    leaderAdjustments: (row.leader_adjustments && typeof row.leader_adjustments === 'object') ? (row.leader_adjustments as StaffWorkTicket['leaderAdjustments']) : undefined,
     createdAt: toIsoString(row.created_at) || new Date().toISOString(),
     updatedAt: toIsoString(row.updated_at) || new Date().toISOString()
   };
@@ -161,7 +162,7 @@ export async function persistTicketToSupabase(ticket: StaffWorkTicket, isNewInse
     current_version_no: Number(ticket.currentVersionNo) || 0,
     last_change_summary: ticket.lastChangeSummary ?? null,
     is_test_data: Boolean(ticket.isTestData),
-    is_archived: Boolean(ticket.isArchived), ...(ticket.sortOrder !== undefined ? { sort_order: ticket.sortOrder } : {}),
+    is_archived: Boolean(ticket.isArchived), ...(ticket.sortOrder !== undefined ? { sort_order: ticket.sortOrder } : {}), ...(ticket.leaderAdjustments !== undefined ? { leader_adjustments: (ticket.leaderAdjustments || Prisma.DbNull) as unknown as Prisma.InputJsonValue } : {}),
     created_at: ticket.createdAt ? new Date(ticket.createdAt) : new Date(),
     updated_at: ticket.updatedAt ? new Date(ticket.updatedAt) : new Date()
   };

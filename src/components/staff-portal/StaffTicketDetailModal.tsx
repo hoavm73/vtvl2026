@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import {
-  X, AlertTriangle, Printer, Check, CornerDownLeft, FileText, GitCompare, History, RotateCcw, Trash2
+  X, AlertTriangle, Printer, Check, CornerDownLeft, FileText, GitCompare, History, RotateCcw, Trash2, SlidersHorizontal
 } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
-import { formatTicketCoordinatedVtvlsText } from '@/services/tickets/vtvl-coordination-helpers';
+import { TicketA4FieldsTable } from './TicketA4FieldsTable';
 import { StaffTicketVersionDiffTab } from './StaffTicketVersionDiffTab';
 import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalProgress';
 import { TicketApprovalHistoryTimeline } from './TicketApprovalHistoryTimeline';
@@ -20,13 +20,14 @@ interface StaffTicketDetailModalProps {
   onPrint?: (t: StaffWorkTicket) => void;
   onApprove?: (t: StaffWorkTicket) => void | Promise<void>;
   onRequestChanges?: (t: StaffWorkTicket) => void;
+  onLeaderAdjust?: (t: StaffWorkTicket) => void;
   onRevokeApproval?: (t: StaffWorkTicket) => void;
   onCancelTicket?: (t: StaffWorkTicket) => void;
 }
 
 export function StaffTicketDetailModal({
   ticket, unitNameVi, currentUserRole, currentUserEmail,
-  onClose, onPrint, onApprove, onRequestChanges, onRevokeApproval, onCancelTicket
+  onClose, onPrint, onApprove, onRequestChanges, onLeaderAdjust, onRevokeApproval, onCancelTicket
 }: StaffTicketDetailModalProps) {
   const [activeTab, setActiveTab] = useState<'a4' | 'diff' | 'history'>('a4');
 
@@ -38,30 +39,10 @@ export function StaffTicketDetailModal({
   const canModerate = currentUserRole === 'admin' || currentUserRole === 'unit_leader';
   const canReview = Boolean(canModerate && (canonical === 'submitted' || canonical === 'resubmitted') && onApprove && onRequestChanges);
 
-  const soSp = Number(ticket.soSpNam) || 0;
-  const phut = Number(ticket.phutThucTe) || 0;
-  const gioBs = Number(ticket.gioBoSung) || 0;
-  const totalHoursSp = Math.round(((soSp * phut) / 60) * 10) / 10;
-  const totalHoursAll = Math.round((totalHoursSp + gioBs) * 10) / 10;
-
   const unit = findHcmuteUnit(ticket.unitCode);
   const displayUnitName = unitNameVi || unit.nameVi;
   const today = new Date();
   const versionCount = Array.isArray(ticket.versions) ? ticket.versions.length : (ticket.currentVersionNo || 0);
-
-  const tableFields = [
-    { num: '1', label: 'Mã nhiệm vụ (Biểu A1)', val: ticket.maNhiemVu || '—' },
-    { num: '2', label: 'Mã công việc (tự sinh)', val: ticket.maCongViec, isCode: true },
-    { num: '3', label: 'Tên công việc cụ thể', val: ticket.tenCongViec, isBold: true },
-    { num: '4', label: 'Vị trí việc làm chính (Biểu C1)', val: ticket.maVtvl || '—' },
-    { num: '5', label: 'VTVL phối hợp (nếu có)', val: formatTicketCoordinatedVtvlsText(ticket) },
-    { num: '6', label: 'Sản phẩm đầu ra', val: ticket.sanPham || '—' },
-    { num: '7', label: 'Tiêu chuẩn chất lượng', val: ticket.chatLuong || '—' },
-    { num: '8', label: 'Căn cứ pháp lý & hồ sơ giải trình', val: ticket.canCu || '—' },
-    { num: '9', label: 'Số sản phẩm hoàn thành trong năm trong chu kỳ 1 năm (01/10/2025 đến 30/9/2026)', val: `${ticket.soSpNam} sản phẩm / năm${ticket.nguonSoLieu ? ` (Nguồn: ${ticket.nguonSoLieu})` : ''}` },
-    { num: '10', label: 'Thời gian trung bình / 1 SP', val: `${ticket.phutThucTe} phút / sản phẩm` },
-    { num: '11', label: 'Giờ bổ sung (Nếu có)', val: `${ticket.gioBoSung || 0} giờ / năm` }
-  ];
 
   const handlePrintA4 = () => {
     if (onPrint) { onClose(); onPrint(ticket); return; }
@@ -157,6 +138,11 @@ export function StaffTicketDetailModal({
                   </button>
                 </>
               )}
+              {canModerate && canonical !== 'draft' && onLeaderAdjust && (
+                <button type="button" onClick={() => onLeaderAdjust(ticket)} className="h-8 px-2.5 rounded-[8px] border border-[#0072BC]/40 bg-[#eef6ff] hover:bg-[#dbeeff] text-[#0072BC] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /><span>Điều chỉnh (Cột 3)</span>
+                </button>
+              )}
               {canModerate && canonical === 'approved' && onRevokeApproval && (
                 <button type="button" onClick={() => onRevokeApproval(ticket)} className="h-8 px-2.5 rounded-[8px] border border-[#fcd34d] bg-white hover:bg-[#fff8eb] text-[#b45309] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
                   <RotateCcw className="w-3.5 h-3.5 text-[#d97706] shrink-0" /><span>Thu hồi duyệt</span>
@@ -246,31 +232,7 @@ export function StaffTicketDetailModal({
               </div>
 
               <div className="overflow-x-auto print:overflow-visible mb-6">
-                <table className="w-full border-collapse border border-[#004776] text-[12.5px]">
-                  <tbody>
-                    {tableFields.map((f) => (
-                      <tr key={f.num}>
-                        <td className="border border-[#004776] px-3 py-2 font-bold w-1/3 align-top">
-                          {f.num}. {f.label}
-                        </td>
-                        <td className={`border border-[#004776] px-3 py-2 whitespace-pre-line leading-relaxed ${f.isCode ? 'font-bold text-[#0072BC]' : f.isBold ? 'font-semibold' : ''}`}>
-                          {f.val}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="bg-[#f8fafc]">
-                      <td className="border border-[#004776] px-3 py-2 font-bold align-top">
-                        12. Tổng thời gian quy đổi (Biểu B1)
-                      </td>
-                      <td className="border border-[#004776] px-3 py-2 font-bold text-[#0072BC] text-[13px]">
-                        {totalHoursAll} giờ/năm
-                        <span className="block font-normal text-[11px] text-[#476885] mt-0.5">
-                          (Quy đổi theo sản phẩm: {totalHoursSp} giờ + Giờ bổ sung: {gioBs} giờ)
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <TicketA4FieldsTable ticket={ticket} />
               </div>
 
               <div className="grid grid-cols-2 gap-4 text-center mt-8 pt-4">

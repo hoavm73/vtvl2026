@@ -2,7 +2,7 @@
 
 import React from 'react';
 import {
-  CheckCircle2, AlertTriangle, Eye, Printer, Layers, Link2, Edit3, RefreshCw, RotateCcw, Trash2
+  CheckCircle2, AlertTriangle, Eye, Printer, Layers, Link2, Edit3, RefreshCw, RotateCcw, Trash2, SlidersHorizontal
 } from 'lucide-react';
 import { CanonicalTicketStatus, StaffWorkTicket } from '@/types/staff-ticket';
 
@@ -19,6 +19,7 @@ interface UnitTicketActionButtonsProps {
   onSubmitTicket?: (ticket: StaffWorkTicket, isResubmit: boolean) => void;
   onApproveTicket?: (ticket: StaffWorkTicket) => Promise<void>;
   onRequestChanges?: (ticket: StaffWorkTicket) => void;
+  onLeaderAdjustTicket?: (ticket: StaffWorkTicket) => void;
   onMergeTicket?: (ticket: StaffWorkTicket) => void;
   onRevokeApproval?: (ticket: StaffWorkTicket) => void;
   onCancelTicket?: (ticket: StaffWorkTicket) => void;
@@ -27,7 +28,7 @@ interface UnitTicketActionButtonsProps {
 export function UnitTicketActionButtons({
   ticket: t, canonical, isLeader, isOwnTicket,
   onViewTicket, onPrintTicket, onEditTicket, onCoordTicket, onSubmitTicket,
-  onApproveTicket, onRequestChanges, onMergeTicket, onRevokeApproval, onCancelTicket
+  onApproveTicket, onRequestChanges, onLeaderAdjustTicket, onMergeTicket, onRevokeApproval, onCancelTicket
 }: UnitTicketActionButtonsProps) {
   const canReview = isLeader && (canonical === 'submitted' || canonical === 'resubmitted');
   const canMerge = isLeader && canonical === 'approved' && !t.isMergedToB1B2;
@@ -82,6 +83,17 @@ export function UnitTicketActionButtons({
         >
           <Layers className="w-3.5 h-3.5 shrink-0" />
           <span>Đưa vào Biểu A2 &amp; B1</span>
+        </button>
+      )}
+
+      {canModerate && canonical !== 'draft' && onLeaderAdjustTicket && (
+        <button
+          type="button"
+          onClick={() => onLeaderAdjustTicket(t)}
+          className="h-8 px-2.5 rounded-lg border border-[#0072BC]/40 bg-[#eef6ff] hover:bg-[#dbeeff] text-[#0072BC] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+          title="Lãnh đạo đơn vị điều chỉnh / đề nghị (hiện ở Cột 3, giữ nguyên lời khai gốc của cán bộ)"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /> Điều chỉnh
         </button>
       )}
 

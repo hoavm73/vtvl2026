@@ -1,3 +1,5 @@
+import type { LeaderTicketAdjustment } from '@/services/tickets/leader-adjustment-helpers';
+export type { LeaderTicketAdjustment };
 export type CanonicalTicketStatus = 'draft' | 'submitted' | 'changes_requested' | 'resubmitted' | 'approved';
 export type DisplayTicketStatus = 'Nháp' | 'Đã nộp' | 'Yêu cầu bổ sung' | 'Đã nộp lại' | 'Đã duyệt' | 'Trả lại';
 export type TicketStatus = CanonicalTicketStatus | DisplayTicketStatus;
@@ -284,6 +286,8 @@ export interface StaffWorkTicket {
   isArchived?: boolean;
   /** Thứ tự hiển thị công việc trong nhiệm vụ (không đổi mã công việc). */
   sortOrder?: number;
+  /** Cột 3: nội dung Lãnh đạo đơn vị điều chỉnh / đề nghị (giữ nguyên bản khai gốc Cột 2). */
+  leaderAdjustments?: LeaderTicketAdjustment;
   statusHistory?: WorkSurveyStatusHistory[];
   versions?: WorkSurveyVersion[];
   mergeLinks?: WorkSurveyMergeLink[];

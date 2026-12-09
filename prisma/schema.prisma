@@ -648,6 +648,7 @@ model staff_work_tickets {
   coordination_note                                                          String?
   coordinated_vtvls                                                          Json                            @default("[]")
   sort_order                                                                 Int?
+  leader_adjustments                                                         Json?
   coordinated_task_rows                                                      coordinated_tasks[]
   dm_don_vi_staff_work_tickets_unit_idTodm_don_vi                            dm_don_vi?                      @relation("staff_work_tickets_unit_idTodm_don_vi", fields: [unit_id], references: [ma_don_vi], onDelete: Restrict, onUpdate: NoAction, map: "fk_staff_work_tickets_unit_id")
   user_accounts_staff_work_tickets_approved_byTouser_accounts                user_accounts?                  @relation("staff_work_tickets_approved_byTouser_accounts", fields: [approved_by], references: [email], map: "fk_tickets_approved_by")

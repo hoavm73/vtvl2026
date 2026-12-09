@@ -3,7 +3,7 @@
 import React from 'react';
 import { X, Printer } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
-import { formatTicketCoordinatedVtvlsText } from '@/services/tickets/vtvl-coordination-helpers';
+import { TicketA4FieldsTable } from './TicketA4FieldsTable';
 
 interface StaffTicketPrintModalProps {
   ticket: StaffWorkTicket | null;
@@ -14,8 +14,6 @@ interface StaffTicketPrintModalProps {
 export function StaffTicketPrintModal({ ticket, unitNameVi, onClose }: StaffTicketPrintModalProps) {
   if (!ticket) return null;
 
-  const totalHoursSp = Math.round(((ticket.soSpNam * ticket.phutThucTe) / 60) * 10) / 10;
-  const totalHoursAll = Math.round((totalHoursSp + ticket.gioBoSung) * 10) / 10;
   const today = new Date();
 
   const handlePrint = () => {
@@ -85,63 +83,9 @@ export function StaffTicketPrintModal({ ticket, unitNameVi, onClose }: StaffTick
               <div><strong>Chức danh / Chức vụ:</strong> {ticket.ownerTitle} &nbsp;|&nbsp; <strong>Đơn vị:</strong> {unitNameVi} ({ticket.unitCode})</div>
             </div>
 
-            <table className="w-full border-collapse border border-[#004776] text-[12.5px] mb-5">
-              <tbody>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold w-1/3">1. Mã nhiệm vụ (Biểu A1)</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.maNhiemVu}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">2. Mã công việc (tự sinh)</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">{ticket.maCongViec}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">3. Tên công việc cụ thể</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.tenCongViec}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">3a. Mã vị trí việc làm chính</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.maVtvl}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold align-top">3b. Mã vị trí việc làm phối hợp</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5 whitespace-pre-line leading-relaxed">{formatTicketCoordinatedVtvlsText(ticket)}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">4. Sản phẩm đầu ra</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.sanPham || '—'}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">5. Yêu cầu chất lượng</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.chatLuong || '—'}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">6. Căn cứ / Tài liệu giải trình</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">{ticket.canCu || '—'}</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">7. Số sản phẩm hoàn thành trong năm trong chu kỳ 1 năm (01/10/2025 đến 30/9/2026)</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5">
-                    <strong>{ticket.soSpNam}</strong> sản phẩm
-                    {ticket.nguonSoLieu ? ` (Nguồn: ${ticket.nguonSoLieu})` : ''}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">8. Thời gian trung bình / 1 SP</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5"><strong>{ticket.phutThucTe}</strong> phút/sản phẩm</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">9. Giờ bổ sung</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5"><strong>{ticket.gioBoSung}</strong> giờ/năm</td>
-                </tr>
-                <tr>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">Tổng thời gian quy đổi (B1)</td>
-                  <td className="border border-[#004776] px-2.5 py-1.5 font-bold">
-                    {totalHoursAll} giờ/năm (Giờ SP: {totalHoursSp}h + Giờ bổ sung: {ticket.gioBoSung}h)
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="mb-5">
+              <TicketA4FieldsTable ticket={ticket} />
+            </div>
 
             {ticket.coordinatedTasks && ticket.coordinatedTasks.length > 0 && (
               <div className="mb-5 text-[12px]">

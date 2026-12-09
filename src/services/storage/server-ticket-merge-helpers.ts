@@ -1,4 +1,5 @@
 import { StaffWorkTicket, toCanonicalStatus } from '@/types/staff-ticket';
+import { getEffectiveTicketValues } from '@/services/tickets/leader-adjustment-helpers';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { formatCoordinatedVtvlCodesForA2 } from '@/services/tickets/vtvl-coordination-helpers';
 import { getTicketVersions } from './server-ticket-version-store';
@@ -17,19 +18,23 @@ function filterRowsExcludingTicket(rows: GenericGridRow[], ticket: StaffWorkTick
 export function buildMergedA2B1Rows(ticket: StaffWorkTicket, sourceVersion: number) {
   const a2RowId = `a2-${ticket.id}`;
   const b1RowId = `b1-${ticket.id}`;
+  const eff = getEffectiveTicketValues(ticket);
+  const coordStr = ticket.leaderAdjustments?.fields?.maVtvlPhoiHop !== undefined
+    ? eff.maVtvlPhoiHop
+    : formatCoordinatedVtvlCodesForA2(ticket);
   const a2Row: GenericGridRow = {
     id: a2RowId, sourceTicketId: ticket.id, sourceVersion,
-    maCongViec: ticket.maCongViec, maNhiemVu: ticket.maNhiemVu, maVtvl: ticket.maVtvl,
-    maVtvlPhoiHop: formatCoordinatedVtvlCodesForA2(ticket),
-    tenCongViec: ticket.tenCongViec, sanPham: ticket.sanPham, dvt: 'Sản phẩm / Hồ sơ',
-    chatLuong: ticket.chatLuong, canCu: ticket.canCu, trangThaiPhieu: 'Đã duyệt',
+    maCongViec: ticket.maCongViec, maNhiemVu: eff.maNhiemVu, maVtvl: eff.maVtvl,
+    maVtvlPhoiHop: coordStr,
+    tenCongViec: eff.tenCongViec, sanPham: eff.sanPham, dvt: 'Sản phẩm / Hồ sơ',
+    chatLuong: eff.chatLuong, canCu: eff.canCu, trangThaiPhieu: 'Đã duyệt',
     nguoiLapPhieu: ticket.ownerName || ticket.ownerEmail
   };
   const b1Row: GenericGridRow = {
     id: b1RowId, sourceTicketId: ticket.id, sourceVersion,
-    maCongViec: ticket.maCongViec, maVtvl: ticket.maVtvl,
-    soSpNam: Number(ticket.soSpNam) || 0, phutThucTe: Number(ticket.phutThucTe) || 0,
-    gioBoSung: Number(ticket.gioBoSung) || 0, nguon: ticket.nguonSoLieu || '',
+    maCongViec: ticket.maCongViec, maVtvl: eff.maVtvl,
+    soSpNam: eff.soSpNam, phutThucTe: eff.phutThucTe,
+    gioBoSung: eff.gioBoSung, nguon: eff.nguonSoLieu || '',
     ppThucTe: 'nhật ký công việc', trangThaiPhieu: 'Đã duyệt'
   };
   return { a2RowId, b1RowId, a2Row, b1Row };

@@ -13,6 +13,7 @@ import { StaffTicketDetailModal } from '@/components/staff-portal/StaffTicketDet
 import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrintModal';
 import { StaffTicketRevisionModal, TicketModerationModalMode } from '@/components/staff-portal/StaffTicketRevisionModal';
 import { StaffTicketMergePreviewModal } from '@/components/staff-portal/StaffTicketMergePreviewModal';
+import { LeaderAdjustTicketModal } from '@/components/staff-portal/LeaderAdjustTicketModal';
 import { AdminA2TicketImportModal } from '@/components/staff-portal/AdminA2TicketImportModal';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
@@ -31,6 +32,7 @@ export default function UnitTicketsManagementPage() {
   const [detailTicket, setDetailTicket] = useState<StaffWorkTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null);
   const [mergeTicket, setMergeTicket] = useState<StaffWorkTicket | null>(null);
+  const [adjustTicket, setAdjustTicket] = useState<StaffWorkTicket | null>(null);
   const [moderationModal, setModerationModal] = useState<{ ticket: StaffWorkTicket; mode: TicketModerationModalMode; seq: number } | null>(null);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [serverUnitCounts, setServerUnitCounts] = useState<Record<string, number>>({});
@@ -254,6 +256,7 @@ export default function UnitTicketsManagementPage() {
           onApproveTicket={isLeader ? handleApprove : undefined}
           onBatchApprove={isLeader ? handleBatchApprove : undefined}
           onRequestChanges={isLeader ? (t) => handleRevisionSubmit(t, 'request_changes') : undefined}
+          onLeaderAdjustTicket={isLeader ? setAdjustTicket : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}
           onRevokeApproval={isLeader ? (t) => handleRevisionSubmit(t, 'revoke_approval') : undefined}
           onCancelTicket={isLeader ? (t) => handleRevisionSubmit(t, 'cancel_ticket') : undefined}
@@ -265,12 +268,14 @@ export default function UnitTicketsManagementPage() {
         currentUserRole={session.role} currentUserEmail={session.email} onClose={() => setDetailTicket(null)}
         onApprove={isLeader ? async (t) => { setDetailTicket(null); await handleApprove(t); } : undefined}
         onRequestChanges={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'request_changes'); } : undefined}
+        onLeaderAdjust={isLeader ? (t) => { setDetailTicket(null); setAdjustTicket(t); } : undefined}
         onRevokeApproval={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'revoke_approval'); } : undefined}
         onCancelTicket={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'cancel_ticket'); } : undefined}
       />
       <StaffTicketPrintModal ticket={printTicket} unitNameVi={printTicket ? findHcmuteUnit(printTicket.unitCode).nameVi : session.unitNameVi} onClose={() => setPrintTicket(null)} />
       {moderationModal && <StaffTicketRevisionModal key={`${moderationModal.ticket.id}-${moderationModal.mode}-${moderationModal.seq}`} ticket={moderationModal.ticket} mode={moderationModal.mode} onClose={() => setModerationModal(null)} onSubmit={handleModerationSubmit} />}
       <StaffTicketMergePreviewModal ticket={mergeTicket} onClose={() => setMergeTicket(null)} onConfirmMerge={handleMergeSubmit} />
+      {adjustTicket && <LeaderAdjustTicketModal key={adjustTicket.id} ticket={adjustTicket} authHeaders={authHeaders} onClose={() => setAdjustTicket(null)} onSaved={() => loadTicketsData(session, false, selectedUnit)} />}
       {isAdmin && (
         <AdminA2TicketImportModal
           isOpen={showBulkImport}

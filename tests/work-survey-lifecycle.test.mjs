@@ -1048,9 +1048,10 @@ runTest('Ca 21: Bấm Duyệt phiếu tự động đưa vào Danh sách Biểu 
 
 runTest('Ca 22: Hiển thị đầy đủ coordinatedVtvls & ghi chú phối hợp trên bản in A4, thẻ phiếu và Biểu A2', () => {
   const printModalCode = fs.readFileSync(path.join(root, 'src/components/staff-portal/StaffTicketPrintModal.tsx'), 'utf8');
+  const a4TableCode = fs.readFileSync(path.join(root, 'src/components/staff-portal/TicketA4FieldsTable.tsx'), 'utf8');
   assert.ok(printSheetCode.includes('formatTicketCoordinatedVtvlsText'), 'StaffTicketA4Preview phải dùng formatTicketCoordinatedVtvlsText');
-  assert.ok(detailModalCode.includes('formatTicketCoordinatedVtvlsText'), 'StaffTicketDetailModal phải dùng formatTicketCoordinatedVtvlsText');
-  assert.ok(printModalCode.includes('formatTicketCoordinatedVtvlsText'), 'StaffTicketPrintModal phải dùng formatTicketCoordinatedVtvlsText');
+  assert.ok(detailModalCode.includes('TicketA4FieldsTable') && a4TableCode.includes('formatTicketCoordinatedVtvlsText'), 'StaffTicketDetailModal phải dùng TicketA4FieldsTable (formatTicketCoordinatedVtvlsText)');
+  assert.ok(printModalCode.includes('TicketA4FieldsTable') && a4TableCode.includes('formatTicketCoordinatedVtvlsText'), 'StaffTicketPrintModal phải dùng TicketA4FieldsTable (formatTicketCoordinatedVtvlsText)');
   assert.ok(myListCode.includes('getTicketCoordinatedVtvlBadges'), 'StaffMyTicketsList phải hiển thị badge từ getTicketCoordinatedVtvlBadges');
   assert.ok(reviewListCode.includes('getTicketCoordinatedVtvlBadges'), 'UnitTicketsReviewList phải hiển thị badge từ getTicketCoordinatedVtvlBadges');
 

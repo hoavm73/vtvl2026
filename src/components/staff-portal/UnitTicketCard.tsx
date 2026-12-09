@@ -6,6 +6,7 @@ import { StaffWorkTicket } from '@/types/staff-ticket';
 import { getTicketCoordinatedVtvlBadges } from '@/services/tickets/vtvl-coordination-helpers';
 import { TicketDuplicateMeta } from '@/services/tickets/ticket-duplicate-helpers';
 import { getTicketHours, truncateText } from '@/services/tickets/ticket-mission-helpers';
+import { hasLeaderAdjustments } from '@/services/tickets/leader-adjustment-helpers';
 import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalProgress';
 import { formatApprovalDateTime } from './TicketApprovalHistoryTimeline';
 import { UnitTicketActionButtons } from './UnitTicketActionButtons';
@@ -18,6 +19,7 @@ export interface UnitTicketCardHandlers {
   onSubmitTicket?: (ticket: StaffWorkTicket, isResubmit: boolean) => void;
   onApproveTicket?: (ticket: StaffWorkTicket) => Promise<void>;
   onRequestChanges?: (ticket: StaffWorkTicket) => void;
+  onLeaderAdjustTicket?: (ticket: StaffWorkTicket) => void;
   onMergeTicket?: (ticket: StaffWorkTicket) => void;
   onRevokeApproval?: (ticket: StaffWorkTicket) => void;
   onCancelTicket?: (ticket: StaffWorkTicket) => void;
@@ -125,6 +127,9 @@ export function UnitTicketCard({
         <div className="xl:w-auto xl:min-w-[440px] shrink-0 flex flex-col xl:items-end justify-between gap-2.5 pt-3 xl:pt-0 border-t xl:border-t-0 xl:border-l border-[#e8eff7] xl:pl-4">
           <div className="flex flex-wrap items-center xl:justify-end gap-1.5">
             <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${meta.pillCls}`}><StatusIcon className="w-3 h-3" />{meta.label}</span>
+            {hasLeaderAdjustments(t.leaderAdjustments) && (
+              <span title={t.leaderAdjustments?.reason || 'Lãnh đạo đơn vị đã có đề nghị điều chỉnh ở Cột 3'} className="text-[11px] font-bold text-[#92400e] bg-[#fef3c7] px-2.5 py-0.5 rounded-full border border-[#fcd34d]">Lãnh đạo đã điều chỉnh (Cột 3)</span>
+            )}
             {t.isMergedToB1B2 && <span className="text-[11px] font-bold text-[#008f5d] bg-[#e6f9f1] px-2.5 py-0.5 rounded-full border border-[#a7f3d0]">Đã đưa vào Biểu A2 &amp; B1</span>}
           </div>
           <TicketApprovalProgress ticket={t} />

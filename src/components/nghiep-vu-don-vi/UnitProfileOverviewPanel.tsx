@@ -6,6 +6,8 @@ import { FileSpreadsheet, ShieldCheck, ClipboardCheck, History, ArrowRight, Aler
 import { UnitSummaryRow, formatCompactTime } from '@/components/overview/UnitMonitoringTypes';
 import { WorkbookHistoryTimelineEvent } from '@/services/workbooks/workbook-history-service';
 import { InlineSkeleton, TimelineListSkeleton } from '@/components/ui/Skeleton';
+import { UnitOverviewDashboard } from '@/components/overview/UnitOverviewDashboard';
+import type { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 const EVENT_DOT_COLOR: Record<WorkbookHistoryTimelineEvent['source'], string> = {
   review: 'bg-[#006cee] ring-[#e6f1ff]',
@@ -23,6 +25,7 @@ interface UnitProfileOverviewPanelProps {
   loading: boolean;
   error: string | null;
   recentEvents: WorkbookHistoryTimelineEvent[];
+  workbookData?: Record<string, GenericGridRow[]>;
   onSelectTab: (tab: 'workbook' | 'tickets' | 'org-tree' | 'workforce-chart' | 'history' | 'check') => void;
 }
 
@@ -34,6 +37,7 @@ export function UnitProfileOverviewPanel({
   loading,
   error,
   recentEvents,
+  workbookData,
   onSelectTab
 }: UnitProfileOverviewPanelProps) {
   const errCountDisplay = loading || error ? '—' : String(summary?.errorCount ?? 0);
@@ -88,6 +92,8 @@ export function UnitProfileOverviewPanel({
           {error}
         </div>
       )}
+
+      <UnitOverviewDashboard unitCode={unitCode} workbookData={workbookData} compact={true} />
 
       <div className="border-y border-[#e2e8f0] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#e2e8f0]">
         <div className="py-3 px-4 bg-gradient-to-br from-[#eef6ff] via-[#f5f9ff] to-white">

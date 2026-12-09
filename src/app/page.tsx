@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { OverviewWelcomeBanner } from '@/components/overview/OverviewWelcomeBanner';
 import { SchoolOverviewDashboard } from '@/components/overview/SchoolOverviewDashboard';
+import { UnitOverviewDashboard } from '@/components/overview/UnitOverviewDashboard';
 import { OverviewRoleActionCards } from '@/components/overview/OverviewRoleActionCards';
 import { UnitMonitoringDashboard } from '@/components/overview/UnitMonitoringDashboard';
 import { UnitReviewStatusWidget } from '@/components/workbooks/UnitReviewStatusWidget';
@@ -176,7 +177,10 @@ export default function HomePage() {
         <UnitMonitoringDashboard />
       ) : (
         <>
-          {/* 2. Dashboard gọn các con số của trường (ai cũng xem được, nằm dưới phần xin chào) */}
+          {/* 2. Dashboard trực tiếp của đơn vị (Lãnh đạo đơn vị + thành viên đơn vị đều thấy) */}
+          <UnitOverviewDashboard unitCode={activeUnit.code} role={operator?.role || 'staff'} />
+
+          {/* 3. Dashboard gọn các con số của toàn trường */}
           <SchoolOverviewDashboard />
 
           {/* 3. Danh mục việc cần làm theo từng nhóm quyền */}

@@ -256,7 +256,7 @@ export default function NghiepVuDonViPage() {
       {effectiveTab === 'overview' && (
         <>
           <WorkbookReviewProgressStepper status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedAt={summary?.submittedAt} reviewerEmail={summary?.reviewerEmail} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} loading={loading} />
-          <UnitProfileOverviewPanel unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} groupLabel={groupLabel} summary={summary} loading={loading} error={error} recentEvents={recentEvents} onSelectTab={(t) => handleSelectTab(t)} />
+          <UnitProfileOverviewPanel unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} groupLabel={groupLabel} summary={summary} loading={loading} error={error} recentEvents={recentEvents} workbookData={workbookData} onSelectTab={(t) => handleSelectTab(t)} />
         </>
       )}
 

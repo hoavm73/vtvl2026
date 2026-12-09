@@ -6,7 +6,7 @@ import { StaffWorkTicket } from '@/types/staff-ticket';
 import { getTicketCoordinatedVtvlBadges } from '@/services/tickets/vtvl-coordination-helpers';
 import { TicketDuplicateMeta } from '@/services/tickets/ticket-duplicate-helpers';
 import { getTicketHours, truncateText } from '@/services/tickets/ticket-mission-helpers';
-import { hasLeaderAdjustments } from '@/services/tickets/leader-adjustment-helpers';
+import { getEffectiveTicketValues, hasLeaderAdjustments } from '@/services/tickets/leader-adjustment-helpers';
 import { TicketApprovalProgress, getTicketStatusMeta } from './TicketApprovalProgress';
 import { formatApprovalDateTime } from './TicketApprovalHistoryTimeline';
 import { UnitTicketActionButtons } from './UnitTicketActionButtons';
@@ -42,7 +42,8 @@ export function UnitTicketCard({
   ticket: t, missionName, isLeader, currentUserRole, currentUserEmail,
   selectable, selected, onToggleSelect, dupMeta, duplicateOnly, ...handlers
 }: UnitTicketCardProps) {
-  const hours = Math.round(getTicketHours(t) * 10) / 10;
+  const eff = getEffectiveTicketValues(t);
+  const hours = hasLeaderAdjustments(t.leaderAdjustments) ? eff.totalHours : Math.round(getTicketHours(t) * 10) / 10;
   const meta = getTicketStatusMeta(t);
   const StatusIcon = meta.Icon;
   const canonical = meta.canonical;
@@ -63,10 +64,10 @@ export function UnitTicketCard({
                 <input type="checkbox" checked={selected} onChange={() => onToggleSelect(t.id)} aria-label={`Chọn duyệt phiếu ${t.maCongViec}`} className="w-4 h-4 rounded border-[#cbd5e1] text-[#006cee] focus:ring-[#006cee] cursor-pointer mr-1" />
               )}
               <span className="text-xs font-mono font-bold text-[#006cee] bg-[#eef5ff] border border-[#cfe2fc] px-2.5 py-0.5 rounded-md tabular-nums">{t.maCongViec}</span>
-              <span className="text-xs font-semibold text-[#004776] bg-[#f1f6fc] border border-[#dbe8f5] px-2.5 py-0.5 rounded-md">VTVL: {t.maVtvl}</span>
-              {t.maNhiemVu && (
-                <span title={missionName ? `${t.maNhiemVu} — ${missionName}` : t.maNhiemVu} className="text-[11px] font-medium text-[#20446c] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded-md max-w-full truncate">
-                  NV: <strong className="text-[#004776]">{t.maNhiemVu}</strong>{missionName ? ` · ${truncateText(missionName, 60)}` : ''}
+              <span className="text-xs font-semibold text-[#004776] bg-[#f1f6fc] border border-[#dbe8f5] px-2.5 py-0.5 rounded-md">VTVL: {eff.maVtvl}</span>
+              {eff.maNhiemVu && (
+                <span title={missionName ? `${eff.maNhiemVu} — ${missionName}` : eff.maNhiemVu} className="text-[11px] font-medium text-[#20446c] bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded-md max-w-full truncate">
+                  NV: <strong className="text-[#004776]">{eff.maNhiemVu}</strong>{missionName ? ` · ${truncateText(missionName, 60)}` : ''}
                 </span>
               )}
               {(t.currentVersionNo || 0) > 0 && <span className="text-[11px] font-bold text-[#004776] bg-white border border-[#cbd5e1] px-2 py-0.5 rounded-md tabular-nums">v{t.currentVersionNo}</span>}
@@ -78,12 +79,17 @@ export function UnitTicketCard({
               )}
             </div>
 
-            <h3 className="text-sm sm:text-[15px] font-bold text-[#004776] leading-snug">{t.tenCongViec}</h3>
+            <h3 className="text-sm sm:text-[15px] font-bold text-[#004776] leading-snug">
+              {eff.tenCongViec}
+              {t.leaderAdjustments?.fields?.tenCongViec && (
+                <span className="ml-2 text-[11px] font-normal text-[#92400e]">(gốc: {t.tenCongViec})</span>
+              )}
+            </h3>
             <div className="flex items-start gap-1.5 text-xs text-[#20446c]">
               <Package className="w-3.5 h-3.5 text-[#0072BC] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 Sản phẩm đầu ra:{' '}
-                {t.sanPham?.trim() ? <strong className="text-[#004776]">{t.sanPham}</strong> : <em className="text-[#b45309]">Chưa ghi sản phẩm</em>}
+                {eff.sanPham?.trim() ? <strong className="text-[#004776]">{eff.sanPham}</strong> : <em className="text-[#b45309]">Chưa ghi sản phẩm</em>}
               </span>
             </div>
 
@@ -96,9 +102,9 @@ export function UnitTicketCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-            <span className={chip}>Sản lượng: <strong className="text-[#004776]">{t.soSpNam}</strong> SP</span>
-            <span className={chip}>Thời gian: <strong className="text-[#004776]">{t.phutThucTe}</strong> phút/SP</span>
-            {t.gioBoSung > 0 && <span className={chip}>Giờ bổ sung: <strong className="text-[#004776]">+{t.gioBoSung}</strong> giờ</span>}
+            <span className={chip}>Sản lượng: <strong className="text-[#004776]">{eff.soSpNam}</strong> SP</span>
+            <span className={chip}>Thời gian: <strong className="text-[#004776]">{eff.phutThucTe}</strong> phút/SP</span>
+            {eff.gioBoSung > 0 && <span className={chip}>Giờ bổ sung: <strong className="text-[#004776]">+{eff.gioBoSung}</strong> giờ</span>}
             <span className="px-2.5 py-1 rounded-lg bg-[#eef5ff] border border-[#cfe2fc] text-[#004776] font-semibold">Tổng: <strong className="text-[#006cee]">{hours}</strong> giờ/năm</span>
             {t.coordinatedTasks && t.coordinatedTasks.length > 0 && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f1f6fc] border border-[#dbe8f5] text-[#006cee] font-medium"><Link2 className="w-3 h-3" /> {t.coordinatedTasks.length} việc phối hợp</span>}
           </div>

@@ -117,6 +117,7 @@ export function loadTickets(): Map<string, StaffWorkTicket> {
 }
 
 export function persistTickets(): void {
+  globalTicketMutationSeq += 1; invalidateCacheTags(['tickets', 'coordination']);
   if (!shouldPersistLocalJson()) return;
   const store = loadTickets();
   writeJsonFileAtomic(TICKETS_FILE, Array.from(store.values()), true);

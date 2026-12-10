@@ -37,13 +37,11 @@ export async function GET(req: NextRequest) {
   if (rateErr) return rateErr;
   return executeGetTicketsRoute(req, caller);
 }
-
 export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
-
   try {
     const parsed = await parseTicketJsonWithGuard(req);
     if (!parsed.ok) return parsed.response;

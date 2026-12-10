@@ -8,7 +8,6 @@ import { invalidateCacheTags, invalidateUnitMutationCache } from './runtime-cach
 import { writeJsonFileAtomic, shouldPersistLocalJson } from './atomic-json-file';
 import { isDatabaseConfigured } from './prisma';
 import fs from 'fs'; import path from 'path';
-
 export interface ServerParticipant {
   id: string; sessionId: string; workbookId: string; displayName: string;
   email: string; emailNormalized: string; roleLabel: string; startedAt: string; updatedAt: string;
@@ -24,7 +23,6 @@ export interface ServerWorkbook {
   touchedCells: string[]; createdAt: string; updatedAt: string;
   participants: ServerParticipant[]; revisions: ServerRevision[]; isDeleted?: boolean;
 }
-
 export function normalizeEmail(raw: string): string {
   let e = (raw || '').trim().toLowerCase();
   if (!e) return '';

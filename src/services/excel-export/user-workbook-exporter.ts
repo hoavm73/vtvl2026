@@ -44,7 +44,7 @@ export function excelValue(value: unknown, isNumber = false): string | number | 
 }
 
 /**
- * Nút 1: Xuất Excel dữ liệu phẳng đã tính toán trên hệ thống web (15 biểu).
+ * Nút 1: Xuất Excel dữ liệu phẳng đã tính toán trên hệ thống web (bộ 10 biểu & bảng phụ trợ).
  */
 export async function exportUserWorkbookToExcel(opts: UserWorkbookExportOptions): Promise<string> {
   const compactDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');

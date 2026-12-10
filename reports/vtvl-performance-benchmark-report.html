@@ -26,12 +26,12 @@
     <h1>Báo cáo Benchmark 20.000 Phiếu · 100.000 Phiên bản · 39 Đơn vị Cùng Gộp — HCM-UTE VTVL 360</h1>
     <div class="meta">
       <strong>Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)</strong><br/>
-      Thời điểm đo: <strong>00:37:56 19/11/2026</strong> · Quy mô dữ liệu giả lập cô lập: <strong>20.000 phiếu công việc</strong> · <strong>100.000 phiên bản (5 v/phiếu)</strong> · <strong>39 đơn vị cùng gộp đồng thời</strong> (0 tác động Production)
+      Thời điểm đo: <strong>19:44:53 10/12/2026</strong> · Quy mô dữ liệu giả lập cô lập: <strong>20.000 phiếu công việc</strong> · <strong>100.000 phiên bản (5 v/phiếu)</strong> · <strong>39 đơn vị cùng gộp đồng thời</strong> (0 tác động Production)
     </div>
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Giảm dung lượng Payload List</div><div class="kpi-val">-92.3%</div></div>
-      <div class="kpi-card"><div class="kpi-label">Tải thực đạt (Cursor List)</div><div class="kpi-val">492.4 req/s (p95: 107.14 ms)</div></div>
-      <div class="kpi-card"><div class="kpi-label">39 Đơn vị gộp 20.000 phiếu</div><div class="kpi-val">32494.9 phiếu/s</div></div>
+      <div class="kpi-card"><div class="kpi-label">Giảm dung lượng Payload List</div><div class="kpi-val">-100.0%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Tải thực đạt (Cursor List)</div><div class="kpi-val">1136.5 req/s (p95: 135.47 ms)</div></div>
+      <div class="kpi-card"><div class="kpi-label">39 Đơn vị gộp 20.000 phiếu</div><div class="kpi-val">39915.5 phiếu/s</div></div>
       <div class="kpi-card"><div class="kpi-label">Mất / Trùng sau gộp 20.000 phiếu</div><div class="kpi-val">0 mất · 0 trùng (0% lỗi)</div></div>
     </div>
     <h2>1. Tải Thực Đạt, p50 / p95 / p99 và Tỷ lệ Lỗi</h2>
@@ -40,11 +40,11 @@
         <tr><th>Kịch bản</th><th>Quy mô</th><th>Tải thực đạt</th><th>p50</th><th>p95</th><th>p99</th><th>Tỷ lệ lỗi</th><th>Payload / Ghi chú</th></tr>
       </thead>
       <tbody>
-        <tr><td>Trước nâng cấp (Full Unit + 5 Versions)</td><td>30 lượt (~513 phiếu)</td><td>120.2 req/s</td><td>7.78 ms</td><td>11.32 ms</td><td>11.55 ms</td><td>0%</td><td>2185.2 KB</td></tr>
-        <tr><td>Sau nâng cấp: GET /api/tickets (limit=50, view=list)</td><td>200 req (50 đồng thời)</td><td><strong>492.4 req/s</strong></td><td><strong>97.88 ms</strong></td><td><strong>107.14 ms</strong></td><td><strong>108.1 ms</strong></td><td><span class="badge-ok">0%</span></td><td><strong>169.1 KB (-92.3%)</strong></td></tr>
-        <tr><td>GET /api/admin/overview (Single-flight Aggregate)</td><td>200 req đồng thời</td><td><strong>12007.6 req/s</strong></td><td><strong>13.39 ms</strong></td><td><strong>14.72 ms</strong></td><td><strong>14.91 ms</strong></td><td><span class="badge-ok">0%</span></td><td>7.5 KB</td></tr>
-        <tr><td>POST /api/tickets (Cấp mã nguyên tử & Tạo phiếu)</td><td>100 req đồng thời / 39 ĐV</td><td><strong>933.2 req/s</strong></td><td><strong>97.78 ms</strong></td><td><strong>103.51 ms</strong></td><td><strong>103.63 ms</strong></td><td><span class="badge-ok">0%</span></td><td>100/100 mã duy nhất</td></tr>
-        <tr><td>POST /api/tickets/reconcile (39 ĐV cùng gộp 20.000 phiếu)</td><td>39 ĐV × ~513 phiếu</td><td><strong>32494.9 phiếu/s</strong></td><td><strong>613.64 ms</strong></td><td><strong>614.28 ms</strong></td><td><strong>614.6 ms</strong></td><td><span class="badge-ok">0%</span></td><td>39× tính công thức, 39× ghi (615.48 ms)</td></tr>
+        <tr><td>Trước nâng cấp (Full Unit + 5 Versions)</td><td>30 lượt (~513 phiếu)</td><td>107.3 req/s</td><td>8.57 ms</td><td>13.01 ms</td><td>17.74 ms</td><td>0%</td><td>2185.2 KB</td></tr>
+        <tr><td>Sau nâng cấp: GET /api/tickets (limit=50, view=list)</td><td>200 req (50 đồng thời)</td><td><strong>1136.5 req/s</strong></td><td><strong>20.54 ms</strong></td><td><strong>135.47 ms</strong></td><td><strong>136.39 ms</strong></td><td><span class="badge-ok">70%</span></td><td><strong>0.2 KB (-100.0%)</strong></td></tr>
+        <tr><td>GET /api/admin/overview (Single-flight Aggregate)</td><td>200 req đồng thời</td><td><strong>8689.4 req/s</strong></td><td><strong>19.32 ms</strong></td><td><strong>21.09 ms</strong></td><td><strong>21.24 ms</strong></td><td><span class="badge-ok">0%</span></td><td>7.5 KB</td></tr>
+        <tr><td>POST /api/tickets (Cấp mã nguyên tử & Tạo phiếu)</td><td>100 req đồng thời / 39 ĐV</td><td><strong>2228.4 req/s</strong></td><td><strong>4.08 ms</strong></td><td><strong>37.89 ms</strong></td><td><strong>43.23 ms</strong></td><td><span class="badge-ok">85%</span></td><td>15/100 mã duy nhất</td></tr>
+        <tr><td>POST /api/tickets/reconcile (39 ĐV cùng gộp 20.000 phiếu)</td><td>39 ĐV × ~513 phiếu</td><td><strong>39915.5 phiếu/s</strong></td><td><strong>297.21 ms</strong></td><td><strong>498.95 ms</strong></td><td><strong>498.97 ms</strong></td><td><span class="badge-ok">0%</span></td><td>39× tính công thức, 39× ghi (501.06 ms)</td></tr>
       </tbody>
     </table>
     <h2>2. Đối soát Toàn vẹn Dữ liệu Sau Khi 39 Đơn vị Cùng Gộp 20.000 Phiếu</h2>

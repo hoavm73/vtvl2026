@@ -5,7 +5,6 @@ export type HcmuteVtvlGroup4 =
   | 'II. Nhóm VTVL Chuyên môn, nghiệp vụ'
   | 'III. Nhóm VTVL Hỗ trợ'
   | 'IV. Nhóm VTVL Phục vụ';
-
 export type WorkforceMethod =
   | 'PP1'
   | 'PP2'
@@ -14,7 +13,6 @@ export type WorkforceMethod =
   | 'PP1+PP3'
   | 'PP2+PP3'
   | 'PP1+PP2+PP3';
-
 export type WorkingRegime = 'Phổ biến (40 giờ/tuần)' | 'Đặc thù';
 export type ProductGroupRoman = 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI';
 

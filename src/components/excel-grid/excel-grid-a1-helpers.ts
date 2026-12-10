@@ -6,11 +6,9 @@
  * - Tách / nhân bản nhiệm vụ kèm sinh mã tự động
  * - Tạo bản ghi nhật ký 10 cột chuẩn cho 15. S_NhatKy
  */
-
 import { GenericGridRow } from './excel-grid-types';
 import { getNextMissionCode, splitMissionRow } from './excel-grid-code-helpers';
 import { createC2RowFromPl1, findPl1Item, getPl1CareerLevel } from '@/configs/hcmute-pl1-builder';
-
 export function isMissionCodeDuplicate(
   a1Rows: GenericGridRow[],
   rowId: string,

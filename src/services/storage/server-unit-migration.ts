@@ -12,6 +12,7 @@ import {
   syncVtvlAssignmentsFromSupabase
 } from './server-vtvl-assignment-store';
 import {
+  computeWorkRelationshipsAndEnrichProposals,
   getWorkRelationshipStateSnapshot,
   commitWorkRelationshipState,
   syncWorkRelationshipsFromSupabase
@@ -107,6 +108,7 @@ export async function migrateTicketsForUnitDetailed(
       }
     }
 
+    await computeWorkRelationshipsAndEnrichProposals([], '', true, true);
     const stagedAssignments = cloneJson(getRawAssignmentsSnapshot());
     const stagedRelState = cloneJson(getWorkRelationshipStateSnapshot());
     const stagedCoordState = cloneJson(loadCoordinationState());

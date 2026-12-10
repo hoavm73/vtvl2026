@@ -8,7 +8,6 @@ import {
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import type { SyncDriftOverviewResult, UnitDriftRowDetail, WorkbookRowPrefill } from '@/services/tickets/workbook-ticket-drift';
 import { ImportWorkbookRowModal } from './ImportWorkbookRowModal';
-
 function buildAdminHeaders(): Record<string, string> {
   const cur = getCurrentOperatorSession();
   const headers: Record<string, string> = {};
@@ -19,7 +18,6 @@ function buildAdminHeaders(): Record<string, string> {
   if (cur?.email) headers['x-actor-email'] = cur.email;
   return headers;
 }
-
 const TYPE_BADGE: Record<UnitDriftRowDetail['type'], { label: string; cls: string }> = {
   value_diff: { label: 'Lệch giá trị', cls: 'bg-[#fef3c7] text-[#92400e] border-[#fcd34d]' },
   wb_only_a2: { label: 'Chỉ có trên bảng tính', cls: 'bg-[#eef5ff] text-[#0072BC] border-[#bfdbfe]' },

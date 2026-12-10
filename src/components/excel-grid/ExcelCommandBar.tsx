@@ -200,7 +200,7 @@ export function ExcelCommandBar({
           onClick={onExportWorkbook}
           disabled={isExporting}
           className="h-8 px-2.5 text-xs font-semibold bg-white hover:bg-[#eef5fc] text-[#004776] border border-[#cbd5e1] rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
-          title="Xuất bảng tính Excel 15 biểu theo giá trị đã tính trên hệ thống"
+          title="Xuất bảng tính Excel 10 biểu theo giá trị đã tính trên hệ thống"
         >
           <Download className="w-3.5 h-3.5 shrink-0 text-[#0072BC]" />
           <span>{isExporting ? 'Đang xuất…' : 'Xuất Excel'}</span>

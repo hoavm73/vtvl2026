@@ -11,7 +11,6 @@ import {
   parseA2TicketExcelBuffer
 } from '@/services/tickets/a2-ticket-excel-service';
 import { AdminA2TicketImportPreviewTable } from './AdminA2TicketImportPreviewTable';
-
 interface AdminA2TicketImportModalProps {
   isOpen: boolean;
   defaultUnitCode: string;
@@ -20,7 +19,6 @@ interface AdminA2TicketImportModalProps {
   onClose: () => void;
   onImported: () => void;
 }
-
 export function AdminA2TicketImportModal({
   isOpen,
   defaultUnitCode,

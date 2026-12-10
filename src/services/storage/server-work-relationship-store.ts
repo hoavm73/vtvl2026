@@ -137,7 +137,7 @@ export async function syncWorkRelationshipsFromSupabase(): Promise<void> {
 }
 
 async function persistRelationshipsToSupabase(items: WorkRelationshipItem[]): Promise<void> {
-  if (isIsolatedLocalMode() || !isDatabaseConfigured() || items.length === 0) return;
+  if ((!getDbTestHook() && (isIsolatedLocalMode() || !isDatabaseConfigured())) || items.length === 0) return;
   try {
     if (!supabaseTableUnavailable) {
       const res = await pgUpsertRows('work_relationships', items.map(mapRelItemToDbRow), 'id');

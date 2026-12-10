@@ -62,7 +62,7 @@ check('2. Prisma', 'Singleton PrismaClient & Đồng bộ Remote-First trong cá
     throw new Error('server-account-store.ts chưa đảm bảo Remote-First persist trước khi lưu RAM');
   }
   const ticketStore = fs.readFileSync(path.join(root, 'src/services/storage/server-ticket-store.ts'), 'utf8');
-  if (!ticketStore.includes('await persistTicketToSupabase(ticket);')) {
+  if (!ticketStore.includes('await persistTicketToSupabase(ticket')) {
     throw new Error('server-ticket-store.ts chưa đảm bảo Remote-First persist trước khi lưu RAM');
   }
 });

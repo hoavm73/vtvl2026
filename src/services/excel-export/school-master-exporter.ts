@@ -29,7 +29,7 @@ function triggerDownloadBlob(blob: Blob, fileName: string): void {
 }
 
 /**
- * File 1: Xuất tổng hợp toàn Trường (gọn — 1 sheet Tổng hợp có công thức SUM + 15 biểu chi tiết gắn Mã/Tên đơn vị).
+ * File 1: Xuất tổng hợp toàn Trường (gọn — 1 sheet Tổng hợp có công thức SUM + bộ 10 biểu & bảng phụ trợ gắn Mã/Tên đơn vị).
  */
 export async function exportSchoolMasterConciseExcel(
   units: SchoolExportUnitWorkbook[],

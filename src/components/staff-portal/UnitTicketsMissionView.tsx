@@ -73,20 +73,20 @@ export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReor
           const seg = (n: number) => (s.count > 0 ? `${(n / s.count) * 100}%` : '0%');
           const items = ticketsByMission.get(s.code) || [];
           return (
-            <div key={s.code} className={s.isEmpty ? 'bg-[#fcfdff]' : ''}>
+            <div key={s.code} className={s.isEmpty ? 'bg-[#fef2f2]/80 border-l-[3px] border-l-[#f4212e]/75' : ''}>
               <button
                 type="button"
                 onClick={() => toggle(s.code)}
                 aria-expanded={open}
-                className="w-full text-left px-4 py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2 lg:gap-4 items-center hover:bg-[#f8fbff] cursor-pointer"
+                className={`w-full text-left px-4 py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2 lg:gap-4 items-center cursor-pointer ${s.isEmpty ? 'hover:bg-[#fdeceb]/90' : 'hover:bg-[#f8fbff]'}`}
               >
                 <div className="flex items-start gap-2 min-w-0">
-                  {open ? <ChevronDown className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" /> : <ChevronRight className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" />}
+                  {open ? <ChevronDown className={`w-4 h-4 shrink-0 mt-0.5 ${s.isEmpty ? 'text-[#b42318]' : 'text-[#006cee]'}`} /> : <ChevronRight className={`w-4 h-4 shrink-0 mt-0.5 ${s.isEmpty ? 'text-[#b42318]' : 'text-[#006cee]'}`} />}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-mono font-bold text-[#006cee]">{s.code === NO_MISSION_CODE ? 'Chưa gắn nhiệm vụ' : s.code}</span>
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#eef5ff] text-[#004776] tabular-nums">{s.count} việc</span>
-                      {s.isEmpty && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e]">Chưa có công việc</span>}
+                      <span className={`text-xs font-mono font-bold ${s.isEmpty ? 'text-[#b42318]' : 'text-[#006cee]'}`}>{s.code === NO_MISSION_CODE ? 'Chưa gắn nhiệm vụ' : s.code}</span>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${s.isEmpty ? 'bg-[#fdeceb] text-[#b42318] border border-[#f5c2c7]' : 'bg-[#eef5ff] text-[#004776]'}`}>{s.count} việc</span>
+                      {s.isEmpty && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#fdeceb] text-[#b42318] border border-[#f5c2c7]">Chưa có công việc</span>}
                     </div>
                     <div className="text-[13px] text-[#004776] leading-snug mt-0.5">{s.name || '—'}</div>
                   </div>

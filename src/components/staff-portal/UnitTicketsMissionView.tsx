@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, ArrowUpDown } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, ArrowUpDown, Plus } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { MissionSummary, NO_MISSION_CODE, compareMissionCodes } from '@/services/tickets/ticket-mission-helpers';
 import { MissionReorderPanel } from './MissionReorderPanel';
@@ -72,18 +73,15 @@ export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReor
           const seg = (n: number) => (s.count > 0 ? `${(n / s.count) * 100}%` : '0%');
           const items = ticketsByMission.get(s.code) || [];
           return (
-            <div key={s.code} className={s.isEmpty ? 'opacity-60' : ''}>
+            <div key={s.code} className={s.isEmpty ? 'bg-[#fcfdff]' : ''}>
               <button
                 type="button"
-                disabled={s.count === 0}
                 onClick={() => toggle(s.code)}
                 aria-expanded={open}
-                className="w-full text-left px-4 py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2 lg:gap-4 items-center hover:bg-[#f8fbff] disabled:cursor-default cursor-pointer"
+                className="w-full text-left px-4 py-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2 lg:gap-4 items-center hover:bg-[#f8fbff] cursor-pointer"
               >
                 <div className="flex items-start gap-2 min-w-0">
-                  {s.count > 0
-                    ? (open ? <ChevronDown className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" /> : <ChevronRight className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" />)
-                    : <span className="w-4 h-4 shrink-0" />}
+                  {open ? <ChevronDown className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" /> : <ChevronRight className="w-4 h-4 text-[#006cee] shrink-0 mt-0.5" />}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-mono font-bold text-[#006cee]">{s.code === NO_MISSION_CODE ? 'Chưa gắn nhiệm vụ' : s.code}</span>
@@ -104,11 +102,26 @@ export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReor
                   <span className="text-xs font-semibold text-[#004776] tabular-nums w-24 text-right">{s.hours.toLocaleString('vi-VN')} giờ</span>
                 </div>
               </button>
-              {open && items.length > 1 && canReorder && onSaveOrder && s.code !== NO_MISSION_CODE && reordering !== s.code && (
-                <div className="border-t border-[#eef3f8] bg-[#fcfdff] px-4 sm:px-6 py-1.5 flex justify-end">
-                  <button type="button" onClick={() => setReordering(s.code)} className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] cursor-pointer">
-                    <ArrowUpDown className="w-3.5 h-3.5 text-[#006cee]" /><span>Sắp xếp thứ tự công việc</span>
-                  </button>
+              {open && reordering !== s.code && (s.code !== NO_MISSION_CODE || (items.length > 1 && canReorder && onSaveOrder)) && (
+                <div className="border-t border-[#eef3f8] bg-[#f8fbff] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11.5px] text-[#476885]">
+                    {items.length === 0 ? 'Nhiệm vụ này chưa có công việc nào được kê khai.' : `Gồm ${items.length} công việc thuộc nhiệm vụ ${s.code}`}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {s.code !== NO_MISSION_CODE && (
+                      <Link
+                        href={`/phieu-cong-viec?tab=create&maNhiemVu=${encodeURIComponent(s.code)}`}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#006cee] hover:bg-[#005ecc] text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5" /><span>Thêm công việc</span>
+                      </Link>
+                    )}
+                    {items.length > 1 && canReorder && onSaveOrder && s.code !== NO_MISSION_CODE && (
+                      <button type="button" onClick={() => setReordering(s.code)} className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] cursor-pointer whitespace-nowrap">
+                        <ArrowUpDown className="w-3.5 h-3.5 text-[#006cee]" /><span>Sắp xếp thứ tự công việc</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               {open && reordering === s.code && onSaveOrder && (

@@ -37,6 +37,7 @@ export default function StaffWorkTicketsPage() {
 
   const [editingTicket, setEditingTicket] = useState<StaffWorkTicket | null>(null), [detailTicket, setDetailTicket] = useState<StaffWorkTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null), [coordTicket, setCoordTicket] = useState<StaffWorkTicket | null>(null);
+  const [prefillMissionCode, setPrefillMissionCode] = useState<string>('');
 
   const lastLoadedKeyRef = useRef<string>('');
   const isSyncingTokenRef = useRef(false);
@@ -115,7 +116,11 @@ export default function StaffWorkTicketsPage() {
         router.replace(`/phieu-don-vi?${qs.toString()}`);
         return;
       }
-      if (tabParam === 'proposed' || tabParam === 'coordination') setActiveTab('coordination');
+      const nvParam = (p.get('maNhiemVu') || p.get('mission') || '').trim().toUpperCase();
+      if (nvParam) {
+        setPrefillMissionCode(nvParam);
+        setActiveTab('create');
+      } else if (tabParam === 'proposed' || tabParam === 'coordination') setActiveTab('coordination');
       else if (tabParam === 'create') setActiveTab('create');
       else if (tabParam === 'relationships') setActiveTab('relationships');
       else setActiveTab('my-tickets');
@@ -224,6 +229,7 @@ export default function StaffWorkTicketsPage() {
                   unitCode={session.unitCode} ownerEmail={session.email}
                   ownerName={session.displayName || session.email.split('@')[0]} ownerTitle={session.title}
                   editingTicket={editingTicket?.unitCode === session.unitCode ? editingTicket : null}
+                  initialMissionCode={prefillMissionCode}
                   pickedVtvl={pickedVtvl} a1Missions={a1Missions} c1Vtvls={c1Vtvls}
                   onActiveVtvlChange={setActiveVtvlCode} onCancelEdit={() => setEditingTicket(null)}
                   onSaved={(st?: StaffWorkTicket) => {

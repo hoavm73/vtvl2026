@@ -19,6 +19,7 @@ interface StaffTicketInlineFormProps {
   ownerName: string;
   ownerTitle: string;
   editingTicket: StaffWorkTicket | null;
+  initialMissionCode?: string;
   pickedVtvl?: { code: string; seq: number } | null;
   a1Missions: GenericGridRow[];
   c1Vtvls: GenericGridRow[];
@@ -28,7 +29,7 @@ interface StaffTicketInlineFormProps {
 }
 
 export function StaffTicketInlineForm({
-  unitCode, ownerEmail, ownerName, ownerTitle, editingTicket, pickedVtvl, a1Missions, c1Vtvls, onActiveVtvlChange, onCancelEdit, onSaved
+  unitCode, ownerEmail, ownerName, ownerTitle, editingTicket, initialMissionCode, pickedVtvl, a1Missions, c1Vtvls, onActiveVtvlChange, onCancelEdit, onSaved
 }: StaffTicketInlineFormProps) {
   const [viewMode, setViewMode] = useState<'form' | 'preview'>('form');
   const [maNhiemVu, setMaNhiemVu] = useState('');
@@ -89,6 +90,10 @@ export function StaffTicketInlineForm({
 
   useEffect(() => { if (pickedVtvl?.code) setMaVtvl(pickedVtvl.code); }, [pickedVtvl]);
   useEffect(() => { onActiveVtvlChange?.(maVtvl); }, [maVtvl, onActiveVtvlChange]);
+  useEffect(() => {
+    if (!editingTicket && initialMissionCode) void handleMissionChange(initialMissionCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMissionCode, editingTicket, unitCode]);
 
   const handleMissionChange = async (nextMission: string) => {
     setMaNhiemVu(nextMission);

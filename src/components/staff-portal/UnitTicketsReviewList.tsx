@@ -129,7 +129,8 @@ export function UnitTicketsReviewList({
     [baseDisplayedTickets, duplicateIndex, duplicateOnly]
   );
 
-  const showEmptyA1 = mode === 'all' && missionFilter === 'ALL' && statusFilter === 'ALL' && ownerFilter === 'ALL' && !search.trim() && !duplicateOnly;
+  const canReorderMissions = mode === 'all' && statusFilter === 'ALL' && ownerFilter === 'ALL' && !search.trim() && !duplicateOnly;
+  const showEmptyA1 = canReorderMissions && missionFilter === 'ALL';
   const missionSummaries = useMemo(
     () => buildMissionSummaries(displayedTickets, resolveMissionName, showEmptyA1 ? a1MissionCodes : []),
     [displayedTickets, resolveMissionName, showEmptyA1, a1MissionCodes]
@@ -198,7 +199,7 @@ export function UnitTicketsReviewList({
       ) : viewMode === 'mission' ? (
         <UnitTicketsMissionView
           summaries={missionSummaries} tickets={displayedTickets} renderCard={renderCard}
-          canReorder={isLeader && showEmptyA1 && Boolean(onReorderMission)}
+          canReorder={isLeader && canReorderMissions && Boolean(onReorderMission)}
           onSaveOrder={onReorderMission ? (mission, uc, ids) => onReorderMission(uc, mission, ids) : undefined}
         />
       ) : displayedTickets.length === 0 ? (

@@ -57,21 +57,21 @@ export function UnitTicketsDuplicateBar({
         >
           <button
             type="button"
-            onClick={() => onViewModeChange('list')}
-            className={modeBtn(viewMode === 'list')}
-            aria-pressed={viewMode === 'list'}
-          >
-            <LayoutList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Danh sách</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onViewModeChange('mission')}
-            className={`${modeBtn(viewMode === 'mission')} border-l border-[#cbd5e1]`}
+            className={modeBtn(viewMode === 'mission')}
             aria-pressed={viewMode === 'mission'}
           >
             <ListTree className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Theo nhiệm vụ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewModeChange('list')}
+            className={`${modeBtn(viewMode === 'list')} border-l border-[#cbd5e1]`}
+            aria-pressed={viewMode === 'list'}
+          >
+            <LayoutList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Danh sách</span>
           </button>
         </div>
 

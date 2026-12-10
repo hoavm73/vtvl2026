@@ -56,7 +56,7 @@ export function UnitTicketsReviewList({
   const [missionFilter, setMissionFilter] = useState('ALL');
   const [duplicateOnly, setDuplicateOnly] = useState(false);
   const [duplicateThreshold, setDuplicateThreshold] = useState<DuplicateSimilarityThreshold>(75);
-  const [viewMode, setViewMode] = useState<UnitTicketsViewMode>('list');
+  const [viewMode, setViewMode] = useState<UnitTicketsViewMode>('mission');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 

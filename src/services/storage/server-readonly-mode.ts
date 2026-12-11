@@ -1,6 +1,12 @@
+import fs from 'fs';
+import path from 'path';
 import { NextResponse } from 'next/server';
 import { getDbTestHook, isDatabaseConfigured, pgQuery } from './prisma';
 import { isIsolatedLocalMode } from './server-ticket-db';
+import { writeJsonFileAtomic } from './atomic-json-file';
+
+const RO_DATA_DIR = process.env.VERCEL ? '/tmp/vtvl_data' : path.join(process.cwd(), '.data');
+const RO_LOCAL_FILE = path.join(RO_DATA_DIR, 'system_readonly_mode.json');
 
 export interface GlobalReadOnlyState {
   readOnly: boolean;
@@ -20,11 +26,27 @@ const roGlobal = globalThis as unknown as {
 
 function getDefaultState(): GlobalReadOnlyState {
   return {
-    readOnly: true,
+    readOnly: false,
     message: DEFAULT_READ_ONLY_MESSAGE,
     updatedAt: new Date().toISOString(),
     updatedBy: 'system@hcmute.edu.vn'
   };
+}
+
+function readLocalFallbackState(): GlobalReadOnlyState | null {
+  try {
+    if (!fs.existsSync(RO_LOCAL_FILE)) return null;
+    const raw = JSON.parse(fs.readFileSync(RO_LOCAL_FILE, 'utf8')) as Partial<GlobalReadOnlyState>;
+    if (raw && typeof raw.readOnly === 'boolean') {
+      return {
+        readOnly: raw.readOnly,
+        message: String(raw.message || DEFAULT_READ_ONLY_MESSAGE),
+        updatedAt: String(raw.updatedAt || new Date().toISOString()),
+        updatedBy: String(raw.updatedBy || 'tcns@hcmute.edu.vn')
+      };
+    }
+  } catch { /* ignore */ }
+  return null;
 }
 
 export function clearGlobalReadOnlyCache(): void {
@@ -58,11 +80,11 @@ export async function getGlobalReadOnlyState(forceFresh = false): Promise<Global
             updatedAt: String(raw.updatedAt || new Date().toISOString()),
             updatedBy: String(raw.updatedBy || 'tcns@hcmute.edu.vn')
           }
-        : getDefaultState();
+        : (readLocalFallbackState() || getDefaultState());
     roGlobal.__uteVtvlGlobalReadOnly = { state, fetchedAt: Date.now() };
     return state;
   } catch {
-    return roGlobal.__uteVtvlGlobalReadOnly?.state || getDefaultState();
+    return roGlobal.__uteVtvlGlobalReadOnly?.state || readLocalFallbackState() || getDefaultState();
   }
 }
 
@@ -93,6 +115,9 @@ export async function setGlobalReadOnlyState(params: {
     );
   }
 
+  if (!isIsolatedLocalMode()) {
+    try { writeJsonFileAtomic(RO_LOCAL_FILE, nextState, true); } catch { /* ignore */ }
+  }
   roGlobal.__uteVtvlGlobalReadOnly = { state: nextState, fetchedAt: Date.now() };
   return nextState;
 }

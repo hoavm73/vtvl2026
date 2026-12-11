@@ -165,7 +165,8 @@ export function syncFiveYearVtvlSelect(
   const selectedVtvl = rawCode.includes('.') ? rawCode : `${unitCode}.${rawCode}`;
   const countD1 = (prev.D1 || []).filter((d) => d.maVtvl === selectedVtvl).length;
   const c3Match = (prev.C3 || []).find((c) => c.maVtvl === selectedVtvl);
-  const baseNeed = Number(c3Match?.nguoiCanBoTri) || 1;
+  const rawNeed = c3Match?.nguoiCanBoTri;
+  const baseNeed = rawNeed !== undefined && rawNeed !== null && rawNeed !== '' && !Number.isNaN(Number(rawNeed)) ? Number(rawNeed) : 1;
   const newRows = createFiveYearForecastRows(sheetKey, sheetRows, rowId, selectedVtvl, { countD1, baseNeed });
   return { ...prev, [sheetKey]: newRows };
 }

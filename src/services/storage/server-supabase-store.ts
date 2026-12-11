@@ -204,6 +204,16 @@ export async function persistWorkbookToSupabase(
       revisions: Array.isArray(wb.revisions) ? wb.revisions.slice(0, 1) : []
     };
 
+    let preservedSystemMeta: Record<string, unknown> = {};
+    if ((wb.unitId || '').trim().toUpperCase() === 'TCNS') {
+      const existingTcns = await prisma.t_tien_do.findUnique({ where: { ma_don_vi: 'TCNS' }, select: { du_lieu_ho_so_json: true } }).catch(() => null);
+      const rawMeta = existingTcns?.du_lieu_ho_so_json;
+      if (rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta)) {
+        const { serverWorkbook: _s, actorEmail: _e, actorTitle: _t, lastSavedAt: _l, ...rest } = rawMeta as Record<string, unknown>;
+        preservedSystemMeta = rest;
+      }
+    }
+
     const payload = {
       ma_don_vi: wb.unitId,
       ten_don_vi: wb.unitNameVi,
@@ -217,6 +227,7 @@ export async function persistWorkbookToSupabase(
       email_nguoi_thuc_hien: latestPart.email || null,
       chuc_vu_nguoi_thuc_hien: latestPart.roleLabel || null,
       du_lieu_ho_so_json: {
+        ...preservedSystemMeta,
         serverWorkbook: compactWorkbookForJsonb,
         actorEmail: latestPart.email,
         actorTitle: latestPart.roleLabel,

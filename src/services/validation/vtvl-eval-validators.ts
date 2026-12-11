@@ -133,12 +133,14 @@ export function validateC3Sheet(rows: GenericGridRow[], validVtvlCodes: Set<stri
       });
     }
 
-    if (isNaN(people) || people <= 0) {
+    const rawPeople = r.nguoiCanBoTri;
+    const isEmptyPeople = rawPeople === undefined || rawPeople === null || String(rawPeople).trim() === '';
+    if (isEmptyPeople || isNaN(people) || people < 0) {
       issues.push({
         id: `c3-people-${idx}`, ruleId: 'R-C3-05', sheetKey: 'C3', sheetName: '8. C3_NhuCau',
         cellRef: `8. C3_NhuCau!J${rowNum}`, rowId: r.id, field: 'nguoiCanBoTri', severity: 'fix',
-        title: 'CHƯA KẾT LUẬN NGƯỜI CẦN BỐ TRÍ', currentValue: String(people || 'Trống'),
-        suggestion: 'Kết luận số lượng người làm việc cần bố trí (số nguyên >= 1).'
+        title: 'CHƯA KẾT LUẬN NGƯỜI CẦN BỐ TRÍ', currentValue: isEmptyPeople ? 'Trống' : String(rawPeople),
+        suggestion: 'Kết luận số lượng người làm việc cần bố trí (số nguyên >= 0).'
       });
     }
   });

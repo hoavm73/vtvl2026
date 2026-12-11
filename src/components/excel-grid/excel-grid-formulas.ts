@@ -7,6 +7,7 @@ export function recalculateGridFormulas(
   unitCode: string,
   unitNameVi: string
 ): Record<ExcelSheetKey, GenericGridRow[]> {
+  const numOr = (v: unknown, fb: number): number => (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v)) ? Number(v) : fb);
   const next = { ...prev };
 
   // 0. Khi A1 trống: chỉ xóa dòng A2/B1 nhập tay mồ côi, bảo toàn dòng đã gộp từ phiếu duyệt (sourceTicketId)
@@ -123,10 +124,8 @@ export function recalculateGridFormulas(
     const netHours = Math.max(0, Math.round(sumB1 + sumB2));
     const isQl = vCode.includes('QL') || vCode.includes('LD') || String(c.canCuQuyGio).includes('PP1') || existing?.phuongPhap === 'PP1';
     const fteCalc = Math.round((netHours / stdHours) * 100) / 100;
-    const qlPeople = existing?.nguoiPp1 ? Number(existing.nguoiPp1) : (vCode.includes('QL43') || vCode.includes('PTP') || vCode.includes('PTK') ? 2 : 1);
-    const people = existing?.nguoiCanBoTri !== undefined && existing?.nguoiCanBoTri !== ''
-      ? Number(existing.nguoiCanBoTri)
-      : (isQl ? qlPeople : Math.max(1, Math.ceil(fteCalc)));
+    const qlPeople = numOr(existing?.nguoiPp1, vCode.includes('QL43') || vCode.includes('PTP') || vCode.includes('PTK') ? 2 : 1);
+    const people = numOr(existing?.nguoiCanBoTri, isQl ? qlPeople : Math.max(1, Math.ceil(fteCalc)));
     return {
       id: existing?.id || `c3-sync-${idx + 1}`,
       maVtvl: vCode,
@@ -171,7 +170,7 @@ export function recalculateGridFormulas(
   c1Positions.forEach((c) => {
     const vCode = String(c.maVtvl || '').trim();
     const c3Match = updatedC3.find((row) => row.maVtvl === vCode);
-    let run = Number(c3Match?.nguoiCanBoTri) || 1;
+    let run = numOr(c3Match?.nguoiCanBoTri, 1);
     for (const yr of FORECAST_YEARS) {
       const r = duBaoLookupRaw.get(`${vCode}_${yr}`);
       const raw = r?.bienDong;
@@ -182,7 +181,7 @@ export function recalculateGridFormulas(
   const updatedDuBao: GenericGridRow[] = duBaoSourceRows.map((r) => {
     const vCode = String(r.maVtvl || ''), yr = String(r.nam || '');
     const c3Match = updatedC3.find((c) => c.maVtvl === vCode);
-    const basePeople = Number(c3Match?.nguoiCanBoTri) || Number(r.nguoiC3) || 1;
+    const basePeople = numOr(c3Match?.nguoiCanBoTri, numOr(r.nguoiC3, 1));
     const isMissing = r.bienDong === '' || r.bienDong === null || r.bienDong === undefined;
     const need = cumNeedMap.get(`${vCode}_${yr}`) ?? Math.max(0, basePeople + (Number(r.bienDong) || 0));
     return {
@@ -225,7 +224,7 @@ export function recalculateGridFormulas(
     const key = `${vCode}_${yr}`;
     const duBaoItem = duBaoLookup.get(key);
     const countD1 = d1Staff.filter((d) => String(d.maVtvl || '').trim().toUpperCase() === vCode.trim().toUpperCase()).length;
-    const need = duBaoItem ? Number(duBaoItem.nguoiCanBoTriNam) : (Number(r.soNguoiCanBoTri) || 1);
+    const need = duBaoItem ? numOr(duBaoItem.nguoiCanBoTriNam, 0) : numOr(r.soNguoiCanBoTri, 1);
     const rawAdjust = r.deNghiDieuChinh;
     const isMissingAdjust = rawAdjust === '' || rawAdjust === null || rawAdjust === undefined;
     const isMissingBienChe = r.bienCheGiao === '' || r.bienCheGiao === null || r.bienCheGiao === undefined;

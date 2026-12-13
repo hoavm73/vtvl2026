@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
-import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkTicketReviewLock } from '@/services/storage/server-readonly-mode';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { withCrossProcessLock } from '@/services/storage/server-file-lock';
 import { readBoundedJsonBody } from '@/services/auth/payload-limiter';
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Chưa đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
-  const roErr = await checkGlobalReadOnly(caller);
+  const roErr = await checkTicketReviewLock(caller);
   if (roErr) return roErr;
 
   const body = await readBoundedJsonBody<{ unitCode?: string; missionCode?: string; orderedIds?: unknown }>(req);

@@ -20,7 +20,7 @@ import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
 import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
 import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
-
+import { useSystemReadOnly } from '@/services/context/use-system-readonly';
 export default function UnitTicketsManagementPage() {
   const router = useRouter();
   const [session, setSession] = useState<OperatorSession | null>(null);
@@ -28,7 +28,6 @@ export default function UnitTicketsManagementPage() {
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<UnitReviewMode>('all');
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
-
   const [detailTicket, setDetailTicket] = useState<StaffWorkTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null);
   const [mergeTicket, setMergeTicket] = useState<StaffWorkTicket | null>(null);
@@ -41,7 +40,6 @@ export default function UnitTicketsManagementPage() {
   const loadSeqRef = useRef(0);
   const selectedUnitRef = useRef<string>('ALL');
   selectedUnitRef.current = selectedUnit;
-
   const resolveAuthHeaders = useCallback(async (op: OperatorSession) => {
     let token = op.accessToken;
     if (!token && !isSyncingTokenRef.current) {
@@ -53,7 +51,6 @@ export default function UnitTicketsManagementPage() {
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, []);
-
   const loadAdminUnitCounts = useCallback(async (op: OperatorSession) => {
     if (op.role !== 'admin') return;
     try {
@@ -112,8 +109,10 @@ export default function UnitTicketsManagementPage() {
     return () => { window.removeEventListener('popstate', onPopState); window.removeEventListener('vtvl-operator-changed', onOperatorChanged); };
   }, [router, loadTicketsData, loadAdminUnitCounts]);
 
+  const { readOnly: isSystemReadOnly, locks: systemLocks } = useSystemReadOnly();
   const isAdmin = session?.role === 'admin';
-  const isLeader = isAdmin || session?.role === 'unit_leader';
+  const isReviewLocked = Boolean(!isAdmin && session?.role === 'unit_leader' && (isSystemReadOnly || systemLocks.ticketReview.unit_leader));
+  const isLeader = isAdmin || (session?.role === 'unit_leader' && !isReviewLocked);
   const authHeaders = useMemo<Record<string, string>>(() => {
     const h: Record<string, string> = {};
     if (session?.email) h['x-actor-email'] = session.email;
@@ -244,6 +243,12 @@ export default function UnitTicketsManagementPage() {
           onRefresh={() => { loadTicketsData(session, true, selectedUnit); if (isAdmin) loadAdminUnitCounts(session); }}
           onOpenBulkImport={isAdmin ? () => setShowBulkImport(true) : undefined}
         />
+
+        {isReviewLocked && (
+          <div className="px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-900">
+            Phòng Tổ chức – Nhân sự đang tạm khóa quyền duyệt, điều chỉnh và sắp xếp phiếu đối với Lãnh đạo đơn vị (chế độ chỉ xem).
+          </div>
+        )}
 
         <UnitTicketsReviewList
           tickets={tickets} loading={loading} mode={mode} unitFilter={selectedUnit}

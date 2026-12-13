@@ -2,17 +2,20 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
+import { SystemLocksConfig, createDefaultSystemLocks, normalizeSystemLocks } from '@/types/system-locks';
 
 export interface SystemReadOnlyInfo {
   readOnly: boolean;
   message: string;
+  locks: SystemLocksConfig;
   updatedAt?: string;
   updatedBy?: string;
 }
 
 const DEFAULT_INFO: SystemReadOnlyInfo = {
   readOnly: false,
-  message: 'Hệ thống đang ở chế độ chỉ đọc (Read-only). Bạn chỉ có thể xem và xuất dữ liệu.'
+  message: 'Hệ thống đang ở chế độ chỉ đọc (Read-only). Bạn chỉ có thể xem và xuất dữ liệu.',
+  locks: createDefaultSystemLocks()
 };
 
 let cachedInfo: SystemReadOnlyInfo | null = null;
@@ -36,6 +39,7 @@ export function useSystemReadOnly() {
         const next: SystemReadOnlyInfo = {
           readOnly: Boolean(json.readOnly),
           message: String(json.message || DEFAULT_INFO.message),
+          locks: normalizeSystemLocks(json.locks),
           updatedAt: json.updatedAt,
           updatedBy: json.updatedBy
         };
@@ -66,7 +70,7 @@ export function useSystemReadOnly() {
     return () => window.removeEventListener('vtvl-readonly-changed', onChanged);
   }, [refresh]);
 
-  const toggleReadOnly = useCallback(async (nextReadOnly: boolean): Promise<{ ok: boolean; error?: string }> => {
+  const updateGovernanceLocks = useCallback(async (patch: { readOnly?: boolean; locks?: SystemLocksConfig }): Promise<{ ok: boolean; error?: string }> => {
     setToggling(true);
     try {
       const cur = getCurrentOperatorSession();
@@ -80,14 +84,15 @@ export function useSystemReadOnly() {
       const res = await fetch('/api/system/read-only', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ readOnly: nextReadOnly })
+        body: JSON.stringify(patch)
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { ok: false, error: json.error || 'Không thể cập nhật chế độ chỉ đọc.' };
+      if (!res.ok) return { ok: false, error: json.error || 'Không thể cập nhật cấu hình khóa quản trị.' };
 
       const next: SystemReadOnlyInfo = {
         readOnly: Boolean(json.readOnly),
         message: String(json.message || DEFAULT_INFO.message),
+        locks: normalizeSystemLocks(json.locks),
         updatedAt: json.updatedAt,
         updatedBy: json.updatedBy
       };
@@ -103,5 +108,7 @@ export function useSystemReadOnly() {
     }
   }, []);
 
-  return { ...info, loading, toggling, refresh, toggleReadOnly };
+  const toggleReadOnly = useCallback((nextReadOnly: boolean) => updateGovernanceLocks({ readOnly: nextReadOnly }), [updateGovernanceLocks]);
+
+  return { ...info, loading, toggling, refresh, toggleReadOnly, updateGovernanceLocks };
 }

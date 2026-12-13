@@ -27,7 +27,7 @@ import { validateAndNormalizeUnitC1Rows } from '@/services/storage/server-vtvl-c
 import { validateNewA1RowsForSave } from '@/services/a1/a1-validation';
 import { validateNewSheetRowsForSave } from '@/services/workbooks/workbook-sheet-validation';
 import { buildUnitWorkbookLockedResponse, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
-import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkGlobalReadOnly, checkWorkbookSheetsLock } from '@/services/storage/server-readonly-mode';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -159,9 +159,9 @@ export async function PUT(req: Request, context: RouteContext) {
         }
 
         const currentWbForLock = existingWb || getWorkbookForUnitReadOnly(targetUnit);
-        if (isWorkbookStatusLocked(currentWbForLock?.status)) {
-          return buildUnitWorkbookLockedResponse(targetUnit);
-        }
+        if (isWorkbookStatusLocked(currentWbForLock?.status)) return buildUnitWorkbookLockedResponse(targetUnit);
+        const sheetLockErr = await checkWorkbookSheetsLock(caller, existingWb?.data as Record<string, unknown> | undefined, data as Record<string, unknown>);
+        if (sheetLockErr) return sheetLockErr;
 
         // Bảo mật danh mục VTVL Biểu C1
         if (existingWb?.data?.C1 && data.C1) {

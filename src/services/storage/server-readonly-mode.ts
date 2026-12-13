@@ -4,6 +4,13 @@ import { NextResponse } from 'next/server';
 import { getDbTestHook, isDatabaseConfigured, pgQuery } from './prisma';
 import { isIsolatedLocalMode } from './server-ticket-db';
 import { writeJsonFileAtomic } from './atomic-json-file';
+import {
+  LOCKABLE_SHEET_ITEMS,
+  LockableSheetKey,
+  SystemLocksConfig,
+  createDefaultSystemLocks,
+  normalizeSystemLocks
+} from '@/types/system-locks';
 
 const RO_DATA_DIR = process.env.VERCEL ? '/tmp/vtvl_data' : path.join(process.cwd(), '.data');
 const RO_LOCAL_FILE = path.join(RO_DATA_DIR, 'system_readonly_mode.json');
@@ -11,6 +18,7 @@ const RO_LOCAL_FILE = path.join(RO_DATA_DIR, 'system_readonly_mode.json');
 export interface GlobalReadOnlyState {
   readOnly: boolean;
   message: string;
+  locks: SystemLocksConfig;
   updatedAt: string;
   updatedBy: string;
 }
@@ -28,6 +36,7 @@ function getDefaultState(): GlobalReadOnlyState {
   return {
     readOnly: false,
     message: DEFAULT_READ_ONLY_MESSAGE,
+    locks: createDefaultSystemLocks(),
     updatedAt: new Date().toISOString(),
     updatedBy: 'system@hcmute.edu.vn'
   };
@@ -41,6 +50,7 @@ function readLocalFallbackState(): GlobalReadOnlyState | null {
       return {
         readOnly: raw.readOnly,
         message: String(raw.message || DEFAULT_READ_ONLY_MESSAGE),
+        locks: normalizeSystemLocks(raw.locks),
         updatedAt: String(raw.updatedAt || new Date().toISOString()),
         updatedBy: String(raw.updatedBy || 'tcns@hcmute.edu.vn')
       };
@@ -77,6 +87,7 @@ export async function getGlobalReadOnlyState(forceFresh = false): Promise<Global
         ? {
             readOnly: raw.readOnly,
             message: String(raw.message || DEFAULT_READ_ONLY_MESSAGE),
+            locks: normalizeSystemLocks(raw.locks),
             updatedAt: String(raw.updatedAt || new Date().toISOString()),
             updatedBy: String(raw.updatedBy || 'tcns@hcmute.edu.vn')
           }
@@ -89,13 +100,16 @@ export async function getGlobalReadOnlyState(forceFresh = false): Promise<Global
 }
 
 export async function setGlobalReadOnlyState(params: {
-  readOnly: boolean;
+  readOnly?: boolean;
+  locks?: SystemLocksConfig;
   updatedBy: string;
   message?: string;
 }): Promise<GlobalReadOnlyState> {
+  const prev = await getGlobalReadOnlyState();
   const nextState: GlobalReadOnlyState = {
-    readOnly: Boolean(params.readOnly),
-    message: String(params.message || DEFAULT_READ_ONLY_MESSAGE).trim() || DEFAULT_READ_ONLY_MESSAGE,
+    readOnly: typeof params.readOnly === 'boolean' ? params.readOnly : prev.readOnly,
+    message: String(params.message || prev.message || DEFAULT_READ_ONLY_MESSAGE).trim() || DEFAULT_READ_ONLY_MESSAGE,
+    locks: params.locks ? normalizeSystemLocks(params.locks) : normalizeSystemLocks(prev.locks),
     updatedAt: new Date().toISOString(),
     updatedBy: String(params.updatedBy || 'tcns@hcmute.edu.vn').trim().toLowerCase()
   };
@@ -141,4 +155,55 @@ export async function checkGlobalReadOnly(caller: { isAdmin?: boolean } | null |
   const state = await getGlobalReadOnlyState();
   if (!state.readOnly) return null;
   return buildGlobalReadOnlyResponse(state);
+}
+
+/** Kiểm tra khóa nhập/sửa/nộp phiếu cá nhân theo vai trò (Cán bộ hoặc Lãnh đạo đơn vị). */
+export async function checkTicketInputLock(caller: { isAdmin?: boolean; role?: string } | null | undefined): Promise<NextResponse | null> {
+  if (caller?.isAdmin) return null;
+  const state = await getGlobalReadOnlyState();
+  if (state.readOnly) return buildGlobalReadOnlyResponse(state);
+  if (caller?.role === 'staff' && state.locks.ticketInput.staff) {
+    return NextResponse.json({ error: 'Phòng Tổ chức – Nhân sự đang tạm khóa chức năng nhập/chỉnh sửa phiếu đối với Cán bộ – Giảng viên.', code: 'LOCKED_TICKET_INPUT' }, { status: 403 });
+  }
+  if (caller?.role === 'unit_leader' && state.locks.ticketInput.unit_leader) {
+    return NextResponse.json({ error: 'Phòng Tổ chức – Nhân sự đang tạm khóa chức năng kê khai/chỉnh sửa phiếu cá nhân đối với Lãnh đạo đơn vị.', code: 'LOCKED_TICKET_INPUT' }, { status: 403 });
+  }
+  return null;
+}
+
+/** Kiểm tra khóa duyệt / điều chỉnh / sắp xếp phiếu đơn vị đối với Lãnh đạo đơn vị. */
+export async function checkTicketReviewLock(caller: { isAdmin?: boolean; role?: string } | null | undefined): Promise<NextResponse | null> {
+  if (caller?.isAdmin) return null;
+  const state = await getGlobalReadOnlyState();
+  if (state.readOnly) return buildGlobalReadOnlyResponse(state);
+  if (caller?.role === 'unit_leader' && state.locks.ticketReview.unit_leader) {
+    return NextResponse.json({ error: 'Phòng Tổ chức – Nhân sự đang tạm khóa quyền duyệt, điều chỉnh và sắp xếp phiếu đối với Lãnh đạo đơn vị.', code: 'LOCKED_TICKET_REVIEW' }, { status: 403 });
+  }
+  return null;
+}
+
+/** Kiểm tra khóa từng biểu cụ thể trên Bảng tính đối với Lãnh đạo đơn vị (chỉ chặn nếu biểu bị khóa có thay đổi). */
+export async function checkWorkbookSheetsLock(
+  caller: { isAdmin?: boolean; role?: string } | null | undefined,
+  prevData: Record<string, unknown> | undefined,
+  nextData: Record<string, unknown> | undefined
+): Promise<NextResponse | null> {
+  if (caller?.isAdmin || !nextData) return null;
+  const state = await getGlobalReadOnlyState();
+  if (state.readOnly) return buildGlobalReadOnlyResponse(state);
+  const lockedKeys = LOCKABLE_SHEET_ITEMS.filter((item) => state.locks.lockedSheets[item.key]);
+  if (lockedKeys.length === 0) return null;
+  const violated: string[] = [];
+  for (const item of lockedKeys) {
+    const prevStr = JSON.stringify(prevData?.[item.key as LockableSheetKey] ?? []);
+    const nextStr = JSON.stringify(nextData[item.key as LockableSheetKey] ?? []);
+    if (prevStr !== nextStr) violated.push(item.label);
+  }
+  if (violated.length > 0) {
+    return NextResponse.json(
+      { error: `Phòng Tổ chức – Nhân sự đang khóa chỉnh sửa các biểu: ${violated.join(', ')}.`, code: 'LOCKED_WORKBOOK_SHEET', lockedSheets: violated },
+      { status: 403 }
+    );
+  }
+  return null;
 }

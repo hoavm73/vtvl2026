@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
-import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkTicketReviewLock } from '@/services/storage/server-readonly-mode';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { parseTicketJsonWithGuard } from '@/services/tickets/ticket-route-helpers';
 import { saveLeaderTicketAdjustment } from '@/services/tickets/server-leader-adjust';
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (caller.isStaff) {
     return NextResponse.json({ error: 'Chỉ Lãnh đạo đơn vị hoặc Quản trị viên mới được điều chỉnh Cột 3.', code: 'FORBIDDEN_LEADER_ONLY' }, { status: 403 });
   }
-  const roErr = await checkGlobalReadOnly(caller);
+  const roErr = await checkTicketReviewLock(caller);
   if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;

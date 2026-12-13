@@ -25,7 +25,7 @@ import {
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
-import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkGlobalReadOnly, checkTicketInputLock, checkTicketReviewLock } from '@/services/storage/server-readonly-mode';
 export async function GET(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
-  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
+  const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   try {
     const parsed = await parseTicketJsonWithGuard(req);
     if (!parsed.ok) return parsed.response;
@@ -54,7 +54,6 @@ export async function POST(req: NextRequest) {
     if (body.status === 'approved' || body.status === 'Đã duyệt') return NextResponse.json({ error: 'Không được phép tự gán trạng thái Đã duyệt trực tiếp.', code: 'FORBIDDEN_DIRECT_APPROVAL' }, { status: 403 });
     if (!caller.isAdmin && reqUnit && String(reqUnit).toUpperCase() !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không thể lập phiếu cho đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
     if (!body.maNhiemVu || !body.tenCongViec || !body.maVtvl) return NextResponse.json({ error: 'Vui lòng chọn Mã nhiệm vụ, Mã vị trí việc làm và nhập Tên công việc.', code: 'MISSING_CORE_FIELDS' }, { status: 400 });
-
     const rateErr = enforceApiRateLimit('ticket_write', caller.email);
     if (rateErr) return rateErr;
     const effectiveUnit = caller.isAdmin && reqUnit ? String(reqUnit).toUpperCase() : caller.unitCode;
@@ -64,7 +63,6 @@ export async function POST(req: NextRequest) {
     const existing = body.id ? getTicketById(String(body.id)) : null;
     const preGuardErr = validateMutableTicket(existing, caller.email);
     if (preGuardErr) return preGuardErr;
-
     const existingCanon = existing ? toCanonicalStatus(existing.status) : null;
     const isUpdatingPending = Boolean(existing && (existingCanon === 'submitted' || existingCanon === 'resubmitted'));
     if (isUpdatingPending && (body.action === 'draft' || body.status === 'draft' || body.status === 'Nháp')) {
@@ -73,13 +71,11 @@ export async function POST(req: NextRequest) {
     const isSubmitting = body.action === 'submit' || body.status === 'Đã nộp' || body.status === 'submitted';
     const isResubmitting = body.action === 'resubmit' || body.status === 'Đã nộp lại' || body.status === 'resubmitted';
     const changeSummary = typeof body.changeSummary === 'string' ? body.changeSummary.trim() : undefined;
-
     if (isResubmitting && existingCanon !== 'changes_requested' && !isUpdatingPending) return NextResponse.json({ error: 'Chỉ phiếu có Yêu cầu bổ sung mới được nộp lại.', code: 'INVALID_STATUS_FOR_RESUBMIT' }, { status: 400 });
     if (isResubmitting && existingCanon === 'changes_requested' && !changeSummary) return NextResponse.json({ error: 'Vui lòng nhập Giải trình nội dung đã cập nhật trước khi nộp lại.', code: 'MISSING_CHANGE_SUMMARY' }, { status: 400 });
     if ((isSubmitting || isResubmitting || isUpdatingPending) && (!body.sanPham?.trim() || !body.chatLuong?.trim() || !body.canCu?.trim() || !Number(body.soSpNam) || !body.nguonSoLieu?.trim() || !Number(body.phutThucTe))) {
       return NextResponse.json({ error: 'Vui lòng điền đủ các trường bắt buộc (trừ các mục "nếu có") để nộp hoặc cập nhật phiếu.', code: 'MISSING_REQUIRED_FIELDS' }, { status: 400 });
     }
-
     return await withHeavyMutationBudget({ kind: 'ticket_mutation', op: 'submit_ticket', unitCode: effectiveUnit, actorEmail: caller.email }, () =>
       withCrossProcessLock(`ticket_unit_${effectiveUnit.toUpperCase()}`, async () => {
       if (idempotencyKey) {
@@ -211,7 +207,7 @@ export async function DELETE(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
-  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
+  const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
   const id = req.nextUrl.searchParams.get('id') || '';
@@ -251,7 +247,7 @@ export async function DELETE(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
-  const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
+  const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
   const parsed = await parseTicketJsonWithGuard(req);
@@ -281,6 +277,8 @@ export async function PATCH(req: NextRequest) {
     if (!parsed.ok) return parsed.response;
     const body = parsed.data;
     const act = String(body.action || '').trim();
+    const lockErr = (act === 'submit' || act === 'resubmit') ? await checkTicketInputLock(caller) : await checkTicketReviewLock(caller);
+    if (lockErr) return lockErr;
     const rateGroup = act === 'submit' || act === 'resubmit' ? 'ticket_write' : 'ticket_review';
     const rateErr = enforceApiRateLimit(rateGroup, caller.email);
     if (rateErr) return rateErr;

@@ -28,11 +28,9 @@ import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { shouldApplyRemoteWorkbook, persistUnitGridCache } from './workbook-sync-queue';
 import { useSystemReadOnly } from '@/services/context/use-system-readonly';
-
 interface ExcelWorkbookViewerProps {
   initialUnitCode?: string; requestedUnitCode?: string; initialSheet?: ExcelSheetKey; hideUnitSelector?: boolean; targetRowId?: string; targetField?: string;
 }
-
 export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCode, initialSheet, hideUnitSelector = false, targetRowId, targetField }: ExcelWorkbookViewerProps) {
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [showQualityModal, setShowQualityModal] = useState(false);
@@ -42,10 +40,8 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const [showD1Import, setShowD1Import] = useState(false);
   const [isImportingD1, setIsImportingD1] = useState(false);
   const [dirtySheets, setDirtySheets] = useState<Set<ExcelSheetKey>>(new Set());
-
   const markSheetDirty = (sheetKey: ExcelSheetKey) => setDirtySheets((p) => (p.has(sheetKey) ? p : new Set(p).add(sheetKey)));
   const clearSheetDirty = (sheetKey: ExcelSheetKey) => setDirtySheets((p) => { if (!p.has(sheetKey)) return p; const n = new Set(p); n.delete(sheetKey); return n; });
-
   const {
     session, isModalOpen, touchedCells, currentRevision, syncStatus, dataSource, remoteWorkbook, staleClientDetected, setStaleClientDetected,
     apiError, lastSyncedAt, markCellTouched, submitSession, updateSessionUnit, reloadLatestFromServer, forceOverwriteConflict, switchSession, closeModal, persistDataForSession
@@ -95,9 +91,10 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
 
   const activeMeta = EXCEL_SHEET_METAS[activeSheet];
   const activeRows = data[activeSheet] || [];
-  const { readOnly: isSystemReadOnly } = useSystemReadOnly();
+  const { readOnly: isSystemReadOnly, locks: systemLocks } = useSystemReadOnly();
   const isWorkbookLocked = remoteWorkbook?.status === 'approved' || remoteWorkbook?.status === 'archived';
-  const isReadOnlyViewer = session?.role === 'staff' || isWorkbookLocked || (isSystemReadOnly && !isAdmin);
+  const isSheetLockedByAdmin = !isAdmin && Boolean((systemLocks.lockedSheets as Record<string, boolean>)[activeSheet]);
+  const isReadOnlyViewer = session?.role === 'staff' || isWorkbookLocked || (isSystemReadOnly && !isAdmin) || isSheetLockedByAdmin;
   const effectiveC1Unlocked = !isWorkbookLocked && (isC1Unlocked || session?.role === 'admin' || session?.role === 'unit_leader');
 
   const a1Flow = useA1ExcelWorkflow({ unitCode, unitNameVi: currentUnit.nameVi, data, isReadOnly: isReadOnlyViewer, restoreWorkbookData, persistDataForSession });
@@ -237,7 +234,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
       {isReadOnlyViewer && (
         <div className="px-4 py-2.5 border-b border-amber-200 bg-amber-50 flex items-center gap-2 text-xs font-semibold text-amber-900">
           <Eye className="w-4 h-4 text-amber-700 shrink-0" />
-          <span>{isSystemReadOnly && !isAdmin ? 'Hệ thống đang bật chế độ chỉ đọc (Read-only) — chỉ Quản trị viên mới có quyền chỉnh sửa' : isWorkbookLocked ? 'Hồ sơ đơn vị đã khóa (Đã nộp / Đã phê duyệt) — chế độ chỉ xem' : 'Chế độ chỉ xem (Cán bộ – Giảng viên)'}</span>
+          <span>{isSystemReadOnly && !isAdmin ? 'Hệ thống đang bật chế độ chỉ đọc (Read-only) — chỉ Quản trị viên mới có quyền chỉnh sửa' : isSheetLockedByAdmin ? 'Biểu này đang được Phòng Tổ chức – Nhân sự khóa chỉnh sửa — chế độ chỉ xem' : isWorkbookLocked ? 'Hồ sơ đơn vị đã khóa (Đã nộp / Đã phê duyệt) — chế độ chỉ xem' : 'Chế độ chỉ xem (Cán bộ – Giảng viên)'}</span>
         </div>
       )}
 

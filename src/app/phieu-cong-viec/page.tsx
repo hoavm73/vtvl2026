@@ -20,6 +20,7 @@ import { syncOperatorAccountWithServer } from '@/services/auth/account-client';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
+import { useSystemReadOnly } from '@/services/context/use-system-readonly';
 
 export default function StaffWorkTicketsPage() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export default function StaffWorkTicketsPage() {
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null), [coordTicket, setCoordTicket] = useState<StaffWorkTicket | null>(null);
   const [prefillMissionCode, setPrefillMissionCode] = useState<string>('');
 
+  const { readOnly: isSystemReadOnly, locks: systemLocks } = useSystemReadOnly();
   const lastLoadedKeyRef = useRef<string>('');
   const isSyncingTokenRef = useRef(false);
 
@@ -199,6 +201,11 @@ export default function StaffWorkTicketsPage() {
     );
   }
 
+  const isTicketInputLocked = Boolean(
+    session.role !== 'admin' &&
+    (isSystemReadOnly || (session.role === 'staff' && systemLocks.ticketInput.staff) || (session.role === 'unit_leader' && systemLocks.ticketInput.unit_leader))
+  );
+
   return (
     <div className="min-h-screen bg-[#f8fbff] text-[#004776] p-3 sm:p-6 print:p-0 print:m-0 print:bg-white print:min-h-0">
       <div className={`max-w-[1440px] mx-auto space-y-4 print:space-y-0 print:max-w-none print:w-full ${(printTicket || detailTicket) ? 'print:hidden' : ''}`}>
@@ -215,6 +222,11 @@ export default function StaffWorkTicketsPage() {
 
         {(activeTab === 'my-tickets' || activeTab === 'create') && (
           <div className="space-y-4 print:space-y-0">
+            {isTicketInputLocked && (
+              <div className="px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-900 print:hidden">
+                Phòng Tổ chức – Nhân sự đang tạm khóa chức năng kê khai / chỉnh sửa phiếu đối với {session.role === 'unit_leader' ? 'Lãnh đạo đơn vị' : 'Cán bộ – Giảng viên'} (chỉ xem và in phiếu).
+              </div>
+            )}
             {myChangesRequestedTickets.length > 0 && (
               <ChangesRequestedAlertBanner
                 count={myChangesRequestedTickets.length}
@@ -224,7 +236,7 @@ export default function StaffWorkTicketsPage() {
               />
             )}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start print:block">
-              <div className="xl:col-span-6 min-w-0 print:w-full">
+              <div className={`xl:col-span-6 min-w-0 print:w-full ${isTicketInputLocked ? 'opacity-60 pointer-events-none select-none' : ''}`}>
                 <StaffTicketInlineForm
                   unitCode={session.unitCode} ownerEmail={session.email}
                   ownerName={session.displayName || session.email.split('@')[0]} ownerTitle={session.title}

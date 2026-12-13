@@ -143,9 +143,8 @@ export function UnitTicketsReviewList({
   const emptyText = mode === 'pending' ? 'Hiện tại không có phiếu nào đang chờ duyệt hoặc yêu cầu bổ sung.' : mode === 'approved' ? 'Chưa có phiếu nào được phê duyệt.' : mode === 'draft' ? 'Hiện tại không có phiếu nào đang lưu nháp.' : 'Không có phiếu công việc phù hợp điều kiện lọc.';
   const approvableTickets = useMemo(() => {
     if (!isLeader || !onBatchApprove) return [];
-    const curEmail = (currentUserEmail || '').toLowerCase();
-    return displayedTickets.filter((t) => { const c = toCanonicalStatus(t.status); return (c === 'submitted' || c === 'resubmitted') && !(currentUserRole === 'unit_leader' && t.ownerEmail.toLowerCase() === curEmail); });
-  }, [displayedTickets, isLeader, onBatchApprove, currentUserRole, currentUserEmail]);
+    return displayedTickets.filter((t) => { const c = toCanonicalStatus(t.status); return c === 'submitted' || c === 'resubmitted'; });
+  }, [displayedTickets, isLeader, onBatchApprove]);
   const approvableIdSet = useMemo(() => new Set(approvableTickets.map((t) => t.id)), [approvableTickets]);
   const selectedApprovable = useMemo(() => approvableTickets.filter((t) => selectedIds.has(t.id)), [approvableTickets, selectedIds]);
   const allApprovableSelected = approvableTickets.length > 0 && selectedApprovable.length === approvableTickets.length;

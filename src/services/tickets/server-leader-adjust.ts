@@ -10,14 +10,17 @@ import {
 import { isDatabaseConfigured, prisma } from '@/services/storage/prisma';
 import { isIsolatedLocalMode } from '@/services/storage/server-ticket-db';
 import {
+  allocateNextTaskCodeAsync,
   appendTicketStatusHistory,
   bumpTicketMutationWatermark,
   enrichTicket,
   getTicketById,
+  getTicketsByUnit,
   loadTickets,
   persistTickets,
   syncSingleTicketFromSupabase
 } from '@/services/storage/server-ticket-store';
+import { recordReplacedWorkCode } from '@/services/storage/server-coordination-store';
 import { applyTicketsToSheetArrays, syncUnitWorkbookIfRevisionChanged } from '@/services/storage/server-ticket-merge-helpers';
 import { recalculateGridFormulas } from '@/components/excel-grid/excel-grid-formulas';
 import { getOrCreateWorkbook, normalizeEmail, saveServerWorkbookAndPersist, withUnitWorkbookLock } from '@/services/storage/server-workbook-store';
@@ -73,8 +76,22 @@ export async function saveLeaderTicketAdjustment(
     };
   }
 
+  const prevEffMission = String(existing.leaderAdjustments?.fields?.maNhiemVu || existing.maNhiemVu || '').trim();
+  const nextEffMission = String(nextAdj?.fields?.maNhiemVu || existing.maNhiemVu || '').trim();
+  const oldWorkCode = String(existing.maCongViec || '').trim();
+  const prefixMismatch = Boolean(nextEffMission && oldWorkCode && !oldWorkCode.toUpperCase().startsWith(`${nextEffMission.toUpperCase()}.`));
+  const missionChanged = Boolean(nextEffMission && (prevEffMission.toUpperCase() !== nextEffMission.toUpperCase() || prefixMismatch));
+  let newWorkCode = oldWorkCode;
+
+  if (missionChanged) {
+    const curWb = getOrCreateWorkbook(uc, '01/10/2025–30/9/2026', params.actorEmail);
+    newWorkCode = await allocateNextTaskCodeAsync(uc, nextEffMission, curWb.data.A2 || [], getTicketsByUnit(uc, true), existing.id);
+  }
+  const codeReallocated = Boolean(missionChanged && oldWorkCode && newWorkCode && oldWorkCode !== newWorkCode);
+
   const updatedTicket: StaffWorkTicket = {
     ...existing,
+    maCongViec: newWorkCode || existing.maCongViec,
     leaderAdjustments: nextAdj,
     updatedAt: nowIso
   };
@@ -83,6 +100,7 @@ export async function saveLeaderTicketAdjustment(
     await prisma.staff_work_tickets.update({
       where: { id: existing.id },
       data: {
+        ...(codeReallocated ? { ma_cong_viec: newWorkCode } : {}),
         leader_adjustments: (nextAdj ? nextAdj : Prisma.DbNull) as unknown as Prisma.InputJsonValue,
         updated_at: new Date(nowIso)
       }
@@ -95,18 +113,44 @@ export async function saveLeaderTicketAdjustment(
   persistTickets();
 
   const curCanon = toCanonicalStatus(existing.status);
+  if (codeReallocated) {
+    recordReplacedWorkCode({
+      surveyId: updatedTicket.id,
+      unitCode: uc,
+      oldMissionCode: prevEffMission,
+      newMissionCode: nextEffMission,
+      oldWorkCode,
+      newWorkCode,
+      status: 'replaced',
+      ticketStatusAtChange: curCanon,
+      previousVersionNo: existing.currentVersionNo || 1,
+      currentVersionNo: existing.currentVersionNo || 1,
+      actorEmail: params.actorEmail,
+      actorRole: params.actorRole,
+      replacedAt: nowIso
+    });
+  }
+
+  const codeNote = codeReallocated
+    ? `Đổi Mã nhiệm vụ ${prevEffMission} → ${nextEffMission}; cấp lại Mã công việc ${oldWorkCode} → ${newWorkCode}.`
+    : '';
+  const historyReason = params.clear
+    ? [codeNote, 'Hủy nội dung điều chỉnh Cột 3 (quay về bản khai gốc của cán bộ)'].filter(Boolean).join(' ')
+    : [codeNote, reason].filter(Boolean).join(' ');
+
   await appendTicketStatusHistory(updatedTicket, {
     surveyId: updatedTicket.id,
     fromStatus: curCanon,
     toStatus: curCanon,
-    action: params.clear ? 'LEADER_ADJUST_CLEAR' : 'LEADER_ADJUST',
-    reason: params.clear ? 'Hủy nội dung điều chỉnh Cột 3 (quay về bản khai gốc của cán bộ)' : reason,
+    action: params.clear ? 'LEADER_ADJUST_CLEAR' : (codeReallocated ? 'CHANGE_MISSION_CODE' : 'LEADER_ADJUST'),
+    reason: historyReason,
     actorId: params.actorEmail,
     actorRole: params.actorRole,
-    unitId: uc
+    unitId: uc,
+    ...(codeReallocated ? { oldMissionCode: prevEffMission, newMissionCode: nextEffMission, oldWorkCode, newWorkCode } : {})
   }).catch(() => {});
 
-  // Nếu phiếu đã duyệt & đã đưa vào A2/B1 → tự động cập nhật ngay dòng A2 & B1 trên bảng tính đơn vị
+  // Nếu phiếu đã duyệt & đã đưa vào A2/B1 → tự động cập nhật ngay dòng A2 & B1 (xóa mã cũ, cập nhật B2_CT/B2 nếu có)
   let workbookSynced = false;
   if (curCanon === 'approved' && updatedTicket.isMergedToB1B2) {
     const unit = findHcmuteUnit(uc);
@@ -114,6 +158,12 @@ export async function saveLeaderTicketAdjustment(
       await syncUnitWorkbookIfRevisionChanged(unit.code);
       const wb = getOrCreateWorkbook(unit.code, '01/10/2025–30/9/2026', params.actorEmail);
       const { nextData } = applyTicketsToSheetArrays(wb.data, [updatedTicket]);
+      if (codeReallocated) {
+        nextData.A2 = (nextData.A2 || []).filter((r) => String(r.maCongViec || '').trim() !== oldWorkCode || r.sourceTicketId === updatedTicket.id);
+        nextData.B1 = (nextData.B1 || []).filter((r) => String(r.maCongViec || '').trim() !== oldWorkCode || r.sourceTicketId === updatedTicket.id);
+        nextData.B2_CT = (nextData.B2_CT || []).map((r) => (String(r.maCongViec || '').trim() === oldWorkCode ? { ...r, maCongViec: newWorkCode } : r));
+        nextData.B2 = (nextData.B2 || []).map((r) => (String(r.maCongViec || '').trim() === oldWorkCode ? { ...r, maCongViec: newWorkCode } : r));
+      }
       const updatedData = recalculateGridFormulas(nextData, unit.code, unit.nameVi);
       const saved = await saveServerWorkbookAndPersist({
         workbookId: wb.id,
@@ -122,7 +172,7 @@ export async function saveLeaderTicketAdjustment(
         actorEmail: params.actorEmail,
         changeSummary: params.clear
           ? `[Khôi phục bản gốc Cột 2] ${updatedTicket.maCongViec}`
-          : `[Lãnh đạo điều chỉnh Cột 3] ${updatedTicket.maCongViec}: ${reason}`,
+          : `[Lãnh đạo điều chỉnh Cột 3] ${codeReallocated ? `${oldWorkCode} → ${newWorkCode}` : updatedTicket.maCongViec}: ${reason}`,
         unitCode: unit.code
       });
       if (!saved.conflict) workbookSynced = true;
@@ -146,5 +196,5 @@ export async function saveLeaderTicketAdjustment(
   });
   void persistAuditLogToSupabase(audit).catch(() => {});
 
-  return { ok: true, ticket: enrichTicket(updatedTicket), workbookSynced };
+  return { ok: true, ticket: enrichTicket(getTicketById(updatedTicket.id) || updatedTicket), workbookSynced };
 }

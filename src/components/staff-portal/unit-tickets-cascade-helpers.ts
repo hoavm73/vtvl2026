@@ -1,5 +1,6 @@
 import { getQd2266A1RowsForUnit } from '../../configs/hcmute-qd2266-missions';
 import { StaffWorkTicket, toCanonicalStatus } from '../../types/staff-ticket';
+import { getEffectiveTicketValues } from '../../services/tickets/leader-adjustment-helpers';
 import type { ShadcnSelectOption } from '../ui/ShadcnSelect';
 
 export type PendingSubFilter = 'ALL' | 'WAITING' | 'SUBMITTED_NEW' | 'RESUBMITTED' | 'CHANGES';
@@ -24,7 +25,7 @@ function truncateLabel(text: string, maxLen = 44): string {
 }
 
 export function getTicketMissionKey(t: StaffWorkTicket): string {
-  const code = (t.maNhiemVu || '').trim();
+  const code = (getEffectiveTicketValues(t).maNhiemVu || '').trim();
   return code || NO_MISSION_KEY;
 }
 

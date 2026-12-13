@@ -7,6 +7,7 @@ import { UnitTicketsDuplicateBar } from './UnitTicketsDuplicateBar';
 import { TicketListSkeleton } from '@/components/ui/Skeleton';
 import { ApprovedSubFilter, PendingSubFilter, UnitReviewMode, UnitTicketsFilterBar } from './UnitTicketsFilterBar';
 import { buildPendingCascadeState } from './unit-tickets-cascade-helpers';
+import { getEffectiveTicketValues } from '@/services/tickets/leader-adjustment-helpers';
 import { UnitTicketCard, UnitTicketCardHandlers } from './UnitTicketCard';
 import { UnitTicketsMissionView, UnitTicketsViewMode } from './UnitTicketsMissionView';
 import { buildTicketDuplicateIndex, DuplicateSimilarityThreshold, filterAndGroupDuplicateTickets } from '@/services/tickets/ticket-duplicate-helpers';
@@ -29,7 +30,7 @@ interface UnitTicketsReviewListProps extends UnitTicketCardHandlers {
   onReorderMission?: (unitCode: string, missionCode: string, orderedIds: string[]) => Promise<boolean>;
 }
 
-const sameMission = (t: StaffWorkTicket, code: string) => String(t.maNhiemVu || '').trim().toUpperCase() === code.toUpperCase();
+const sameMission = (t: StaffWorkTicket, code: string) => String(getEffectiveTicketValues(t).maNhiemVu || '').trim().toUpperCase() === code.toUpperCase();
 
 export function UnitTicketsReviewList({
   tickets, loading, currentUserRole, currentUserEmail, mode = 'all', unitFilter: controlledUnitFilter,
@@ -115,10 +116,13 @@ export function UnitTicketsReviewList({
     }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      list = list.filter((t) =>
-        t.tenCongViec.toLowerCase().includes(q) || t.maCongViec.toLowerCase().includes(q) || (t.sanPham || '').toLowerCase().includes(q) ||
-        (t.maNhiemVu || '').toLowerCase().includes(q) || t.ownerName.toLowerCase().includes(q) || t.ownerEmail.toLowerCase().includes(q)
-      );
+      list = list.filter((t) => {
+        const eff = getEffectiveTicketValues(t);
+        return t.tenCongViec.toLowerCase().includes(q) || eff.tenCongViec.toLowerCase().includes(q) || t.maCongViec.toLowerCase().includes(q) ||
+          (t.sanPham || '').toLowerCase().includes(q) || (eff.sanPham || '').toLowerCase().includes(q) ||
+          (t.maNhiemVu || '').toLowerCase().includes(q) || (eff.maNhiemVu || '').toLowerCase().includes(q) ||
+          t.ownerName.toLowerCase().includes(q) || t.ownerEmail.toLowerCase().includes(q);
+      });
     }
     return list;
   }, [unitScopedTickets, mode, pendingCascade, approvedSubFilter, statusFilter, ownerFilter, missionFilter, search]);
@@ -154,7 +158,7 @@ export function UnitTicketsReviewList({
 
   const renderCard = (t: StaffWorkTicket) => (
     <UnitTicketCard
-      key={t.id} ticket={t} missionName={resolveMissionName(t.maNhiemVu, t.unitCode, t)}
+      key={t.id} ticket={t} missionName={resolveMissionName(getEffectiveTicketValues(t).maNhiemVu, t.unitCode, t)}
       isLeader={isLeader} currentUserRole={currentUserRole} currentUserEmail={currentUserEmail}
       selectable={approvableIdSet.has(t.id)} selected={selectedIds.has(t.id)} onToggleSelect={toggleSelectOne}
       dupMeta={duplicateIndex.byTicketId.get(t.id)} duplicateOnly={duplicateOnly} {...handlers}

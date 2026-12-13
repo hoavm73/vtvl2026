@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, ArrowUpDown, Plus } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
+import { getEffectiveTicketValues } from '@/services/tickets/leader-adjustment-helpers';
 import { MissionSummary, NO_MISSION_CODE, compareMissionCodes } from '@/services/tickets/ticket-mission-helpers';
 import { MissionReorderPanel } from './MissionReorderPanel';
 
@@ -25,7 +26,7 @@ export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReor
   const ticketsByMission = useMemo(() => {
     const map = new Map<string, StaffWorkTicket[]>();
     for (const t of tickets) {
-      const code = String(t.maNhiemVu || '').trim().toUpperCase() || NO_MISSION_CODE;
+      const code = String(getEffectiveTicketValues(t).maNhiemVu || '').trim().toUpperCase() || NO_MISSION_CODE;
       const arr = map.get(code);
       if (arr) arr.push(t);
       else map.set(code, [t]);

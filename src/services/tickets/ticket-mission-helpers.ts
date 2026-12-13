@@ -1,5 +1,6 @@
 import { getQd2266A1RowsForUnit } from '@/configs/hcmute-qd2266-missions';
 import { StaffWorkTicket, toCanonicalStatus } from '@/types/staff-ticket';
+import { getEffectiveTicketValues } from './leader-adjustment-helpers';
 
 export const NO_MISSION_CODE = '__NO_MISSION__';
 
@@ -82,7 +83,8 @@ export function buildMissionSummaries(
 ): MissionSummary[] {
   const map = new Map<string, MissionSummary>();
   for (const t of tickets) {
-    const code = String(t.maNhiemVu || '').trim().toUpperCase() || NO_MISSION_CODE;
+    const eff = getEffectiveTicketValues(t);
+    const code = String(eff.maNhiemVu || '').trim().toUpperCase() || NO_MISSION_CODE;
     let s = map.get(code);
     if (!s) {
       s = { code, name: resolveName(code, t.unitCode, t), count: 0, hours: 0, approved: 0, pending: 0, draft: 0, isEmpty: false };
@@ -91,7 +93,7 @@ export function buildMissionSummaries(
       s.name = resolveName(code, t.unitCode, t);
     }
     s.count += 1;
-    s.hours += getTicketHours(t);
+    s.hours += eff.totalHours;
     const c = toCanonicalStatus(t.status);
     if (c === 'approved') s.approved += 1;
     else if (c === 'draft') s.draft += 1;

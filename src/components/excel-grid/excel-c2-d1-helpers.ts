@@ -146,6 +146,7 @@ export function normalizeD1Rows(
     return {
       ...r,
       maNguonLuc,
+      hoVaTen: String(r.hoVaTen ?? r.hoTen ?? '').trim(),
       loaiNhanLuc,
       gioQuyDoiNam,
       gioChoVtvl,

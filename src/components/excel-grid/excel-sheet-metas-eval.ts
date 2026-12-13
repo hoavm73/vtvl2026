@@ -57,17 +57,18 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     guideDesc: 'Biểu 9 (Bước 7 nghiệp vụ): Kê khai phân bổ nguồn lực theo Mã CBVC (11 cột chuẩn HD07), tự động đối chiếu quỹ giờ chuẩn năm từ C1 và cảnh báo vượt quỹ giờ.',
     ruleHint: 'Mỗi cá nhân chốt ngày 30/9/2026 dùng một Mã CBVC duy nhất; tổng Giờ dành cho VTVL (Cột E) + Giờ việc khác (Cột F) không được vượt Giờ quy đổi/năm (Cột D).',
     columns: [
-      { colLetter: 'A', field: 'maNguonLuc', headerName: 'Mã CBVC', width: '150px', required: true },
-      { colLetter: 'B', field: 'maVtvl', headerName: 'Mã VTVL', width: '140px', type: 'select', required: true, dynamicOptionsKey: 'vtvlList' },
-      { colLetter: 'C', field: 'loaiNhanLuc', headerName: 'Loại nhân lực', width: '150px', type: 'select', required: true, selectOptions: ['Viên chức', 'Hợp đồng lao động', 'Hợp đồng khoán việc', 'Thuê dịch vụ'] },
-      { colLetter: 'D', field: 'gioQuyDoiNam', headerName: 'Giờ quy đổi/năm (tự lấy)', width: '140px', type: 'number', isFormula: true, formulaHint: '=IF(ISNUMBER(K),K,INDEX(C1!E,MATCH(B,C1!A,0)))' },
-      { colLetter: 'E', field: 'gioChoVtvl', headerName: 'Giờ dành cho VTVL', width: '130px', type: 'number', required: true },
-      { colLetter: 'F', field: 'gioViecKhac', headerName: 'Giờ việc khác', width: '120px', type: 'number', required: true },
-      { colLetter: 'G', field: 'noiTinhBc', headerName: 'Nơi tính BC', width: '200px', required: true },
-      { colLetter: 'H', field: 'nguon', headerName: 'Nguồn', width: '220px', required: true },
-      { colLetter: 'I', field: 'trangThai', headerName: 'Trạng thái', width: '150px', type: 'select', required: true, selectOptions: ['Đã kiểm chứng', 'Chưa kiểm chứng', 'Đang rà soát'] },
-      { colLetter: 'J', field: 'canhBao', headerName: 'Cảnh báo', width: '150px', type: 'status', isFormula: true, formulaHint: '=IF(A="","",IF(COUNTIF(A:A,A)>1,"TRÙNG MÃ CBVC",IF(G="","THIẾU NƠI TÍNH BIÊN CHẾ",IF(OR(D="",E="",F="",H="",I<>"Đã kiểm chứng"),"Chưa đủ căn cứ",IF(E+F>D,"Vượt quỹ giờ","Đạt")))))' },
-      { colLetter: 'K', field: 'gioRieng', headerName: 'Giờ riêng theo chế độ', width: '140px', type: 'number' }
+      { colLetter: 'A', field: 'maNguonLuc', headerName: 'Mã VC, NLĐ', width: '150px', required: true },
+      { colLetter: 'B', field: 'hoVaTen', headerName: 'Họ và tên', width: '200px' },
+      { colLetter: 'C', field: 'maVtvl', headerName: 'Mã VTVL', width: '140px', type: 'select', required: true, dynamicOptionsKey: 'vtvlList' },
+      { colLetter: 'D', field: 'loaiNhanLuc', headerName: 'Loại nhân lực', width: '150px', type: 'select', required: true, selectOptions: ['Viên chức', 'Hợp đồng lao động', 'Hợp đồng khoán việc', 'Thuê dịch vụ'] },
+      { colLetter: 'E', field: 'gioQuyDoiNam', headerName: 'Giờ quy đổi/năm (tự lấy)', width: '140px', type: 'number', isFormula: true, formulaHint: '=IF(ISNUMBER(L),L,INDEX(C1!E,MATCH(C,C1!A,0)))' },
+      { colLetter: 'F', field: 'gioChoVtvl', headerName: 'Giờ dành cho VTVL', width: '130px', type: 'number', required: true },
+      { colLetter: 'G', field: 'gioViecKhac', headerName: 'Giờ việc khác', width: '120px', type: 'number', required: true },
+      { colLetter: 'H', field: 'noiTinhBc', headerName: 'Nơi tính BC', width: '200px', required: true },
+      { colLetter: 'I', field: 'nguon', headerName: 'Nguồn', width: '220px', required: true },
+      { colLetter: 'J', field: 'trangThai', headerName: 'Trạng thái', width: '150px', type: 'select', required: true, selectOptions: ['Đã kiểm chứng', 'Chưa kiểm chứng', 'Đang rà soát'] },
+      { colLetter: 'K', field: 'canhBao', headerName: 'Cảnh báo', width: '150px', type: 'status', isFormula: true, formulaHint: '=IF(A="","",IF(COUNTIF(A:A,A)>1,"TRÙNG MÃ CBVC",IF(H="","THIẾU NƠI TÍNH BIÊN CHẾ",IF(OR(E="",F="",G="",I="",J<>"Đã kiểm chứng"),"Chưa đủ căn cứ",IF(F+G>E,"Vượt quỹ giờ","Đạt")))))' },
+      { colLetter: 'L', field: 'gioRieng', headerName: 'Giờ riêng theo chế độ', width: '140px', type: 'number' }
     ]
   },
   DU_BAO: {

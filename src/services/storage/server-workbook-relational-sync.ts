@@ -94,7 +94,7 @@ export function buildWorkbookRelationalPayload(wb: ServerWorkbook) {
     const stdH = Number(r.gioQuyDoiNam) || 1904;
     const pct = stdH > 0 && Number(r.gioChoVtvl) > 0 ? Math.min(100, Math.round((Number(r.gioChoVtvl) / stdH) * 10000) / 100) : 100;
     const loaiRaw = String(r.loaiNhanLuc || r.loaiHopDong || '');
-    d1Rows.set(id, { ma_nguon_luc: id, ma_don_vi: unitCode, ma_vtvl: vtvl, ho_va_ten: String(r.hoTen || resourceCode), chuc_danh_hien_giu: String(r.noiTinhBc || r.ngachVienChuc || unitCode), ma_ngach_chuc_danh: String(r.maSoNgach || r.trangThai || 'HD07'), loai_nhan_luc: VALID_LOAI_NL.has(loaiRaw) ? loaiRaw : 'Viên chức', ty_le_phan_bo_chinh: pct, gio_quy_doi_nam: stdH, canh_bao_d1: String(r.canhBao || 'ĐẠT'), updated_at: nowIso });
+    d1Rows.set(id, { ma_nguon_luc: id, ma_don_vi: unitCode, ma_vtvl: vtvl, ho_va_ten: String(r.hoVaTen || r.hoTen || resourceCode), chuc_danh_hien_giu: String(r.noiTinhBc || r.ngachVienChuc || unitCode), ma_ngach_chuc_danh: String(r.maSoNgach || r.trangThai || 'HD07'), loai_nhan_luc: VALID_LOAI_NL.has(loaiRaw) ? loaiRaw : 'Viên chức', ty_le_phan_bo_chinh: pct, gio_quy_doi_nam: stdH, canh_bao_d1: String(r.canhBao || 'ĐẠT'), updated_at: nowIso });
   });
   const duBaoRows: Record<string, unknown>[] = [], duBaoKeys = new Set<string>();
   for (const r of wb.data?.DU_BAO || []) {

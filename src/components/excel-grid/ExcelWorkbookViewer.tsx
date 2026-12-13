@@ -21,6 +21,7 @@ import { A1ExcelToolbarActions } from './A1ExcelToolbarActions';
 import { A1ImportModal } from './A1ImportModal';
 import { D1ExcelToolbarActions } from './D1ExcelToolbarActions';
 import { D1ImportModal } from './D1ImportModal';
+import { D2YearlySummaryPanel } from './D2YearlySummaryPanel';
 import { downloadD1TemplateExcel, exportD1RowsToExcel } from '@/services/d1/d1-excel-service';
 import { recalculateGridFormulas } from './excel-grid-formulas';
 import { validateWorkbookData } from '@/services/validation';
@@ -253,6 +254,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         onDeleteRow={(rowId) => { if (isReadOnlyViewer) return false; const ok = deleteRow(activeSheet, rowId); if (ok) markSheetDirty(activeSheet); return ok; }}
         onSaveSheet={handleSave} onSaveAndNext={handleSaveAndNext} canNext={activeSheetIndex < currentSheetOrder.length - 1}
       />
+      {activeSheet === 'D2' && <D2YearlySummaryPanel rows={activeRows} c1Rows={data.C1 || []} />}
 
       <GuidanceDrawerModal isOpen={showGuidanceModal} onClose={() => setShowGuidanceModal(false)} meta={activeMeta} />
       <C1AdminLockModal isOpen={showUnlockModal} onClose={() => setShowUnlockModal(false)} onUnlock={unlockC1} />

@@ -21,7 +21,8 @@ function parseRetryDelayMs(res: Response | null, attempt: number): number {
 export async function fetchWithRetry(
   input: string,
   init: RequestInit = {},
-  maxRetries = 3
+  maxRetries = 3,
+  timeoutMs = 18000
 ): Promise<Response> {
   const method = String(init.method || 'GET').toUpperCase();
   const headers = new Headers(init.headers || {});
@@ -32,7 +33,7 @@ export async function fetchWithRetry(
   let lastError: unknown = null;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 18000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
       const res = await fetch(input, {
         ...init,

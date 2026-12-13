@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Lock, Unlock, Shield, X, Loader2, CheckCircle2, FileText, Table2 } from 'lucide-react';
 import {
   LOCKABLE_SHEET_ITEMS,
@@ -37,7 +38,7 @@ export function AdminLocksModal({ isOpen, readOnly, locks, saving, onClose, onSa
     setSavedNotice(false);
   }, [isOpen, readOnly, locks]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const toggleSheet = (key: LockableSheetKey) => {
     setDraftLocks((prev) => ({ ...prev, lockedSheets: { ...prev.lockedSheets, [key]: !prev.lockedSheets[key] } }));
@@ -69,8 +70,8 @@ export function AdminLocksModal({ isOpen, readOnly, locks, saving, onClose, onSa
     setDraftLocks(createDefaultSystemLocks());
   };
 
-  return (
-    <div className="fixed inset-0 z-[120] bg-[#004776]/35 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] bg-[#004776]/35 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white w-full max-w-2xl rounded-2xl border border-[#dbe7f4] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-[#e2ecf6] flex items-center justify-between gap-3 bg-[#f8fbff]">
           <div className="flex items-center gap-2.5">
@@ -221,6 +222,7 @@ export function AdminLocksModal({ isOpen, readOnly, locks, saving, onClose, onSa
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

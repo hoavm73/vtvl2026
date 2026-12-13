@@ -151,10 +151,9 @@ export default function UnitTicketsManagementPage() {
 
   const sendPatchAction = async (payload: Record<string, unknown>) => {
     if (!session) return false;
-    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-actor-email': session.email };
-    if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await resolveAuthHeaders(session)) };
     try {
-      const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) });
+      const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) }, 2, 30000);
       if (res.ok) { loadTicketsData(session, false); return true; }
       const err = await readJsonSafe<{ error?: string }>(res);
       alert(err?.error || `Thao tác xử lý phiếu không thành công (HTTP ${res.status}).`);
@@ -174,8 +173,7 @@ export default function UnitTicketsManagementPage() {
   const handleBatchApprove = async (targetTickets: StaffWorkTicket[]) => {
     if (!session || targetTickets.length === 0) return;
     if (!window.confirm(`Xác nhận phê duyệt hàng loạt ${targetTickets.length} phiếu đã chọn và tự động đưa vào Biểu A2 & B1?`)) return;
-    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-actor-email': session.email };
-    if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await resolveAuthHeaders(session)) };
     try {
       const res = await fetchWithRetry('/api/tickets', {
         method: 'PATCH',
@@ -185,7 +183,7 @@ export default function UnitTicketsManagementPage() {
           ticketIds: targetTickets.map((t) => t.id),
           unitCode: targetTickets[0]?.unitCode
         })
-      });
+      }, 0, 60000);
       const json = await readJsonSafe<{ ok?: boolean; approvedCount?: number; failed?: string[]; error?: string }>(res);
       await loadTicketsData(session, true);
       if (!res.ok) {

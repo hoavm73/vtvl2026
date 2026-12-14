@@ -16,7 +16,7 @@ interface StaffTicketModernFormProps {
   maVtvlPhoiHop: string;
   coordinationNote: string;
   coordinatedVtvls: CoordinatedVtvlEntry[];
-  sanPham: string;
+  sanPham: string; donViTinh?: string;
   chatLuong: string;
   canCu: string;
   soSpNam: string;
@@ -31,7 +31,7 @@ interface StaffTicketModernFormProps {
   onChangeVtvlPhoiHop: (val: string) => void;
   onChangeCoordinationNote: (val: string) => void;
   onChangeCoordinatedVtvls: (items: CoordinatedVtvlEntry[]) => void;
-  onChangeSanPham: (val: string) => void;
+  onChangeSanPham: (val: string) => void; onChangeDonViTinh?: (val: string) => void;
   onChangeChatLuong: (val: string) => void;
   onChangeCanCu: (val: string) => void;
   onChangeSoSp: (val: string) => void;
@@ -169,9 +169,8 @@ export function StaffTicketModernForm(props: StaffTicketModernFormProps) {
               Sản phẩm đầu ra cụ thể *
             </label>
             <ProductCatalogField
-              id="field-san-pham"
-              value={props.sanPham}
-              onChange={props.onChangeSanPham}
+              id="field-san-pham" value={props.sanPham} onChange={props.onChangeSanPham}
+              donViTinh={props.donViTinh} onChangeDonViTinh={props.onChangeDonViTinh}
               placeholder="Ví dụ: Kế hoạch giảng dạy được phê duyệt..."
               className={textareaClass(props.sanPham)}
             />

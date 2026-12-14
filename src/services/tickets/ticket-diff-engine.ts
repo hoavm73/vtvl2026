@@ -109,7 +109,7 @@ export function buildTicketSnapshot(
       overrides?.tenVtvlPhoiHopSnapshot ?? (maVtvlPhoiHop ? resolveVtvlName(maVtvlPhoiHop) : undefined),
     coordinationNote: normalizeText(ticket.coordinationNote) || undefined,
     coordinatedVtvls: normalizeCoordinatedVtvls(ticket.coordinatedVtvls, unitCode),
-    sanPham: normalizeText(ticket.sanPham),
+    sanPham: normalizeText(ticket.sanPham), donViTinh: normalizeText(ticket.donViTinh) || undefined,
     chatLuong: normalizeText(ticket.chatLuong),
     canCu: normalizeText(ticket.canCu),
     soSpNam: normalizeNumber(ticket.soSpNam),
@@ -227,6 +227,7 @@ export function computeTicketVersionDiff(
   compareTextField(diffs, 'maCongViec', 'Mã công việc', prevSnapshot.maCongViec || '', currSnapshot.maCongViec || '');
   compareTextField(diffs, 'tenCongViec', 'Tên công việc cụ thể', prevSnapshot.tenCongViec || '', currSnapshot.tenCongViec || '');
   compareTextField(diffs, 'sanPham', 'Sản phẩm đầu ra', prevSnapshot.sanPham || '', currSnapshot.sanPham || '');
+  compareTextField(diffs, 'donViTinh', 'Đơn vị tính', prevSnapshot.donViTinh || '', currSnapshot.donViTinh || '');
   compareTextField(diffs, 'chatLuong', 'Yêu cầu chất lượng / Tiêu chuẩn', prevSnapshot.chatLuong || '', currSnapshot.chatLuong || '');
   compareTextField(diffs, 'canCu', 'Căn cứ pháp lý / Minh chứng', prevSnapshot.canCu || '', currSnapshot.canCu || '');
 

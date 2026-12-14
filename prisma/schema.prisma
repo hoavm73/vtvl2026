@@ -616,6 +616,7 @@ model staff_work_tickets {
   ma_vtvl                                                                    String                          @db.VarChar(50)
   ma_vtvl_phoi_hop                                                           String?                         @default("") @db.VarChar(500)
   san_pham                                                                   String?                         @default("")
+  don_vi_tinh                                                                String?                         @default("") @db.VarChar(120)
   chat_luong                                                                 String?                         @default("")
   can_cu                                                                     String?                         @default("")
   so_sp_nam                                                                  Decimal                         @default(0) @db.Decimal

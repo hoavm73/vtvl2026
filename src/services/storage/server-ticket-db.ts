@@ -57,7 +57,7 @@ export interface DbTicketRow {
   id: string; unit_code: string; unit_id?: string | null; owner_email: string; owner_id?: string | null;
   owner_name?: string; owner_title?: string; status?: string; ma_nhiem_vu?: string;
   ma_cong_viec: string; ma_vtvl?: string; ma_vtvl_phoi_hop?: string | null; ten_cong_viec: string;
-  san_pham?: string | null; chat_luong?: string | null; can_cu?: string | null; so_sp_nam?: unknown;
+  san_pham?: string | null; don_vi_tinh?: string | null; chat_luong?: string | null; can_cu?: string | null; so_sp_nam?: unknown;
   phut_thuc_te?: unknown; gio_bo_sung?: unknown; nguon_so_lieu?: string | null;
   coordination_note?: string | null; coordinated_vtvls?: unknown; coordinated_tasks?: unknown;
   source_ticket_id?: string | null; submitted_at?: Date | string | null; resubmitted_at?: Date | string | null;
@@ -80,7 +80,7 @@ export function mapDbRowToTicket(row: DbTicketRow): StaffWorkTicket {
     maVtvlPhoiHop: row.ma_vtvl_phoi_hop || '',
     coordinatedVtvls: Array.isArray(row.coordinated_vtvls) ? (row.coordinated_vtvls as StaffWorkTicket['coordinatedVtvls']) : undefined,
     coordinationNote: row.coordination_note || undefined,
-    sanPham: row.san_pham || '', chatLuong: row.chat_luong || '', canCu: row.can_cu || '',
+    sanPham: row.san_pham || '', donViTinh: row.don_vi_tinh || undefined, chatLuong: row.chat_luong || '', canCu: row.can_cu || '',
     soSpNam: Number(row.so_sp_nam) || 0, nguonSoLieu: row.nguon_so_lieu || '',
     phutThucTe: Number(row.phut_thuc_te) || 0, gioBoSung: Number(row.gio_bo_sung) || 0,
     coordinatedTasks: Array.isArray(row.coordinated_tasks) ? row.coordinated_tasks : [],
@@ -137,7 +137,7 @@ export async function persistTicketToSupabase(ticket: StaffWorkTicket, isNewInse
     coordinated_vtvls: (ticket.coordinatedVtvls || []) as unknown as Prisma.InputJsonValue,
     coordination_note: ticket.coordinationNote || '',
     ten_cong_viec: ticket.tenCongViec,
-    san_pham: ticket.sanPham || '',
+    san_pham: ticket.sanPham || '', don_vi_tinh: ticket.donViTinh || '',
     chat_luong: ticket.chatLuong || '',
     can_cu: ticket.canCu || '',
     so_sp_nam: Number(ticket.soSpNam) || 0,

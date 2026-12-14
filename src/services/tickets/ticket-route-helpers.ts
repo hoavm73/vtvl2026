@@ -160,6 +160,7 @@ export function isSameEditablePayload(
     (ex.coordinationNote || '').trim() === String(body.coordinationNote || '').trim() &&
     JSON.stringify(ex.coordinatedVtvls || []) === JSON.stringify(nextCoord) &&
     (ex.sanPham || '').trim() === String(body.sanPham || '').trim() &&
+    (ex.donViTinh || '').trim() === String(body.donViTinh || '').trim() &&
     (ex.chatLuong || '').trim() === String(body.chatLuong || '').trim() &&
     (ex.canCu || '').trim() === String(body.canCu || '').trim() &&
     Number(ex.soSpNam) === (Number(body.soSpNam) || 0) &&

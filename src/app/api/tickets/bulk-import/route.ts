@@ -21,6 +21,8 @@ interface BulkImportRowInput {
   maVtvl?: string;
   tenCongViec?: string;
   sanPham?: string;
+  donViTinh?: string;
+  dvt?: string;
   chatLuong?: string;
   canCu?: string;
   maVtvlPhoiHop?: string;
@@ -150,6 +152,7 @@ export async function POST(req: NextRequest) {
             maVtvl: String(row.maVtvl).trim().toUpperCase(),
             maVtvlPhoiHop: String(row.maVtvlPhoiHop || '').trim().toUpperCase(),
             sanPham: String(row.sanPham || '').trim(),
+            donViTinh: String(row.donViTinh || row.dvt || '').trim(),
             chatLuong: String(row.chatLuong || '').trim(),
             canCu: String(row.canCu || '').trim(),
             soSpNam: Number(row.soSpNam) || 0,

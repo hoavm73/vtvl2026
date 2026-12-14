@@ -88,6 +88,7 @@ export function ImportWorkbookRowModal({ row, authHeaders, onClose, onImported }
             maVtvlPhoiHop: maVtvlPhoiHop.trim().toUpperCase(),
             tenCongViec: tenCongViec.trim(),
             sanPham: sanPham.trim(),
+            donViTinh: (row.donViTinh || '').trim(),
             chatLuong: chatLuong.trim(),
             canCu: canCu.trim(),
             soSpNam: Number(soSpNam) || 0,

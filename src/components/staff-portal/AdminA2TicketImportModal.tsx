@@ -134,7 +134,7 @@ export function AdminA2TicketImportModal({
           maCongViec: r.maCongViec,
           maVtvl: r.maVtvl,
           tenCongViec: r.tenCongViec,
-          sanPham: r.sanPham,
+          sanPham: r.sanPham, donViTinh: r.dvt,
           chatLuong: r.chatLuong,
           canCu: r.canCu,
           maVtvlPhoiHop: r.maVtvlPhoiHop,

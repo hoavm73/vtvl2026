@@ -20,7 +20,7 @@ export interface WorkbookRowPrefill {
   maVtvl: string;
   maVtvlPhoiHop: string;
   tenCongViec: string;
-  sanPham: string;
+  sanPham: string; donViTinh?: string;
   chatLuong: string;
   canCu: string;
   soSpNam: number;
@@ -81,7 +81,7 @@ interface RawTk {
   maNhiemVu: string;
   tenCongViec: string;
   maVtvl: string;
-  sanPham: string;
+  sanPham: string; donViTinh: string;
   soSpNam: number;
   phutThucTe: number;
   gioBoSung: number;
@@ -113,7 +113,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         },
         select: {
           unit_code: true, ma_cong_viec: true, ma_nhiem_vu: true, ten_cong_viec: true,
-          ma_vtvl: true, san_pham: true, so_sp_nam: true, phut_thuc_te: true, gio_bo_sung: true, owner_name: true,
+          ma_vtvl: true, san_pham: true, don_vi_tinh: true, so_sp_nam: true, phut_thuc_te: true, gio_bo_sung: true, owner_name: true,
           leader_adjustments: true
         }
       })
@@ -138,7 +138,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         maNhiemVu: normCode(adj.maNhiemVu ?? t.ma_nhiem_vu),
         tenCongViec: normStr(adj.tenCongViec ?? t.ten_cong_viec),
         maVtvl: normCode(adj.maVtvl ?? t.ma_vtvl),
-        sanPham: normStr(adj.sanPham ?? t.san_pham),
+        sanPham: normStr(adj.sanPham ?? t.san_pham), donViTinh: normStr(adj.donViTinh ?? t.don_vi_tinh),
         soSpNam: normNum(adj.soSpNam ?? t.so_sp_nam),
         phutThucTe: normNum(adj.phutThucTe ?? t.phut_thuc_te),
         gioBoSung: normNum(adj.gioBoSung ?? t.gio_bo_sung),
@@ -167,7 +167,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
     const adj = t.leaderAdjustments?.fields || {};
     tks.push({
       unitCode: uc, maCongViec: normCode(t.maCongViec), maNhiemVu: normCode(adj.maNhiemVu ?? t.maNhiemVu),
-      tenCongViec: normStr(adj.tenCongViec ?? t.tenCongViec), maVtvl: normCode(adj.maVtvl ?? t.maVtvl), sanPham: normStr(adj.sanPham ?? t.sanPham),
+      tenCongViec: normStr(adj.tenCongViec ?? t.tenCongViec), maVtvl: normCode(adj.maVtvl ?? t.maVtvl), sanPham: normStr(adj.sanPham ?? t.sanPham), donViTinh: normStr(adj.donViTinh ?? t.donViTinh),
       soSpNam: normNum(adj.soSpNam ?? t.soSpNam), phutThucTe: normNum(adj.phutThucTe ?? t.phutThucTe), gioBoSung: normNum(adj.gioBoSung ?? t.gioBoSung),
       ownerName: normStr(t.ownerName)
     });
@@ -203,6 +203,7 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
       if (normCode(rA2.maVtvl) !== t.maVtvl) diffs.push({ sheet: 'A2', field: 'maVtvl', label: 'Mã VTVL', ticketVal: t.maVtvl || '—', workbookVal: normCode(rA2.maVtvl) || '—' });
       if (normCode(rA2.maNhiemVu) !== t.maNhiemVu) diffs.push({ sheet: 'A2', field: 'maNhiemVu', label: 'Mã nhiệm vụ', ticketVal: t.maNhiemVu || '—', workbookVal: normCode(rA2.maNhiemVu) || '—' });
       if (normStr(rA2.sanPham) !== t.sanPham) diffs.push({ sheet: 'A2', field: 'sanPham', label: 'Sản phẩm đầu ra', ticketVal: t.sanPham || '—', workbookVal: normStr(rA2.sanPham) || '—' });
+      if (t.donViTinh && normStr(rA2.dvt) !== t.donViTinh) diffs.push({ sheet: 'A2', field: 'dvt', label: 'Đơn vị tính', ticketVal: t.donViTinh, workbookVal: normStr(rA2.dvt) || '—' });
     }
     if (rB1) {
       const wbSoSp = normNum(rB1.soSpNam);
@@ -238,7 +239,7 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
             maVtvl: normCode(rA2.maVtvl),
             maVtvlPhoiHop: normStr(rA2.maVtvlPhoiHop),
             tenCongViec: normStr(rA2.tenCongViec),
-            sanPham: normStr(rA2.sanPham),
+            sanPham: normStr(rA2.sanPham), donViTinh: normStr(rA2.dvt),
             chatLuong: normStr(rA2.chatLuong),
             canCu: normStr(rA2.canCu),
             soSpNam: rB1 ? normNum(rB1.soSpNam) : 0,

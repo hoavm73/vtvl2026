@@ -88,5 +88,15 @@ assert.ok(btnSrc.includes('onRevokeApproval'), 'Revoke approval flow must remain
 assert.ok(btnSrc.includes('onLeaderAdjustTicket'), 'Leader adjust button must be wired');
 const mergeSrc = fs.readFileSync('src/services/storage/server-ticket-merge-helpers.ts', 'utf8');
 assert.ok(mergeSrc.includes('getEffectiveTicketValues'), 'buildMergedA2B1Rows must use Column 3 effective values');
+assert.ok(mergeSrc.includes('eff.donViTinh') && mergeSrc.includes('existingA2Dvt'), 'buildMergedA2B1Rows must sync donViTinh and preserve existing custom A2 dvt');
 
-console.log('✓ [PASS] Smoke test Cột 3 (Lãnh đạo điều chỉnh, giữ nguyên Cột 2, đồng bộ A2/B1 & giữ nguyên luồng thu hồi duyệt)');
+// 6. Verify donViTinh sanitization & effective resolution for legacy tickets (donViTinh undefined)
+const dvtCleaned = helpers.sanitizeLeaderAdjustmentFields(baseTicket, { donViTinh: 'Bộ đề thi' });
+assert.deepEqual(dvtCleaned, { donViTinh: 'Bộ đề thi' });
+const effDvt = helpers.getEffectiveTicketValues({
+  ...baseTicket,
+  leaderAdjustments: { fields: dvtCleaned, reason: 'Bổ sung ĐVT cụ thể', adjustedBy: 'cntt@hcmute.edu.vn', adjustedAt: '2026-12-14T08:30:00Z' }
+});
+assert.equal(effDvt.donViTinh, 'Bộ đề thi');
+
+console.log('✓ [PASS] Smoke test Cột 3 (Lãnh đạo điều chỉnh, Đơn vị tính, giữ nguyên Cột 2, đồng bộ A2/B1 & giữ nguyên luồng thu hồi duyệt)');

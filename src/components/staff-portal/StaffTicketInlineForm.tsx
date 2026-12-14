@@ -39,7 +39,7 @@ export function StaffTicketInlineForm({
   const [maVtvlPhoiHop, setMaVtvlPhoiHop] = useState('');
   const [coordinationNote, setCoordinationNote] = useState('');
   const [coordinatedVtvls, setCoordinatedVtvls] = useState<CoordinatedVtvlEntry[]>([]);
-  const [sanPham, setSanPham] = useState('');
+  const [sanPham, setSanPham] = useState(''), [donViTinh, setDonViTinh] = useState('');
   const [chatLuong, setChatLuong] = useState('');
   const [canCu, setCanCu] = useState('');
   const [soSpNam, setSoSpNam] = useState<string>('0');
@@ -59,7 +59,7 @@ export function StaffTicketInlineForm({
   const resetForm = () => {
     setMaNhiemVu(''); setMaCongViec(''); setTenCongViec(''); setMaVtvl(''); setMaVtvlPhoiHop('');
     setCoordinationNote(''); setCoordinatedVtvls([]);
-    setSanPham(''); setChatLuong(''); setCanCu(''); setSoSpNam('0'); setNguonSoLieu('');
+    setSanPham(''); setDonViTinh(''); setChatLuong(''); setCanCu(''); setSoSpNam('0'); setNguonSoLieu('');
     setPhutThucTe('0'); setGioBoSung('0'); setChangeSummary('');
   };
 
@@ -75,7 +75,7 @@ export function StaffTicketInlineForm({
       setMaVtvlPhoiHop(t.maVtvlPhoiHop ? replaceUnitCodePrefix(t.maVtvlPhoiHop, t.unitCode, cleanUnit) : '');
       setCoordinationNote(t.coordinationNote || '');
       setCoordinatedVtvls(t.coordinatedVtvls || []);
-      setSanPham(t.sanPham || '');
+      setSanPham(t.sanPham || ''); setDonViTinh(t.donViTinh || '');
       setChatLuong(t.chatLuong || '');
       setCanCu(t.canCu || '');
       setSoSpNam(String(t.soSpNam ?? 0));
@@ -161,7 +161,7 @@ export function StaffTicketInlineForm({
           maNhiemVu, maCongViec, tenCongViec: tenCongViec.trim(), maVtvl, maVtvlPhoiHop,
           coordinationNote: coordinationNote.trim() || undefined,
           coordinatedVtvls,
-          sanPham: sanPham.trim(), chatLuong: chatLuong.trim(), canCu: canCu.trim(),
+          sanPham: sanPham.trim(), donViTinh: donViTinh.trim(), chatLuong: chatLuong.trim(), canCu: canCu.trim(),
           soSpNam: Number(soSpNam) || 0, nguonSoLieu: nguonSoLieu.trim(),
           phutThucTe: Number(phutThucTe) || 0, gioBoSung: Number(gioBoSung) || 0,
           coordinatedTasks: editingTicket?.coordinatedTasks || []
@@ -218,22 +218,22 @@ export function StaffTicketInlineForm({
     () => ({
       unitCode, ownerName, ownerTitle, maNhiemVu, maCongViec, tenCongViec, maVtvl, maVtvlPhoiHop,
       coordinationNote, coordinatedVtvls,
-      sanPham, chatLuong, canCu, soSpNam: Number(soSpNam) || 0, nguonSoLieu,
+      sanPham, donViTinh, chatLuong, canCu, soSpNam: Number(soSpNam) || 0, nguonSoLieu,
       phutThucTe: Number(phutThucTe) || 0, gioBoSung: Number(gioBoSung) || 0,
       coordinatedTasks: editingTicket?.coordinatedTasks || []
     }),
-    [unitCode, ownerName, ownerTitle, maNhiemVu, maCongViec, tenCongViec, maVtvl, maVtvlPhoiHop, coordinationNote, coordinatedVtvls, sanPham, chatLuong, canCu, soSpNam, nguonSoLieu, phutThucTe, gioBoSung, editingTicket?.coordinatedTasks]
+    [unitCode, ownerName, ownerTitle, maNhiemVu, maCongViec, tenCongViec, maVtvl, maVtvlPhoiHop, coordinationNote, coordinatedVtvls, sanPham, donViTinh, chatLuong, canCu, soSpNam, nguonSoLieu, phutThucTe, gioBoSung, editingTicket?.coordinatedTasks]
   );
 
   const formProps = {
     unitCode, maNhiemVu, maCongViec, tenCongViec, maVtvl, maVtvlPhoiHop,
     coordinationNote, coordinatedVtvls,
-    sanPham, chatLuong, canCu, soSpNam, nguonSoLieu, phutThucTe, gioBoSung,
+    sanPham, donViTinh, chatLuong, canCu, soSpNam, nguonSoLieu, phutThucTe, gioBoSung,
     missionOptions, vtvlOptions,
     onChangeMission: handleMissionChange, onChangeTenCongViec: setTenCongViec,
     onChangeVtvl: setMaVtvl, onChangeVtvlPhoiHop: setMaVtvlPhoiHop,
     onChangeCoordinationNote: setCoordinationNote, onChangeCoordinatedVtvls: setCoordinatedVtvls,
-    onChangeSanPham: setSanPham, onChangeChatLuong: setChatLuong,
+    onChangeSanPham: setSanPham, onChangeDonViTinh: setDonViTinh, onChangeChatLuong: setChatLuong,
     onChangeCanCu: setCanCu, onChangeSoSp: setSoSpNam,
     onChangeNguon: setNguonSoLieu, onChangePhut: setPhutThucTe, onChangeGioBoSung: setGioBoSung
   };

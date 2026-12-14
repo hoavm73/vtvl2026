@@ -27,3 +27,8 @@ Ghi nhận quyết định kỹ thuật (Rule 9 – AGENTS.md) cho chức năng 
 - **Không đổi mã công việc.** `POST /api/tickets/reorder` (Lãnh đạo đơn vị của chính đơn vị đó hoặc Admin) gán `sort_order = 10, 20, 30…` cho các phiếu của một nhiệm vụ, chạy dưới khóa `ticket_unit_<MÃ_ĐV>`.
 - Đồng thời hoán vị đúng các dòng của nhiệm vụ đó tại Biểu A2 & B1 (theo mã công việc, giữ nguyên vị trí các dòng khác), tạo 1 phiên bản bảng tính mới; hồ sơ đã phê duyệt chỉ cập nhật thứ tự phiếu.
 - Giao diện: chế độ *Theo nhiệm vụ* tại Quản lý phiếu đơn vị → *Sắp xếp thứ tự công việc* (nút ↑ ↓, *Lưu thứ tự*); chỉ bật khi đang xem đủ công việc (không lọc, không tìm kiếm).
+
+## 5. Trường Đơn vị tính trên phiếu công việc (`staff_work_tickets.don_vi_tinh`)
+
+- Migration `prisma/migrations/20261214153000_add_staff_ticket_don_vi_tinh/migration.sql`: bổ sung cột `don_vi_tinh VARCHAR(120) DEFAULT ''` trên `public.staff_work_tickets` (và trường `donViTinh` trong `leader_adjustments` Cột 3).
+- Quy tắc đồng bộ sang cột F (`dvt`) của Biểu `2. A2_CongViec` (`buildMergedA2B1Rows` & `applyTicketsToSheetArrays`): ưu tiên `eff.donViTinh` (Cột 3 → Cột 2 trên phiếu) → giữ nguyên `dvt` hiện có trên dòng A2 của đơn vị (bảo toàn các dòng đơn vị đã tự chỉnh trên bảng tính) → mặc định `'Sản phẩm / Hồ sơ'`.

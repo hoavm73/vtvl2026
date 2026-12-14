@@ -90,6 +90,7 @@ export function UnitTicketCard({
               <span>
                 Sản phẩm đầu ra:{' '}
                 {eff.sanPham?.trim() ? <strong className="text-[#004776]">{eff.sanPham}</strong> : <em className="text-[#b45309]">Chưa ghi sản phẩm</em>}
+                {eff.donViTinh?.trim() && <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-[#eef5ff] border border-[#cfe2fc] text-[#004776] font-medium">ĐVT: {eff.donViTinh}</span>}
               </span>
             </div>
 

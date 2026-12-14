@@ -30,7 +30,7 @@ export function toTicketListDto(ticket: StaffWorkTicket): StaffWorkTicket {
     maVtvl: ticket.maVtvl, maVtvlPhoiHop: ticket.maVtvlPhoiHop,
     coordinationNote: ticket.coordinationNote, coordinatedVtvls: ticket.coordinatedVtvls,
     coordinatedTasks: ticket.coordinatedTasks,
-    sanPham: ticket.sanPham, chatLuong: ticket.chatLuong, canCu: ticket.canCu,
+    sanPham: ticket.sanPham, donViTinh: ticket.donViTinh, chatLuong: ticket.chatLuong, canCu: ticket.canCu,
     soSpNam: ticket.soSpNam, nguonSoLieu: ticket.nguonSoLieu,
     phutThucTe: ticket.phutThucTe, gioBoSung: ticket.gioBoSung,
     sourceTicketId: ticket.sourceTicketId, submittedAt: ticket.submittedAt, resubmittedAt: ticket.resubmittedAt,

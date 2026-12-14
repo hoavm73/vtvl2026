@@ -21,6 +21,7 @@ interface StaffTicketA4PreviewProps {
   coordinationNote?: string;
   coordinatedVtvls?: CoordinatedVtvlEntry[];
   sanPham: string;
+  donViTinh?: string;
   chatLuong: string;
   canCu: string;
   soSpNam: string;
@@ -67,6 +68,7 @@ export function StaffTicketA4Preview(props: StaffTicketA4PreviewProps) {
     coordinationNote: props.coordinationNote,
     coordinatedVtvls: props.coordinatedVtvls,
     sanPham: props.sanPham,
+    donViTinh: props.donViTinh,
     chatLuong: props.chatLuong,
     canCu: props.canCu,
     soSpNam: soSp,

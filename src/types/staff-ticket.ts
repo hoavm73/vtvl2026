@@ -204,7 +204,7 @@ export interface WorkSurveySnapshot {
   tenVtvlPhoiHopSnapshot?: string;
   coordinationNote?: string;
   coordinatedVtvls?: CoordinatedVtvlEntry[];
-  sanPham: string;
+  sanPham: string; donViTinh?: string;
   chatLuong: string;
   canCu: string;
   soSpNam: number;
@@ -252,7 +252,7 @@ export interface StaffWorkTicket {
   maVtvlPhoiHop?: string;
   coordinationNote?: string;
   coordinatedVtvls?: CoordinatedVtvlEntry[];
-  sanPham: string;
+  sanPham: string; donViTinh?: string;
   chatLuong: string;
   canCu: string;
   soSpNam: number;

@@ -24,6 +24,7 @@ export function LeaderAdjustTicketModal({ ticket, authHeaders, onClose, onSaved 
   const [maNhiemVu, setMaNhiemVu] = useState(f.maNhiemVu ?? ticket?.maNhiemVu ?? '');
   const [maVtvl, setMaVtvl] = useState(f.maVtvl ?? ticket?.maVtvl ?? '');
   const [sanPham, setSanPham] = useState(f.sanPham ?? ticket?.sanPham ?? '');
+  const [donViTinh, setDonViTinh] = useState(f.donViTinh ?? ticket?.donViTinh ?? '');
   const [chatLuong, setChatLuong] = useState(f.chatLuong ?? ticket?.chatLuong ?? '');
   const [canCu, setCanCu] = useState(f.canCu ?? ticket?.canCu ?? '');
   const [soSpNam, setSoSpNam] = useState(String(f.soSpNam ?? ticket?.soSpNam ?? 0));
@@ -42,11 +43,12 @@ export function LeaderAdjustTicketModal({ ticket, authHeaders, onClose, onSaved 
   const chCode = !sameCode(maNhiemVu, ticket.maNhiemVu) || !sameCode(maVtvl, ticket.maVtvl);
   const chTen = !sameStr(tenCongViec, ticket.tenCongViec);
   const chSp = !sameStr(sanPham, ticket.sanPham || '');
+  const chDvt = !sameStr(donViTinh, ticket.donViTinh || '');
   const chCl = !sameStr(chatLuong, ticket.chatLuong || '');
   const chCc = !sameStr(canCu, ticket.canCu || '');
   const chNum = !sameNum(soSpNam, ticket.soSpNam) || !sameNum(phutThucTe, ticket.phutThucTe) || !sameNum(gioBoSung, ticket.gioBoSung);
   const chNguon = !sameStr(nguonSoLieu, ticket.nguonSoLieu || '');
-  const changedCount = [chCode, chTen, chSp, chCl, chCc, chNum, chNguon].filter(Boolean).length;
+  const changedCount = [chCode, chTen, chSp, chDvt, chCl, chCc, chNum, chNguon].filter(Boolean).length;
 
   const submit = async (clear = false) => {
     if (clear && !window.confirm('Xóa toàn bộ nội dung điều chỉnh Cột 3 và khôi phục về bản khai gốc của cán bộ?')) return;
@@ -55,7 +57,7 @@ export function LeaderAdjustTicketModal({ ticket, authHeaders, onClose, onSaved 
     setError(null);
     try {
       const fields: LeaderAdjustmentFields = {
-        tenCongViec, maNhiemVu, maVtvl, sanPham, chatLuong, canCu, nguonSoLieu,
+        tenCongViec, maNhiemVu, maVtvl, sanPham, donViTinh, chatLuong, canCu, nguonSoLieu,
         soSpNam: Number(soSpNam), phutThucTe: Number(phutThucTe), gioBoSung: Number(gioBoSung)
       };
       const res = await fetch('/api/tickets/leader-adjust', {
@@ -152,7 +154,33 @@ export function LeaderAdjustTicketModal({ ticket, authHeaders, onClose, onSaved 
 
                 {[
                   { title: 'Tên công việc', orig: ticket.tenCongViec, val: tenCongViec, set: setTenCongViec, ch: chTen, rows: 2 },
-                  { title: 'Sản phẩm đầu ra', orig: ticket.sanPham || '', val: sanPham, set: setSanPham, ch: chSp, rows: 2 },
+                  { title: 'Sản phẩm đầu ra', orig: ticket.sanPham || '', val: sanPham, set: setSanPham, ch: chSp, rows: 2 }
+                ].map((item) => (
+                  <tr key={item.title}>
+                    {renderLabelCell(item.title, item.ch, () => item.set(item.orig))}
+                    <td className="px-3.5 py-2.5 align-top bg-[#f8fafc]/70 text-[#20446c] whitespace-pre-wrap leading-relaxed">{item.orig || '—'}</td>
+                    <td className="px-3.5 py-2.5 align-top">
+                      <textarea rows={item.rows} value={item.val} onChange={(e) => item.set(e.target.value)} className={fieldCls(item.ch)} />
+                    </td>
+                  </tr>
+                ))}
+
+                <tr>
+                  {renderLabelCell('Đơn vị tính (cột F A2)', chDvt, () => setDonViTinh(ticket.donViTinh || ''))}
+                  <td className="px-3.5 py-2.5 align-top bg-[#f8fafc]/70 text-[#20446c] leading-relaxed">
+                    {ticket.donViTinh?.trim() || 'Sản phẩm / Hồ sơ (mặc định)'}
+                  </td>
+                  <td className="px-3.5 py-2.5 align-top">
+                    <input
+                      value={donViTinh}
+                      onChange={(e) => setDonViTinh(e.target.value)}
+                      placeholder="Nhập đơn vị tính cụ thể (vd: Hồ sơ, Văn bản, Báo cáo, Buổi...)"
+                      className={fieldCls(chDvt)}
+                    />
+                  </td>
+                </tr>
+
+                {[
                   { title: 'Yêu cầu chất lượng', orig: ticket.chatLuong || '', val: chatLuong, set: setChatLuong, ch: chCl, rows: 2 },
                   { title: 'Căn cứ / Tài liệu', orig: ticket.canCu || '', val: canCu, set: setCanCu, ch: chCc, rows: 2 }
                 ].map((item) => (

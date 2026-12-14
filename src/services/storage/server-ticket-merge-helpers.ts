@@ -15,18 +15,19 @@ function filterRowsExcludingTicket(rows: GenericGridRow[], ticket: StaffWorkTick
   });
 }
 
-export function buildMergedA2B1Rows(ticket: StaffWorkTicket, sourceVersion: number) {
+export function buildMergedA2B1Rows(ticket: StaffWorkTicket, sourceVersion: number, existingA2Dvt?: string) {
   const a2RowId = `a2-${ticket.id}`;
   const b1RowId = `b1-${ticket.id}`;
   const eff = getEffectiveTicketValues(ticket);
   const coordStr = ticket.leaderAdjustments?.fields?.maVtvlPhoiHop !== undefined
     ? eff.maVtvlPhoiHop
     : formatCoordinatedVtvlCodesForA2(ticket);
+  const resolvedDvt = (eff.donViTinh || '').trim() || (existingA2Dvt || '').trim() || 'Sản phẩm / Hồ sơ';
   const a2Row: GenericGridRow = {
     id: a2RowId, sourceTicketId: ticket.id, sourceVersion,
     maCongViec: ticket.maCongViec, maNhiemVu: eff.maNhiemVu, maVtvl: eff.maVtvl,
     maVtvlPhoiHop: coordStr,
-    tenCongViec: eff.tenCongViec, sanPham: eff.sanPham, dvt: 'Sản phẩm / Hồ sơ',
+    tenCongViec: eff.tenCongViec, sanPham: eff.sanPham, dvt: resolvedDvt,
     chatLuong: eff.chatLuong, canCu: eff.canCu, trangThaiPhieu: 'Đã duyệt',
     nguoiLapPhieu: ticket.ownerName || ticket.ownerEmail
   };
@@ -53,7 +54,8 @@ export function applyTicketsToSheetArrays(
 
   for (const ticket of tickets) {
     const sourceVersion = Math.max(getTicketVersions(ticket.id).length, ticket.currentVersionNo || 1, 1);
-    const { a2RowId, b1RowId, a2Row, b1Row } = buildMergedA2B1Rows(ticket, sourceVersion);
+    const prevA2 = nextA2.find((r) => String(r.sourceTicketId || '').trim() === ticket.id || r.id === `a2-${ticket.id}` || (!r.sourceTicketId && String(r.maCongViec || '').trim() === ticket.maCongViec));
+    const { a2RowId, b1RowId, a2Row, b1Row } = buildMergedA2B1Rows(ticket, sourceVersion, prevA2 ? String(prevA2.dvt || '') : undefined);
     nextA2 = filterRowsExcludingTicket(nextA2, ticket, a2RowId);
     nextB1 = filterRowsExcludingTicket(nextB1, ticket, b1RowId);
     nextA2.push(a2Row);

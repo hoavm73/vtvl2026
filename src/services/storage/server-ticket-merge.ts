@@ -264,7 +264,7 @@ export async function syncTicketsFromWorkbook(wbData: Record<string, GenericGrid
       status: (a.trangThaiPhieu === 'Đã duyệt' ? 'Đã duyệt' : a.trangThaiPhieu === 'Đã nộp' ? 'Đã nộp' : 'Nháp') as TicketStatus,
       maNhiemVu: String(a.maNhiemVu || ''), maCongViec: taskCode, tenCongViec: String(a.tenCongViec || ''),
       maVtvl: String(a.maVtvl || ''), maVtvlPhoiHop: String(a.maVtvlPhoiHop || ''),
-      sanPham: String(a.sanPham || ''), chatLuong: String(a.chatLuong || ''), canCu: String(a.canCu || ''),
+      sanPham: String(a.sanPham || ''), donViTinh: String(a.dvt || ''), chatLuong: String(a.chatLuong || ''), canCu: String(a.canCu || ''),
       soSpNam: Number(b1?.soSpNam) || 0, nguonSoLieu: String(b1?.nguon || ''), phutThucTe: Number(b1?.phutThucTe) || 0, gioBoSung: Number(b1?.gioBoSung) || 0,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     };

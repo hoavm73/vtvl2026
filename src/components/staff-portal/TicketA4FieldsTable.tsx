@@ -46,6 +46,7 @@ export function TicketA4FieldsTable({ ticket, missionLabel, vtvlLabel, vtvlPhoiH
     { num: '3a', label: 'Mã vị trí việc làm chính (Biểu C1)', val: vtvlLabel || ticket.maVtvl || '—', key: 'maVtvl' },
     { num: '3b', label: 'Vị trí việc làm phối hợp', val: vtvlPhoiHopLabel || formatTicketCoordinatedVtvlsText(ticket), key: 'maVtvlPhoiHop' },
     { num: '4', label: 'Sản phẩm đầu ra', val: ticket.sanPham || '—', key: 'sanPham' },
+    { num: '4a', label: 'Đơn vị tính', val: ticket.donViTinh?.trim() || 'Sản phẩm / Hồ sơ', key: 'donViTinh' },
     { num: '5', label: 'Yêu cầu chất lượng', val: ticket.chatLuong || '—', key: 'chatLuong' },
     { num: '6', label: 'Căn cứ / Tài liệu giải trình', val: ticket.canCu || '—', key: 'canCu' },
     {

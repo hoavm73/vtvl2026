@@ -6,6 +6,7 @@ export interface LeaderAdjustmentFields {
   maVtvlPhoiHop?: string;
   tenCongViec?: string;
   sanPham?: string;
+  donViTinh?: string;
   chatLuong?: string;
   canCu?: string;
   soSpNam?: number;
@@ -30,6 +31,7 @@ export const LEADER_ADJUSTABLE_FIELD_KEYS: LeaderAdjustableFieldKey[] = [
   'maVtvlPhoiHop',
   'tenCongViec',
   'sanPham',
+  'donViTinh',
   'chatLuong',
   'canCu',
   'soSpNam',
@@ -52,7 +54,7 @@ export function sanitizeLeaderAdjustmentFields(
 ): LeaderAdjustmentFields {
   const out: LeaderAdjustmentFields = {};
   const strKeys: LeaderAdjustableFieldKey[] = [
-    'maNhiemVu', 'maVtvl', 'maVtvlPhoiHop', 'tenCongViec', 'sanPham', 'chatLuong', 'canCu', 'nguonSoLieu'
+    'maNhiemVu', 'maVtvl', 'maVtvlPhoiHop', 'tenCongViec', 'sanPham', 'donViTinh', 'chatLuong', 'canCu', 'nguonSoLieu'
   ];
   for (const k of strKeys) {
     if (raw[k] === undefined || raw[k] === null) continue;
@@ -91,6 +93,7 @@ export function getEffectiveTicketValues(ticket: StaffWorkTicket) {
     maVtvlPhoiHop: f.maVtvlPhoiHop !== undefined ? f.maVtvlPhoiHop : (ticket.maVtvlPhoiHop || ''),
     tenCongViec: f.tenCongViec !== undefined ? f.tenCongViec : ticket.tenCongViec,
     sanPham: f.sanPham !== undefined ? f.sanPham : ticket.sanPham,
+    donViTinh: f.donViTinh !== undefined ? f.donViTinh : (ticket.donViTinh || ''),
     chatLuong: f.chatLuong !== undefined ? f.chatLuong : ticket.chatLuong,
     canCu: f.canCu !== undefined ? f.canCu : ticket.canCu,
     nguonSoLieu: f.nguonSoLieu !== undefined ? f.nguonSoLieu : ticket.nguonSoLieu,

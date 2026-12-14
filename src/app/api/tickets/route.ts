@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
           tenCongViec: String(body.tenCongViec), maVtvl: String(body.maVtvl), maVtvlPhoiHop: body.maVtvlPhoiHop ? String(body.maVtvlPhoiHop) : '',
           coordinationNote: typeof body.coordinationNote === 'string' ? body.coordinationNote.trim() : '',
           coordinatedVtvls: normalizeCoordinatedVtvls(body.coordinatedVtvls, latestExisting?.unitCode || effectiveUnit),
-          sanPham: String(body.sanPham || ''), chatLuong: String(body.chatLuong || ''), canCu: String(body.canCu || ''),
+          sanPham: String(body.sanPham || ''), donViTinh: body.donViTinh ? String(body.donViTinh).trim() : '', chatLuong: String(body.chatLuong || ''), canCu: String(body.canCu || ''),
           soSpNam: Number(body.soSpNam) || 0, nguonSoLieu: String(body.nguonSoLieu || ''),
           phutThucTe: Number(body.phutThucTe) || 0, gioBoSung: Number(body.gioBoSung) || 0,
           coordinatedTasks: Array.isArray(body.coordinatedTasks) ? body.coordinatedTasks : (latestExisting?.coordinatedTasks || []),

@@ -176,26 +176,14 @@ export default function UnitTicketsManagementPage() {
     const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await resolveAuthHeaders(session)) };
     try {
       const res = await fetchWithRetry('/api/tickets', {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({
-          action: 'batch_approve',
-          ticketIds: targetTickets.map((t) => t.id),
-          unitCode: targetTickets[0]?.unitCode
-        })
+        method: 'PATCH', headers,
+        body: JSON.stringify({ action: 'batch_approve', ticketIds: targetTickets.map((t) => t.id), unitCode: targetTickets[0]?.unitCode })
       }, 0, 60000);
       const json = await readJsonSafe<{ ok?: boolean; approvedCount?: number; failed?: string[]; error?: string }>(res);
       await loadTicketsData(session, true);
-      if (!res.ok) {
-        alert(json?.error || `Duyệt hàng loạt không thành công (HTTP ${res.status}).`);
-        return;
-      }
-      if (json?.failed && json.failed.length > 0) {
-        alert(`Đã duyệt ${json.approvedCount ?? 0}/${targetTickets.length} phiếu. Không thể duyệt: ${json.failed.join(', ')}`);
-      }
-    } catch {
-      alert('Không kết nối được với máy chủ sau nhiều lần thử. Vui lòng thử lại sau vài giây.');
-    }
+      if (!res.ok) { alert(json?.error || `Duyệt hàng loạt không thành công (HTTP ${res.status}).`); return; }
+      if (json?.failed && json.failed.length > 0) alert(`Đã duyệt ${json.approvedCount ?? 0}/${targetTickets.length} phiếu. Không thể duyệt: ${json.failed.join(', ')}`);
+    } catch { alert('Không kết nối được với máy chủ sau nhiều lần thử. Vui lòng thử lại sau vài giây.'); }
   };
 
   const handleRevisionSubmit = (t: StaffWorkTicket, m: TicketModerationModalMode) => setModerationModal({ ticket: t, mode: m, seq: Date.now() });
@@ -204,6 +192,22 @@ export default function UnitTicketsManagementPage() {
     await sendPatchAction({ ticketId: t.id, action: m === 'request_changes' ? 'changes_requested' : m, reason, unitCode: t.unitCode });
   };
   const handleMergeSubmit = async (t: StaffWorkTicket) => { await sendPatchAction({ ticketId: t.id, action: 'merge', unitCode: t.unitCode }); };
+  const handleSubmitTicket = async (t: StaffWorkTicket) => {
+    const isResubmit = toCanonicalStatus(t.status) === 'changes_requested';
+    if (!window.confirm(`Xác nhận ${isResubmit ? 'nộp lại' : 'nộp'} phiếu [${t.maCongViec} - ${t.tenCongViec}] thay cho ${t.ownerName || t.ownerEmail}?`)) return;
+    await sendPatchAction({ ticketId: t.id, action: isResubmit ? 'resubmit' : 'submit', unitCode: t.unitCode });
+  };
+  const handleCancelOrDelete = async (t: StaffWorkTicket) => {
+    if (toCanonicalStatus(t.status) === 'draft') {
+      if (!session || !window.confirm(`Xác nhận xóa vĩnh viễn phiếu nháp [${t.maCongViec} - ${t.tenCongViec}] của ${t.ownerName || t.ownerEmail}?`)) return;
+      const res = await fetch(`/api/tickets?id=${encodeURIComponent(t.id)}`, { method: 'DELETE', headers: await resolveAuthHeaders(session) });
+      if (res.ok) { loadTicketsData(session, false); return; }
+      const err = await readJsonSafe<{ error?: string }>(res);
+      alert(err?.error || `Không thể xóa phiếu nháp (HTTP ${res.status}).`);
+      return;
+    }
+    handleRevisionSubmit(t, 'cancel_ticket');
+  };
 
   if (!session) {
     return (
@@ -217,27 +221,11 @@ export default function UnitTicketsManagementPage() {
     <div className="min-h-screen bg-[#f8fbff] text-[#004776] p-3 sm:p-6 print:p-0 print:m-0 print:bg-white print:min-h-0">
       <div className={`max-w-[1440px] mx-auto space-y-4 print:space-y-0 print:max-w-none print:w-full ${(printTicket || detailTicket) ? 'print:hidden' : ''}`}>
         <UnitTicketsHeaderBar
-          isAdmin={Boolean(isAdmin)}
-          sessionUnitCode={session.unitCode}
-          sessionUnitNameVi={session.unitNameVi}
-          selectedUnit={selectedUnit}
-          totalTicketsCount={totalTicketsCount}
-          scopedCount={scopedTickets.length}
-          pendingCount={pendingCount}
-          approvedCount={approvedCount}
-          draftCount={draftCount}
-          unitCounts={unitCounts}
-          mode={mode}
-          loading={loading}
-          onSelectUnit={(nextU) => {
-            setSelectedUnit(nextU);
-            syncContextQueryParams({ unitCode: nextU, tab: mode === 'all' ? null : mode }, 'push');
-            loadTicketsData(session, true, nextU);
-          }}
-          onSelectMode={(nextM) => {
-            setMode(nextM);
-            syncContextQueryParams({ tab: nextM === 'all' ? null : nextM, unitCode: selectedUnit }, 'push');
-          }}
+          isAdmin={Boolean(isAdmin)} sessionUnitCode={session.unitCode} sessionUnitNameVi={session.unitNameVi} selectedUnit={selectedUnit}
+          totalTicketsCount={totalTicketsCount} scopedCount={scopedTickets.length} pendingCount={pendingCount} approvedCount={approvedCount} draftCount={draftCount}
+          unitCounts={unitCounts} mode={mode} loading={loading}
+          onSelectUnit={(nextU) => { setSelectedUnit(nextU); syncContextQueryParams({ unitCode: nextU, tab: mode === 'all' ? null : mode }, 'push'); loadTicketsData(session, true, nextU); }}
+          onSelectMode={(nextM) => { setMode(nextM); syncContextQueryParams({ tab: nextM === 'all' ? null : nextM, unitCode: selectedUnit }, 'push'); }}
           onRefresh={() => { loadTicketsData(session, true, selectedUnit); if (isAdmin) loadAdminUnitCounts(session); }}
           onOpenBulkImport={isAdmin ? () => setShowBulkImport(true) : undefined}
         />
@@ -256,13 +244,14 @@ export default function UnitTicketsManagementPage() {
           onReorderMission={isLeader ? async (uc, mission, ids) => { const ok = await saveMissionTaskOrder(uc, mission, ids, authHeaders); if (ok) await loadTicketsData(session, false); return ok; } : undefined}
           onViewTicket={setDetailTicket} onPrintTicket={setPrintTicket}
           onEditTicket={(t) => router.push(`/phieu-cong-viec?editId=${encodeURIComponent(t.id)}`)}
+          onSubmitTicket={isLeader ? handleSubmitTicket : undefined}
           onApproveTicket={isLeader ? handleApprove : undefined}
           onBatchApprove={isLeader ? handleBatchApprove : undefined}
           onRequestChanges={isLeader ? (t) => handleRevisionSubmit(t, 'request_changes') : undefined}
           onLeaderAdjustTicket={isLeader ? setAdjustTicket : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}
           onRevokeApproval={isLeader ? (t) => handleRevisionSubmit(t, 'revoke_approval') : undefined}
-          onCancelTicket={isLeader ? (t) => handleRevisionSubmit(t, 'cancel_ticket') : undefined}
+          onCancelTicket={isLeader ? handleCancelOrDelete : undefined}
         />
       </div>
 
@@ -273,7 +262,7 @@ export default function UnitTicketsManagementPage() {
         onRequestChanges={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'request_changes'); } : undefined}
         onLeaderAdjust={isLeader ? (t) => { setDetailTicket(null); setAdjustTicket(t); } : undefined}
         onRevokeApproval={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'revoke_approval'); } : undefined}
-        onCancelTicket={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'cancel_ticket'); } : undefined}
+        onCancelTicket={isLeader ? (t) => { setDetailTicket(null); handleCancelOrDelete(t); } : undefined}
       />
       <StaffTicketPrintModal ticket={printTicket} unitNameVi={printTicket ? findHcmuteUnit(printTicket.unitCode).nameVi : session.unitNameVi} onClose={() => setPrintTicket(null)} />
       {moderationModal && <StaffTicketRevisionModal key={`${moderationModal.ticket.id}-${moderationModal.mode}-${moderationModal.seq}`} ticket={moderationModal.ticket} mode={moderationModal.mode} onClose={() => setModerationModal(null)} onSubmit={handleModerationSubmit} />}

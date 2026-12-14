@@ -225,8 +225,8 @@ async function main() {
     assert.strictEqual(versionsAfterDraft.length, 0, 'Lưu nháp nhiều lần tuyệt đối không sinh bản ghi trong work_survey_versions');
   });
 
-  // CA 3: Phiếu Nháp chỉ chủ sở hữu và Admin được xem
-  await runCase('E2E-03', 'Phiếu Nháp chỉ chủ sở hữu và Admin được xem; Lãnh đạo cùng đơn vị không xem được bản nháp', async () => {
+  // CA 3: Phiếu Nháp: chủ sở hữu, Lãnh đạo cùng đơn vị và Admin được xem; cán bộ khác bị chặn
+  await runCase('E2E-03', 'Phiếu Nháp: chủ sở hữu, Lãnh đạo cùng đơn vị và Admin được xem; cán bộ khác bị chặn', async () => {
     const ownerRes = await getTickets(new NextRequest(\`http://localhost:3360/api/tickets?id=\${qaTicketId}\`, {
       headers: { authorization: 'Bearer ' + tokenQaStaffSdh }
     }));
@@ -240,9 +240,12 @@ async function main() {
     const leaderRes = await getTickets(new NextRequest(\`http://localhost:3360/api/tickets?id=\${qaTicketId}\`, {
       headers: { authorization: 'Bearer ' + tokenLeaderSdh }
     }));
-    assert.strictEqual(leaderRes.status, 403, 'Lãnh đạo đơn vị không được mở chi tiết phiếu Nháp của cán bộ');
-    const leaderBody = await leaderRes.json();
-    assert.strictEqual(leaderBody.code, 'FORBIDDEN_DRAFT_ACCESS');
+    assert.strictEqual(leaderRes.status, 200, 'Lãnh đạo cùng đơn vị được mở xem phiếu Nháp của cán bộ đơn vị mình');
+
+    const otherStaffRes = await getTickets(new NextRequest(\`http://localhost:3360/api/tickets?id=\${qaTicketId}\`, {
+      headers: { authorization: 'Bearer ' + tokenStaffQtthtt }
+    }));
+    assert.strictEqual(otherStaffRes.status, 403, 'Cán bộ khác tuyệt đối không được mở xem phiếu Nháp');
   });
 
   // CA 4: Giả lập lỗi ghi snapshot khi submit -> rollback toàn bộ thao tác nộp
@@ -299,8 +302,8 @@ async function main() {
     assert.strictEqual(versions[0].snapshot.gioBoSung, 12);
   });
 
-  // CA 6: Sau khi nộp, phiếu không thể hạ cấp ngược về Nháp và không ai được sửa nội dung kê khai của người khác
-  await runCase('E2E-06', 'Phiếu đang Chờ duyệt không thể chuyển ngược về Nháp (FORBIDDEN_TICKET_LOCKED) và không ai sửa được phiếu của người khác', async () => {
+  // CA 6: Sau khi nộp, phiếu không thể hạ cấp ngược về Nháp và cán bộ khác không được sửa nội dung kê khai của người khác
+  await runCase('E2E-06', 'Phiếu đang Chờ duyệt không thể chuyển ngược về Nháp (FORBIDDEN_TICKET_LOCKED) và cán bộ khác bị chặn sửa phiếu', async () => {
     const ownerDowngradeToDraft = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
       method: 'POST',
       headers: { authorization: 'Bearer ' + tokenQaStaffSdh, 'content-type': 'application/json' },
@@ -318,19 +321,19 @@ async function main() {
     const errLocked = await ownerDowngradeToDraft.json();
     assert.strictEqual(errLocked.code, 'FORBIDDEN_TICKET_LOCKED');
 
-    // Lãnh đạo hoặc Admin thử sửa trực tiếp nội dung kê khai của cán bộ -> bị chặn
-    const leaderEditOther = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
+    // Cán bộ khác thử sửa trực tiếp nội dung kê khai -> bị chặn 403
+    const otherStaffEdit = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
       method: 'POST',
-      headers: { authorization: 'Bearer ' + tokenLeaderSdh, 'content-type': 'application/json' },
+      headers: { authorization: 'Bearer ' + tokenStaffQtthtt, 'content-type': 'application/json' },
       body: JSON.stringify({
         id: qaTicketId,
         unitCode: 'SDH',
         maNhiemVu: 'SDH.NV01',
-        tenCongViec: 'Lãnh đạo thử sửa trực tiếp nội dung của cán bộ',
+        tenCongViec: 'Cán bộ khác thử sửa trực tiếp nội dung',
         maVtvl: 'SDH.CV01'
       })
     }));
-    assert.strictEqual(leaderEditOther.status, 403, 'Lãnh đạo không được sửa trực tiếp nội dung kê khai của người khác');
+    assert.strictEqual(otherStaffEdit.status, 403, 'Cán bộ khác không được sửa trực tiếp nội dung kê khai của người khác');
   });
 
   // CA 7: Yêu cầu bổ sung bắt buộc có lý do; Reload không mất trạng thái hoặc lý do

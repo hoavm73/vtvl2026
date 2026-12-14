@@ -1718,21 +1718,48 @@ runTest('Ca 25: Luồng Chỉnh sửa phiếu đang Chờ duyệt (14 tiêu chí
         );
         assert.strictEqual(hasUpdatePendingHistory, true, 'Lịch sử phải ghi nhận sự kiện UPDATE_PENDING ("Cập nhật phiếu sau khi gửi duyệt")');
 
-        // TC11: Người dùng khác (kể cả cán bộ khác, lãnh đạo, hay admin) không sửa được phiếu của người kê khai
-        for (const [label, tok] of [['cán bộ khác', otherToken], ['lãnh đạo', leaderToken], ['admin', adminToken]]) {
-          const illegalRes = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
-            method: 'POST',
-            headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
-            body: JSON.stringify({
-              id: ticketId, action: 'update_pending', unitCode: 'SDH',
-              maNhiemVu: 'SDH.NV02', tenCongViec: 'Sửa trái phép bởi ' + label, maVtvl: 'SDH.CV02',
-              sanPham: 'SP', chatLuong: 'CL', canCu: 'CC', soSpNam: 1, nguonSoLieu: 'NSL', phutThucTe: 10
-            })
-          }));
-          assert.strictEqual(illegalRes.status, 403, label + ' không được phép sửa nội dung phiếu của người khác');
-          const illegalErr = await illegalRes.json();
-          assert.strictEqual(illegalErr.code, 'FORBIDDEN_IDOR');
-        }
+        // TC11: Cán bộ khác không sửa được phiếu của người kê khai (403 FORBIDDEN_IDOR)
+        const illegalRes = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + otherToken, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: ticketId, action: 'update_pending', unitCode: 'SDH',
+            maNhiemVu: 'SDH.NV02', tenCongViec: 'Sửa trái phép bởi cán bộ khác', maVtvl: 'SDH.CV02',
+            sanPham: 'SP', chatLuong: 'CL', canCu: 'CC', soSpNam: 1, nguonSoLieu: 'NSL', phutThucTe: 10
+          })
+        }));
+        assert.strictEqual(illegalRes.status, 403, 'Cán bộ khác không được phép sửa nội dung phiếu của người khác');
+        const illegalErr = await illegalRes.json();
+        assert.strictEqual(illegalErr.code, 'FORBIDDEN_IDOR');
+
+        // TC11B (Phương án 1): Lãnh đạo cùng đơn vị & Admin xem/sửa/xóa được phiếu Nháp của cán bộ và giữ nguyên ownerEmail gốc
+        const staffDraftRes = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + ownerToken, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            action: 'draft', unitCode: 'SDH', maNhiemVu: 'SDH.NV01', tenCongViec: 'Phiếu nháp test PA1',
+            maVtvl: 'SDH.CV01', sanPham: 'SP', soSpNam: 2, phutThucTe: 30
+          })
+        }));
+        assert.strictEqual(staffDraftRes.status, 200);
+        const staffDraft = (await staffDraftRes.json()).ticket;
+        const leaderEditDraftRes = await postTicket(new NextRequest('http://localhost:3360/api/tickets', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + leaderToken, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: staffDraft.id, action: 'draft', unitCode: 'SDH', maNhiemVu: 'SDH.NV01',
+            tenCongViec: 'Phiếu nháp được lãnh đạo hỗ trợ cập nhật', maVtvl: 'SDH.CV01', sanPham: 'SP', soSpNam: 3, phutThucTe: 30
+          })
+        }));
+        assert.strictEqual(leaderEditDraftRes.status, 200, 'Lãnh đạo cùng đơn vị phải sửa được phiếu nháp của cán bộ');
+        const editedDraft = (await leaderEditDraftRes.json()).ticket;
+        assert.strictEqual(editedDraft.ownerEmail, staffDraft.ownerEmail, 'Phải giữ nguyên ownerEmail của cán bộ gốc khi lãnh đạo sửa thay');
+        const { DELETE: deleteTicket } = await import('./src/app/api/tickets/route');
+        const leaderDelDraftRes = await deleteTicket(new NextRequest('http://localhost:3360/api/tickets?id=' + staffDraft.id, {
+          method: 'DELETE',
+          headers: { authorization: 'Bearer ' + leaderToken }
+        }));
+        assert.strictEqual(leaderDelDraftRes.status, 200, 'Lãnh đạo cùng đơn vị phải xóa được phiếu nháp của cán bộ');
 
         // TC9 & TC10: Lãnh đạo duyệt phiếu (autoMerge: false để kiểm thử trạng thái Đã duyệt trước khi gộp B1/B2) -> sau đó chủ sở hữu bấm "Cập nhật phiếu"
         const approveRes = await patchTicket(new NextRequest('http://localhost:3360/api/tickets', {

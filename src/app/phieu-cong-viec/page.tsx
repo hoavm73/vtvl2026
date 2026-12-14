@@ -24,25 +24,18 @@ import { useSystemReadOnly } from '@/services/context/use-system-readonly';
 
 export default function StaffWorkTicketsPage() {
   const router = useRouter();
-  const [session, setSession] = useState<OperatorSession | null>(null);
-  const [unitNameVi, setUnitNameVi] = useState('');
-  const [myTickets, setMyTickets] = useState<StaffWorkTicket[]>([]);
-  const [a1Missions, setA1Missions] = useState<GenericGridRow[]>([]);
-  const [c1Vtvls, setC1Vtvls] = useState<GenericGridRow[]>([]);
-  const [loading, setLoading] = useState(true);
-
+  const [session, setSession] = useState<OperatorSession | null>(null), [unitNameVi, setUnitNameVi] = useState('');
+  const [myTickets, setMyTickets] = useState<StaffWorkTicket[]>([]), [loading, setLoading] = useState(true);
+  const [a1Missions, setA1Missions] = useState<GenericGridRow[]>([]), [c1Vtvls, setC1Vtvls] = useState<GenericGridRow[]>([]);
   const [activeTab, setActiveTab] = useState<StaffTicketsTabKey>('my-tickets');
   const [proposedItems, setProposedItems] = useState<ProposedCoordinatedTaskItem[]>([]), [relationships, setRelationships] = useState<WorkRelationshipItem[]>([]);
   const [myVtvlAssignments, setMyVtvlAssignments] = useState<{ id: string; unitCode: string; maVtvl: string; tenVtvl?: string }[]>([]);
   const [pickedVtvl, setPickedVtvl] = useState<{ code: string; seq: number } | null>(null), [activeVtvlCode, setActiveVtvlCode] = useState('');
-
   const [editingTicket, setEditingTicket] = useState<StaffWorkTicket | null>(null), [detailTicket, setDetailTicket] = useState<StaffWorkTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null), [coordTicket, setCoordTicket] = useState<StaffWorkTicket | null>(null);
   const [prefillMissionCode, setPrefillMissionCode] = useState<string>('');
-
   const { readOnly: isSystemReadOnly, locks: systemLocks } = useSystemReadOnly();
-  const lastLoadedKeyRef = useRef<string>('');
-  const isSyncingTokenRef = useRef(false);
+  const lastLoadedKeyRef = useRef<string>(''), isSyncingTokenRef = useRef(false);
 
   const loadData = useCallback(async (op: OperatorSession, isInitial = false) => {
     if (isInitial) setLoading(true);
@@ -50,13 +43,8 @@ export default function StaffWorkTicketsPage() {
       let activeToken = op.accessToken;
       if (!activeToken && !isSyncingTokenRef.current) {
         isSyncingTokenRef.current = true;
-        try {
-          await syncOperatorAccountWithServer(op);
-          const refreshed = getCurrentOperatorSession();
-          if (refreshed?.accessToken) activeToken = refreshed.accessToken;
-        } finally {
-          isSyncingTokenRef.current = false;
-        }
+        try { await syncOperatorAccountWithServer(op); activeToken = getCurrentOperatorSession()?.accessToken || activeToken; }
+        finally { isSyncingTokenRef.current = false; }
       }
       const headers: Record<string, string> = { 'x-actor-email': op.email };
       if (activeToken) headers.Authorization = `Bearer ${activeToken}`;
@@ -72,7 +60,17 @@ export default function StaffWorkTicketsPage() {
         setMyTickets(loadedMy); setA1Missions(json.a1Missions || []); setC1Vtvls(json.c1Vtvls || []);
         const editId = isInitial && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('editId') : null;
         const foundEdit = editId ? (loadedMy.find((t) => t.id === editId) || loadedUnit.find((t) => t.id === editId)) : null;
-        if (foundEdit) { setEditingTicket(foundEdit); setActiveTab('create'); }
+        if (foundEdit) {
+          setEditingTicket(foundEdit);
+          setActiveTab('create');
+          if (op.role === 'admin' && foundEdit.unitCode.toUpperCase() !== op.unitCode.toUpperCase()) {
+            const uRes = await fetch(`/api/tickets?unitCode=${encodeURIComponent(foundEdit.unitCode)}`, { headers, cache: 'no-store' });
+            if (uRes.ok) {
+              const uJson = await uRes.json();
+              setA1Missions(uJson.a1Missions || []); setC1Vtvls(uJson.c1Vtvls || []);
+            }
+          }
+        }
       }
       if (coordRes.ok) {
         const cJson = await coordRes.json();
@@ -237,10 +235,17 @@ export default function StaffWorkTicketsPage() {
             )}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start print:block">
               <div className={`xl:col-span-6 min-w-0 print:w-full ${isTicketInputLocked ? 'opacity-60 pointer-events-none select-none' : ''}`}>
+                {editingTicket && editingTicket.ownerEmail.toLowerCase() !== session.email.toLowerCase() && (
+                  <div className="mb-3 px-3.5 py-2 rounded-xl border border-[#bfe0fa] bg-[#eef5ff] text-xs font-semibold text-[#004776] print:hidden">
+                    Đang chỉnh sửa thay phiếu của <strong>{editingTicket.ownerName || editingTicket.ownerEmail}</strong> ({editingTicket.unitCode}) — tên người kê khai gốc được giữ nguyên.
+                  </div>
+                )}
                 <StaffTicketInlineForm
-                  unitCode={session.unitCode} ownerEmail={session.email}
-                  ownerName={session.displayName || session.email.split('@')[0]} ownerTitle={session.title}
-                  editingTicket={editingTicket?.unitCode === session.unitCode ? editingTicket : null}
+                  unitCode={editingTicket ? editingTicket.unitCode : session.unitCode}
+                  ownerEmail={editingTicket ? editingTicket.ownerEmail : session.email}
+                  ownerName={editingTicket ? (editingTicket.ownerName || editingTicket.ownerEmail.split('@')[0]) : (session.displayName || session.email.split('@')[0])}
+                  ownerTitle={editingTicket ? editingTicket.ownerTitle : session.title}
+                  editingTicket={editingTicket && (session.role === 'admin' || editingTicket.unitCode === session.unitCode) ? editingTicket : null}
                   initialMissionCode={prefillMissionCode}
                   pickedVtvl={pickedVtvl} a1Missions={a1Missions} c1Vtvls={c1Vtvls}
                   onActiveVtvlChange={setActiveVtvlCode} onCancelEdit={() => setEditingTicket(null)}

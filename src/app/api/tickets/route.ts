@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const body = parsed.data as any; // eslint-disable-line @typescript-eslint/no-explicit-any
     const idempotencyKey = extractIdempotencyKey(req, body);
     const reqOwner = body.ownerEmail || body.owner_id, reqUnit = body.unitCode || body.unit_id, reqActor = body.actorEmail || body.actor_id;
-    if (reqOwner && normalizeEmail(String(reqOwner)) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Không ai được phép kê khai hoặc sửa trực tiếp nội dung của người khác.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
+    if (!body.id && reqOwner && normalizeEmail(String(reqOwner)) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Không ai được phép kê khai mới bằng danh tính người khác.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
     if (reqActor && normalizeEmail(String(reqActor)) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Không được phép giả mạo danh tính actor_id.', code: 'FORBIDDEN_ACTOR_SPOOFING' }, { status: 403 });
     if (body.role && String(body.role) !== caller.role) return NextResponse.json({ error: 'Không được phép giả mạo vai trò trong payload.', code: 'FORBIDDEN_ROLE_SPOOFING' }, { status: 403 });
     if (body.status === 'approved' || body.status === 'Đã duyệt') return NextResponse.json({ error: 'Không được phép tự gán trạng thái Đã duyệt trực tiếp.', code: 'FORBIDDEN_DIRECT_APPROVAL' }, { status: 403 });
@@ -61,8 +61,9 @@ export async function POST(req: NextRequest) {
     if (unitLockErr) return unitLockErr;
     if (body.id) await syncSingleTicketFromSupabase(String(body.id)).catch(() => null);
     const existing = body.id ? getTicketById(String(body.id)) : null;
-    const preGuardErr = validateMutableTicket(existing, caller.email);
+    const preGuardErr = validateMutableTicket(existing, caller);
     if (preGuardErr) return preGuardErr;
+    if (existing && reqOwner && normalizeEmail(String(reqOwner)) !== normalizeEmail(existing.ownerEmail) && normalizeEmail(String(reqOwner)) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Không được phép đổi người sở hữu phiếu.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
     const existingCanon = existing ? toCanonicalStatus(existing.status) : null;
     const isUpdatingPending = Boolean(existing && (existingCanon === 'submitted' || existingCanon === 'resubmitted'));
     if (isUpdatingPending && (body.action === 'draft' || body.status === 'draft' || body.status === 'Nháp')) {
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
       }
       if (body.id) await syncSingleTicketFromSupabase(String(body.id)).catch(() => null);
       const latestExisting = body.id ? getTicketById(String(body.id)) : null;
-      const inLockGuardErr = validateMutableTicket(latestExisting, caller.email);
+      const inLockGuardErr = validateMutableTicket(latestExisting, caller);
       if (inLockGuardErr) return inLockGuardErr;
 
       const concurrency = checkTicketOptimisticConcurrency(latestExisting, body);
@@ -226,12 +227,12 @@ export async function DELETE(req: NextRequest) {
       executeRevokeOrCancelTicket(caller, target, 'cancel_ticket', req.nextUrl.searchParams.get('reason') || 'Hủy / xóa phiếu kê khai sai')
     );
   }
-  if (normalizeEmail(target.ownerEmail) !== normalizeEmail(caller.email) && !caller.isAdmin) {
+  if (normalizeEmail(target.ownerEmail) !== normalizeEmail(caller.email) && !isUnitReviewer) {
     return NextResponse.json({ error: 'Bạn không có quyền xóa phiếu của người khác.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
   }
-  if (!isDraft && !caller.isAdmin) return NextResponse.json({ error: 'Chỉ phiếu Nháp mới được phép xóa.', code: 'FORBIDDEN_DELETE_NON_DRAFT' }, { status: 403 });
+  if (!isDraft && !isUnitReviewer) return NextResponse.json({ error: 'Chỉ phiếu Nháp mới được phép xóa.', code: 'FORBIDDEN_DELETE_NON_DRAFT' }, { status: 403 });
   try {
-    const actor = caller.isAdmin ? (target.ownerEmail || caller.email) : caller.email;
+    const actor = isUnitReviewer ? (target.ownerEmail || caller.email) : caller.email;
     const deleted = await withHeavyMutationBudget({ kind: 'ticket_mutation', unitCode: target.unitCode, actorEmail: caller.email }, () =>
       deleteTicketAndSyncUnit(id, actor)
     );

@@ -30,6 +30,7 @@ import {
 } from '@/services/storage/server-mission-counter';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { executeBatchApproveTickets } from './batch-approve-handler';
+import { canManageTicketRecord } from './ticket-route-helpers';
 
 export async function executePatchTicketAction(caller: CallerAuthContext, body: Record<string, unknown>) {
   const { id, ticketId, action, note, reason, revisionNotes, changeSummary } = body;
@@ -61,10 +62,10 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
   const unitLockErr = await checkUnitWorkbookApprovedLock(target.unitCode);
   if (unitLockErr) return unitLockErr;
 
-  // 1. SUBMIT / RESUBMIT bởi chủ sở hữu phiếu
+  // 1. SUBMIT / RESUBMIT bởi chủ sở hữu phiếu, Lãnh đạo đơn vị hoặc Quản trị viên
   if (act === 'submit' || act === 'resubmit') {
-    if (normalizeEmail(target.ownerEmail) !== normalizeEmail(caller.email)) {
-      return NextResponse.json({ error: 'Chỉ chủ sở hữu phiếu mới có quyền nộp hoặc nộp lại phiếu.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
+    if (!canManageTicketRecord(caller, target)) {
+      return NextResponse.json({ error: 'Chỉ chủ sở hữu, Lãnh đạo đơn vị hoặc Quản trị viên mới có quyền nộp hoặc nộp lại phiếu.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
     }
     if (!target.sanPham?.trim() || !target.chatLuong?.trim() || !target.canCu?.trim() || !Number(target.soSpNam) || !target.nguonSoLieu?.trim() || !Number(target.phutThucTe)) {
       return NextResponse.json({ error: 'Phiếu chưa đủ các trường bắt buộc (trừ các mục "nếu có") để nộp.', code: 'MISSING_REQUIRED_FIELDS' }, { status: 400 });

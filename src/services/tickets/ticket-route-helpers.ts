@@ -27,7 +27,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
     if (!found) { await syncTicketsFromSupabase().catch(() => {}); found = getTicketById(singleTicketId); }
     if (!found || (found.isArchived && !caller.isAdmin)) return NextResponse.json({ error: 'Không tìm thấy phiếu.', code: 'TICKET_NOT_FOUND' }, { status: 404 });
     if (!caller.isAdmin && found.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền xem phiếu hoặc lịch sử phiên bản của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-    if (!caller.isAdmin && toCanonicalStatus(found.status) === 'draft' && normalizeEmail(found.ownerEmail) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Phiếu Nháp chỉ chủ sở hữu và Quản trị viên mới được xem.', code: 'FORBIDDEN_DRAFT_ACCESS' }, { status: 403 });
+    if (!caller.isAdmin && !caller.isUnitLeader && toCanonicalStatus(found.status) === 'draft' && normalizeEmail(found.ownerEmail) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Phiếu Nháp chỉ chủ sở hữu, Lãnh đạo đơn vị và Quản trị viên mới được xem.', code: 'FORBIDDEN_DRAFT_ACCESS' }, { status: 403 });
     return NextResponse.json({ ticket: found, versions: ensureLegacyBaselineVersion(found) });
   }
 
@@ -47,7 +47,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
 
   if (isPaginatedQuery) {
     const dbPage = await queryTicketsFromPostgresPaginated({
-      unitCode: queryCode, callerEmail: caller.email, includeDraftsOfOthers: caller.isAdmin,
+      unitCode: queryCode, callerEmail: caller.email, includeDraftsOfOthers: caller.isAdmin || caller.isUnitLeader,
       status: statusParam ? (toCanonicalStatus(statusParam) as CanonicalTicketStatus) : undefined,
       cursor: cursorParam, limit: limitParam ? Number(limitParam) : 50, view: viewParam
     });
@@ -67,7 +67,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
     const rawFiltered = Array.from(loadTickets().values()).filter((t) => {
       if (t.isTestData || t.isArchived) return false;
       if (uc !== 'ALL' && t.unitCode.toUpperCase() !== uc) return false;
-      if (!caller.isAdmin && normalizeEmail(t.ownerEmail) !== normCaller && toCanonicalStatus(t.status) === 'draft') return false;
+      if (!caller.isAdmin && !caller.isUnitLeader && normalizeEmail(t.ownerEmail) !== normCaller && toCanonicalStatus(t.status) === 'draft') return false;
       if (statusParam && toCanonicalStatus(t.status) !== toCanonicalStatus(statusParam)) return false;
       return true;
     });
@@ -88,7 +88,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
   const latestWb = isKnownUnit ? getWorkbookForUnitReadOnly(unit.code) : null;
   const rawMyTickets = getTicketsByOwner(caller.email, queryCode === 'ALL' ? unit.code : queryCode);
   const rawUnitTickets = getTicketsByUnit(queryCode);
-  const visibleUnitTickets = caller.isAdmin
+  const visibleUnitTickets = (caller.isAdmin || caller.isUnitLeader)
     ? rawUnitTickets
     : rawUnitTickets.filter((t) => normalizeEmail(t.ownerEmail) === normalizeEmail(caller.email) || toCanonicalStatus(t.status) !== 'draft');
 
@@ -170,10 +170,22 @@ export function isSameEditablePayload(
   );
 }
 
-export function validateMutableTicket(ex: StaffWorkTicket | null, callerEmail: string): NextResponse | null {
+export function canManageTicketRecord(
+  caller: Pick<CallerAuthContext, 'email' | 'isAdmin' | 'isUnitLeader' | 'unitCode'>,
+  ticket: Pick<StaffWorkTicket, 'ownerEmail' | 'unitCode'>
+): boolean {
+  if (normalizeEmail(ticket.ownerEmail) === normalizeEmail(caller.email)) return true;
+  if (caller.isAdmin) return true;
+  return Boolean(caller.isUnitLeader && ticket.unitCode.toUpperCase() === caller.unitCode.toUpperCase());
+}
+
+export function validateMutableTicket(
+  ex: StaffWorkTicket | null,
+  caller: Pick<CallerAuthContext, 'email' | 'isAdmin' | 'isUnitLeader' | 'unitCode'>
+): NextResponse | null {
   if (!ex) return null;
-  if (normalizeEmail(ex.ownerEmail) !== normalizeEmail(callerEmail)) {
-    return NextResponse.json({ error: 'Chỉ chủ sở hữu mới được phép sửa nội dung phiếu kê khai của mình.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
+  if (!canManageTicketRecord(caller, ex)) {
+    return NextResponse.json({ error: 'Chỉ chủ sở hữu, Lãnh đạo đơn vị hoặc Quản trị viên mới được phép sửa nội dung phiếu này.', code: 'FORBIDDEN_IDOR' }, { status: 403 });
   }
   if (ex.isMergedToB1B2) {
     return NextResponse.json({ error: 'Phiếu đã được gộp vào Biểu B1/B2 nên không thể chỉnh sửa nội dung nguồn.', code: 'FORBIDDEN_TICKET_MERGED' }, { status: 403 });

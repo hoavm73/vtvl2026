@@ -50,15 +50,15 @@ export function UnitTicketActionButtons({
         </button>
       )}
 
-      {isOwnTicket && onEditTicket && !t.isMergedToB1B2 && (canonical === 'changes_requested' || canonical === 'draft' || canonical === 'submitted' || canonical === 'resubmitted') && (
+      {(isOwnTicket || isLeader) && onEditTicket && !t.isMergedToB1B2 && (canonical === 'changes_requested' || canonical === 'draft' || canonical === 'submitted' || canonical === 'resubmitted') && (
         <button type="button" onClick={() => onEditTicket(t)} className="h-8 px-2.5 rounded-lg border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0">
           <Edit3 className="w-3.5 h-3.5 text-[#006cee] shrink-0" /> Chỉnh sửa
         </button>
       )}
 
-      {isOwnTicket && onSubmitTicket && canonical === 'changes_requested' && (
-        <button type="button" onClick={() => onSubmitTicket(t, true)} className="h-8 px-2.5 rounded-lg bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-colors whitespace-nowrap shrink-0">
-          <RefreshCw className="w-3.5 h-3.5 shrink-0" /> Nộp lại
+      {(isOwnTicket || isLeader) && onSubmitTicket && (canonical === 'changes_requested' || canonical === 'draft') && (
+        <button type="button" onClick={() => onSubmitTicket(t, canonical === 'changes_requested')} className="h-8 px-2.5 rounded-lg bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-colors whitespace-nowrap shrink-0">
+          <RefreshCw className="w-3.5 h-3.5 shrink-0" /> {canonical === 'draft' ? 'Nộp phiếu' : 'Nộp lại'}
         </button>
       )}
 

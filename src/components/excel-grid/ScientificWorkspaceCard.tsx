@@ -46,6 +46,7 @@ interface ScientificWorkspaceCardProps {
   onExportHd07Comparison: () => void;
   onLoadTcnsData: () => void;
   onLoadRecommendedVtvls: () => void;
+  onOpenEvalImportModal?: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -81,6 +82,7 @@ export function ScientificWorkspaceCard(props: ScientificWorkspaceCardProps) {
         onExportWorkbook={props.onExportWorkbook}
         onLoadTcnsData={props.onLoadTcnsData}
         onLoadRecommendedVtvls={props.onLoadRecommendedVtvls}
+        onOpenEvalImportModal={props.onOpenEvalImportModal}
         onOpenUnlockModal={props.onOpenUnlockModal}
       />
 
@@ -125,6 +127,7 @@ export function ScientificWorkspaceCard(props: ScientificWorkspaceCardProps) {
           onLoadRecommendedVtvls={props.onLoadRecommendedVtvls}
           onExportWorkbook={props.onExportWorkbook}
           onExportHd07Comparison={props.onExportHd07Comparison}
+          onOpenEvalImportModal={props.onOpenEvalImportModal}
           onOpenUnlockModal={props.onOpenUnlockModal}
         />
       </div>

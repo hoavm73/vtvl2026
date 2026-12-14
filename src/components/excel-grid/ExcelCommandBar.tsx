@@ -38,6 +38,7 @@ interface ExcelCommandBarProps {
   onLoadRecommendedVtvls: () => void;
   onExportWorkbook: () => void;
   onExportHd07Comparison: () => void;
+  onOpenEvalImportModal?: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -68,6 +69,7 @@ export function ExcelCommandBar({
   onLoadRecommendedVtvls,
   onExportWorkbook,
   onExportHd07Comparison,
+  onOpenEvalImportModal,
   onOpenUnlockModal
 }: ExcelCommandBarProps) {
   const isReadOnlyViewer = session?.role === 'staff';
@@ -230,6 +232,7 @@ export function ExcelCommandBar({
           onLoadRecommendedVtvls={onLoadRecommendedVtvls}
           onExportWorkbook={onExportWorkbook}
           onExportHd07Comparison={onExportHd07Comparison}
+          onOpenEvalImportModal={!isReadOnlyViewer ? onOpenEvalImportModal : undefined}
           onOpenUnlockModal={onOpenUnlockModal}
         />
 

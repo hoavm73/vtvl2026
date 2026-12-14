@@ -106,10 +106,8 @@ export function recalculateGridFormulas(
     const rawName = String(c.tenVtvl || '').trim();
     const resolvedName = pl1 && (!rawName || rawName === pl1.titleOrRole) ? pl1.positionName : c.tenVtvl;
     return {
-      ...c,
-      tenVtvl: resolvedName,
-      gioChuanPp2: resolvedStd,
-      kiemTra: resolvedStd > 0 ? 'ĐẠT' : 'LỖI'
+      ...c, tenVtvl: resolvedName, nhomVtvl4: c.nhomVtvl4 || pl1?.vtvlGroup4 || '', maNgach: c.maNgach || pl1?.tt31OrNgachCode || '',
+      gioChuanPp2: resolvedStd, kiemTra: resolvedStd > 0 ? 'ĐẠT' : 'LỖI'
     };
   });
   next.C1 = c1Positions;
@@ -122,7 +120,7 @@ export function recalculateGridFormulas(
     const sumB1 = updatedB1.filter((b) => b.maVtvl === vCode).reduce((acc, b) => acc + (Number(b.gioTong) || 0), 0);
     const sumB2 = updatedB2.filter((b) => b.maVtvl === vCode).reduce((acc, b) => acc + (Number(b.gioGiam) || 0), 0);
     const netHours = Math.max(0, Math.round(sumB1 + sumB2));
-    const isQl = vCode.includes('QL') || vCode.includes('LD') || String(c.canCuQuyGio).includes('PP1') || existing?.phuongPhap === 'PP1';
+    const isQl = vCode.includes('QL') || vCode.includes('LD') || String(c.canCuQuyGio).includes('PP1') || String(existing?.phuongPhap || '').includes('PP1');
     const fteCalc = Math.round((netHours / stdHours) * 100) / 100;
     const qlPeople = numOr(existing?.nguoiPp1, vCode.includes('QL43') || vCode.includes('PTP') || vCode.includes('PTK') ? 2 : 1);
     const people = numOr(existing?.nguoiCanBoTri, isQl ? qlPeople : Math.max(1, Math.ceil(fteCalc)));

@@ -17,13 +17,8 @@ import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
 import { MobileStickyActionBar } from './MobileStickyActionBar';
 import { useOperatorSession } from './useOperatorSession';
 import { useA1ExcelWorkflow } from './useA1ExcelWorkflow';
-import { A1ExcelToolbarActions } from './A1ExcelToolbarActions';
-import { A1ImportModal } from './A1ImportModal';
-import { D1ExcelToolbarActions } from './D1ExcelToolbarActions';
-import { D1ImportModal } from './D1ImportModal';
 import { D2YearlySummaryPanel } from './D2YearlySummaryPanel';
-import { downloadD1TemplateExcel, exportD1RowsToExcel } from '@/services/d1/d1-excel-service';
-import { recalculateGridFormulas } from './excel-grid-formulas';
+import { ExcelSheetImportModals, renderSheetToolbarActions } from './ExcelSheetImportHost';
 import { validateWorkbookData } from '@/services/validation';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
@@ -39,7 +34,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const [showChartModal, setShowChartModal] = useState(false);
   const [showOrgTreeModal, setShowOrgTreeModal] = useState(false);
   const [showD1Import, setShowD1Import] = useState(false);
-  const [isImportingD1, setIsImportingD1] = useState(false);
+  const [showEvalImport, setShowEvalImport] = useState(false);
   const [dirtySheets, setDirtySheets] = useState<Set<ExcelSheetKey>>(new Set());
   const markSheetDirty = (sheetKey: ExcelSheetKey) => setDirtySheets((p) => (p.has(sheetKey) ? p : new Set(p).add(sheetKey)));
   const clearSheetDirty = (sheetKey: ExcelSheetKey) => setDirtySheets((p) => { if (!p.has(sheetKey)) return p; const n = new Set(p); n.delete(sheetKey); return n; });
@@ -214,6 +209,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         onSaveSheet={handleSave} onSaveAndNext={handleSaveAndNext} onExportWorkbook={exportFullWorkbook} onExportHd07Comparison={exportHd07ComparisonWorkbook}
         onLoadTcnsData={() => { if (!isReadOnlyViewer) { markSheetDirty('C1'); handleLoadTcnsData(); } }}
         onLoadRecommendedVtvls={() => { if (!isReadOnlyViewer) { markSheetDirty('C1'); loadRecommendedVtvls(); } }}
+        onOpenEvalImportModal={!isReadOnlyViewer ? () => setShowEvalImport(true) : undefined}
         onOpenUnlockModal={() => setShowUnlockModal(true)}
       />
       <ExcelSheetTabs activeSheet={activeSheet} sheetOrder={currentSheetOrder} orderMode={orderMode} dirtySheets={dirtySheets} onSelectSheet={handleSelectSheetSafe} onPrev={goToPrevSheet} onNext={goToNextSheet} canPrev={activeSheetIndex > 0} canNext={activeSheetIndex < currentSheetOrder.length - 1} />
@@ -244,7 +240,14 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
         meta={activeMeta} rows={activeRows} dynamicOptionsMap={dynamicOptionsMap} lastSaved={lastSaved} lastSavedSheet={lastSavedSheet}
         isC1Unlocked={effectiveC1Unlocked} isReadOnly={isReadOnlyViewer} touchedCells={touchedCells}
         cellErrors={a1Flow.cellErrors} targetRowId={targetRowId} targetField={targetField}
-        a1Actions={activeSheet === 'A1' ? <A1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={a1Flow.handleDownloadA1Template} onExportA1={a1Flow.handleExportA1} onOpenImport={() => a1Flow.setShowA1ImportModal(true)} onSortByCode={() => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } }} /> : activeSheet === 'D1' ? <D1ExcelToolbarActions canImport={!isReadOnlyViewer} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, currentUnit.nameVi, data.C1 || [])} onExportD1={() => exportD1RowsToExcel(unitCode, currentUnit.nameVi, data.D1 || [])} onOpenImport={() => setShowD1Import(true)} /> : undefined}
+        a1Actions={renderSheetToolbarActions({
+          activeSheet, unitCode, unitNameVi: currentUnit.nameVi, data, isReadOnlyViewer, isC1Unlocked: effectiveC1Unlocked,
+          onDownloadA1Template: a1Flow.handleDownloadA1Template, onExportA1: a1Flow.handleExportA1,
+          onOpenA1Import: () => a1Flow.setShowA1ImportModal(true),
+          onSortA1: () => { if (!isReadOnlyViewer) { markSheetDirty('A1'); sortA1ByCode(); } },
+          onOpenD1Import: () => setShowD1Import(true),
+          onOpenEvalImport: () => setShowEvalImport(true)
+        })}
         onCellTouch={markCellTouched}
         onCellChange={(rowId, field, val) => { if (isReadOnlyViewer) return; const key = `${rowId}_${field}`; markCellTouched(key); clearCellError(key); markSheetDirty(activeSheet); updateCell(activeSheet, rowId, field, val); }}
         onAddRow={!isReadOnlyViewer ? () => { markSheetDirty(activeSheet); addRow(activeSheet); } : undefined}
@@ -259,39 +262,27 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
       <GuidanceDrawerModal isOpen={showGuidanceModal} onClose={() => setShowGuidanceModal(false)} meta={activeMeta} />
       <C1AdminLockModal isOpen={showUnlockModal} onClose={() => setShowUnlockModal(false)} onUnlock={unlockC1} />
       <DataQualityReportModal isOpen={showQualityModal} onClose={() => setShowQualityModal(false)} report={qualityReport} onSelectSheet={handleSelectSheetSafe} />
-      <A1ImportModal isOpen={a1Flow.showA1ImportModal} unitCode={unitCode} unitNameVi={currentUnit.nameVi} existingA1={data.A1 || []} isSaving={a1Flow.isImportingA1} onClose={() => a1Flow.setShowA1ImportModal(false)} onDownloadTemplate={a1Flow.handleDownloadA1Template} onConfirmImport={a1Flow.handleConfirmA1Import} />
-      <D1ImportModal isOpen={showD1Import} unitCode={unitCode} c1Rows={data.C1 || []} isSaving={isImportingD1} onClose={() => setShowD1Import(false)} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, currentUnit.nameVi, data.C1 || [])} onConfirmImport={async (rows, mode) => { setIsImportingD1(true); try { const nextWb = recalculateGridFormulas({ ...data, D1: mode === 'replace' ? rows : [...(data.D1 || []), ...rows] }, unitCode, currentUnit.nameVi); const ok = await persistDataForSession(nextWb, true, unitCode); if (ok) { restoreWorkbookData(nextWb, unitCode); syncWorkbookBaseline(nextWb); } return ok; } finally { setIsImportingD1(false); } }} />
+      <ExcelSheetImportModals
+        unitCode={unitCode} unitNameVi={currentUnit.nameVi} activeSheet={activeSheet} data={data}
+        showA1ImportModal={a1Flow.showA1ImportModal} isImportingA1={a1Flow.isImportingA1}
+        onCloseA1ImportModal={() => a1Flow.setShowA1ImportModal(false)} onDownloadA1Template={a1Flow.handleDownloadA1Template} onConfirmA1Import={a1Flow.handleConfirmA1Import}
+        showD1Import={showD1Import} onCloseD1Import={() => setShowD1Import(false)}
+        showEvalImport={showEvalImport} onCloseEvalImport={() => setShowEvalImport(false)}
+        persistDataForSession={persistDataForSession} restoreWorkbookData={restoreWorkbookData} syncWorkbookBaseline={syncWorkbookBaseline}
+      />
       {a1Flow.feedbackToast && (
         <div role="status" className={`fixed bottom-5 right-5 z-[110] max-w-md rounded-xl border px-4 py-3 shadow-lg text-xs flex items-start justify-between gap-3 ${a1Flow.feedbackToast.kind === 'error' ? 'bg-[#fdeceb] border-[#f8b4af] text-[#b42318]' : a1Flow.feedbackToast.kind === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-[#eef5ff] border-[#bfe0fa] text-[#004776]'}`}>
           <div className="space-y-0.5"><div className="font-bold">{a1Flow.feedbackToast.title}</div>{a1Flow.feedbackToast.detail && <div className="opacity-90">{a1Flow.feedbackToast.detail}</div>}</div>
           <button type="button" onClick={a1Flow.dismissToast} aria-label="Đóng thông báo" className="font-bold opacity-70 hover:opacity-100 cursor-pointer shrink-0">✕</button>
         </div>
       )}
-      <WorkforceStructureChartModal
-        isOpen={showChartModal} onClose={() => setShowChartModal(false)}
-        unitCode={unitCode} unitNameVi={currentUnit.nameVi}
-        c1Rows={data.C1 || []} d2Rows={data.D2 || []} onSelectSheet={handleSelectSheetSafe}
-      />
+      <WorkforceStructureChartModal isOpen={showChartModal} onClose={() => setShowChartModal(false)} unitCode={unitCode} unitNameVi={currentUnit.nameVi} c1Rows={data.C1 || []} d2Rows={data.D2 || []} onSelectSheet={handleSelectSheetSafe} />
       <UnitOrgTreeModal isOpen={showOrgTreeModal} onClose={() => setShowOrgTreeModal(false)} defaultUnitCode={unitCode} workbookData={data} hideUnitSelector={hideUnitSelector} />
-
       <OperatorSessionModal
-        isOpen={isModalOpen}
-        currentSession={session}
-        defaultUnitCode={unitCode}
-        onSubmit={async (em, u, tit, wbId) => {
-          const res = await submitSession(em, u, tit, wbId);
-          if (res.restoredData) restoreWorkbookData(res.restoredData, u);
-          else gridHandleUnitChange(u);
-          setDirtySheets(new Set());
-        }}
-        onClose={closeModal}
+        isOpen={isModalOpen} currentSession={session} defaultUnitCode={unitCode} onClose={closeModal}
+        onSubmit={async (em, u, tit, wbId) => { const res = await submitSession(em, u, tit, wbId); if (res.restoredData) restoreWorkbookData(res.restoredData, u); else gridHandleUnitChange(u); setDirtySheets(new Set()); }}
       />
-
-      <MobileStickyActionBar
-        fixCount={qualityReport.summary.fixCount} isDirty={dirtySheets.has(activeSheet)} isSaving={syncStatus === 'saving'}
-        isReadOnly={isReadOnlyViewer} canNext={activeSheetIndex < currentSheetOrder.length - 1}
-        onOpenQualityModal={() => setShowQualityModal(true)} onSaveNow={handleSave} onSaveAndNext={handleSaveAndNext}
-      />
+      <MobileStickyActionBar fixCount={qualityReport.summary.fixCount} isDirty={dirtySheets.has(activeSheet)} isSaving={syncStatus === 'saving'} isReadOnly={isReadOnlyViewer} canNext={activeSheetIndex < currentSheetOrder.length - 1} onOpenQualityModal={() => setShowQualityModal(true)} onSaveNow={handleSave} onSaveAndNext={handleSaveAndNext} />
     </div>
   );
 }

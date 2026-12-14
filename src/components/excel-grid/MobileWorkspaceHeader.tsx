@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown, Check, MoreHorizontal, Save, ShieldCheck, AlertTriangle,
-  HelpCircle, ArrowUpDown, Download, RefreshCw, Lock, Unlock,
+  HelpCircle, ArrowUpDown, Download, Upload, RefreshCw, Lock, Unlock,
   Network, BarChart3, ArrowRight, Building2, User, Timer, History
 } from 'lucide-react';
 import { ExcelSheetKey, SheetOrderMode, EXCEL_NATURAL_SHEET_ORDER, WORKFLOW_SHEET_ORDER, ADMIN_ONLY_SHEETS } from './excel-grid-types';
@@ -45,6 +45,7 @@ interface MobileWorkspaceHeaderProps {
   onExportWorkbook: () => void;
   onLoadTcnsData: () => void;
   onLoadRecommendedVtvls: () => void;
+  onOpenEvalImportModal?: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -223,6 +224,14 @@ export function MobileWorkspaceHeader(props: MobileWorkspaceHeaderProps) {
             )}
             {!isReadOnly && props.activeSheet === 'C1' && (
               <PopoverClose onClick={props.onOpenUnlockModal}><div className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 text-[#8f4f00] hover:bg-[#fdf2e1]/60">{props.isC1Unlocked ? <Unlock className="w-4 h-4 text-[#13653f]" /> : <Lock className="w-4 h-4" />}<span>{props.isC1Unlocked ? 'C1 đang mở khóa' : 'Mở khóa chỉnh sửa C1'}</span></div></PopoverClose>
+            )}
+
+            {!isReadOnly && props.onOpenEvalImportModal && (
+              <PopoverClose onClick={props.onOpenEvalImportModal}>
+                <div className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 text-[#006cee] hover:bg-[#eef5ff]">
+                  <Upload className="w-4 h-4" /><span>Nhập Excel biểu C1–C3 / Dự báo / D2</span>
+                </div>
+              </PopoverClose>
             )}
 
             <PopoverClose onClick={() => { if (!props.isExporting) props.onExportWorkbook(); }}>

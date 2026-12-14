@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ChevronDown, ArrowUpDown,
-  Download, Lock, Unlock, SlidersHorizontal, Timer, PackagePlus, History
+  Download, Upload, Lock, Unlock, SlidersHorizontal, Timer, PackagePlus, History
 } from 'lucide-react';
 import { ExcelSheetKey, SheetOrderMode } from './excel-grid-types';
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/Popover';
@@ -22,6 +22,7 @@ interface ExcelCommandToolsMenuProps {
   onLoadRecommendedVtvls: () => void;
   onExportWorkbook: () => void;
   onExportHd07Comparison: () => void;
+  onOpenEvalImportModal?: () => void;
   onOpenUnlockModal: () => void;
 }
 
@@ -38,6 +39,7 @@ export function ExcelCommandToolsMenu({
   onLoadRecommendedVtvls,
   onExportWorkbook,
   onExportHd07Comparison,
+  onOpenEvalImportModal,
   onOpenUnlockModal
 }: ExcelCommandToolsMenuProps) {
   return (
@@ -84,6 +86,15 @@ export function ExcelCommandToolsMenu({
         </PopoverClose>
 
         <div className="my-1 border-t border-[#e8eff7]" />
+
+        {onOpenEvalImportModal && (
+          <PopoverClose onClick={onOpenEvalImportModal}>
+            <div className="w-full text-left px-3 py-2 text-[13px] text-[#006cee] hover:bg-[#eef5ff] rounded-lg flex items-center gap-2.5 font-semibold">
+              <Upload className="w-4 h-4 text-[#006cee]" />
+              <span>Nhập Excel biểu C1–C3 / Dự báo / D2</span>
+            </div>
+          </PopoverClose>
+        )}
 
         <PopoverClose onClick={() => { if (!isExporting) onExportWorkbook(); }}>
           <div className={`w-full text-left px-3 py-2 text-[13px] text-[#004776] hover:bg-[#f4f7fb] rounded-lg flex items-center gap-2.5 font-semibold ${isExporting ? 'opacity-50' : ''}`}>

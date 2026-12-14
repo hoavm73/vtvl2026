@@ -9,6 +9,7 @@ import { assertAuthoritativeRemoteTickets, fetchStatusHistoryFromSupabase, merge
 import { getUserAccountByEmail, syncAccountsFromSupabase } from './server-account-store';
 import { getTicketVersions, getTicketMergeLinks, resetVersionMemoryStore } from './server-ticket-version-store';
 import { getDraftCoordinationExtras, getReplacedWorkCodesForSurvey, removeCoordinationDataForSurvey, resetCoordinationMemoryStore, saveDraftCoordinationExtras } from './server-coordination-store';
+import { getTransfersBySurveyId, resetTransferMemoryStore } from './server-ticket-transfer-store';
 import { registerCacheInvalidator } from './server-file-lock';
 import { invalidateCacheTags, invalidateUnitMutationCache } from './runtime-cache';
 import { writeJsonFileAtomic, shouldPersistLocalJson } from './atomic-json-file';
@@ -55,7 +56,7 @@ export function resetTicketMemoryStore(): void {
   memoryTickets = null;
   globalTicketMutationSeq = 0; unitMutationSeq.clear(); deletedTicketIds.clear();
   lastTicketSyncByScope.clear(); inFlightTicketSync.clear();
-  resetVersionMemoryStore(); resetCoordinationMemoryStore();
+  resetVersionMemoryStore(); resetCoordinationMemoryStore(); resetTransferMemoryStore();
   invalidateCacheTags(['tickets', 'overview-stats', 'unit-monitor', 'coordination']);
 }
 registerCacheInvalidator((lockKey?: string) => {
@@ -80,7 +81,7 @@ function resolveActorName(email?: string): string | undefined {
 export function enrichTicket(ticket: StaffWorkTicket): StaffWorkTicket {
   const versions = getTicketVersions(ticket.id);
   const mergeLinks = getTicketMergeLinks(ticket.id);
-  const replacedWorkCodes = getReplacedWorkCodesForSurvey(ticket.id);
+  const replacedWorkCodes = getReplacedWorkCodesForSurvey(ticket.id), unitTransfers = getTransfersBySurveyId(ticket.id);
   const latestVer = versions.length > 0 ? versions[versions.length - 1].versionNo : (ticket.currentVersionNo || 0);
   const statusHistory = (ticket.statusHistory || []).map((h) => ({ ...h, actorName: h.actorName || resolveActorName(h.actorId) }));
   const draftExtras = getDraftCoordinationExtras(ticket.id);
@@ -95,7 +96,8 @@ export function enrichTicket(ticket: StaffWorkTicket): StaffWorkTicket {
     currentVersionNo: latestVer,
     versions,
     mergeLinks,
-    replacedWorkCodes: replacedWorkCodes.length ? replacedWorkCodes : ticket.replacedWorkCodes
+    replacedWorkCodes: replacedWorkCodes.length ? replacedWorkCodes : ticket.replacedWorkCodes,
+    unitTransfers: unitTransfers.length ? unitTransfers : ticket.unitTransfers
   };
 }
 

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import {
-  CheckCircle2, AlertTriangle, Eye, Printer, Layers, Link2, Edit3, RefreshCw, RotateCcw, Trash2, SlidersHorizontal
+  CheckCircle2, AlertTriangle, Eye, Printer, Layers, Link2, Edit3, RefreshCw, RotateCcw, Trash2, SlidersHorizontal, ArrowRightLeft
 } from 'lucide-react';
 import { CanonicalTicketStatus, StaffWorkTicket } from '@/types/staff-ticket';
 
@@ -22,13 +22,14 @@ interface UnitTicketActionButtonsProps {
   onLeaderAdjustTicket?: (ticket: StaffWorkTicket) => void;
   onMergeTicket?: (ticket: StaffWorkTicket) => void;
   onRevokeApproval?: (ticket: StaffWorkTicket) => void;
+  onTransferUnit?: (ticket: StaffWorkTicket) => void;
   onCancelTicket?: (ticket: StaffWorkTicket) => void;
 }
 
 export function UnitTicketActionButtons({
   ticket: t, canonical, isLeader, isOwnTicket,
   onViewTicket, onPrintTicket, onEditTicket, onCoordTicket, onSubmitTicket,
-  onApproveTicket, onRequestChanges, onLeaderAdjustTicket, onMergeTicket, onRevokeApproval, onCancelTicket
+  onApproveTicket, onRequestChanges, onLeaderAdjustTicket, onMergeTicket, onRevokeApproval, onTransferUnit, onCancelTicket
 }: UnitTicketActionButtonsProps) {
   const canReview = isLeader && (canonical === 'submitted' || canonical === 'resubmitted');
   const canMerge = isLeader && canonical === 'approved' && !t.isMergedToB1B2;
@@ -105,6 +106,17 @@ export function UnitTicketActionButtons({
           title="Thu hồi phê duyệt để chỉnh sửa lại phiếu (tự gỡ khỏi B1/A2 nếu đã gộp)"
         >
           <RotateCcw className="w-3.5 h-3.5 text-[#d97706] shrink-0" /> Thu hồi duyệt
+        </button>
+      )}
+
+      {onTransferUnit && (
+        <button
+          type="button"
+          onClick={() => onTransferUnit(t)}
+          className="h-8 px-2.5 rounded-lg border border-[#c7d2fe] bg-[#eef2ff] hover:bg-[#e0e7ff] text-[#3730a3] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+          title="Điều chuyển công việc này sang đơn vị khác và tự đồng bộ lại bộ biểu của cả 2 đơn vị (Admin)"
+        >
+          <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" /> Chuyển ĐV
         </button>
       )}
 

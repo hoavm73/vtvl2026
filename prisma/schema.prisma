@@ -680,6 +680,34 @@ model staff_work_tickets {
   @@index([unit_code, ma_nhiem_vu, sort_order], map: "idx_swt_unit_mission_sort")
 }
 
+model work_survey_unit_transfers {
+  id                  String   @id @db.VarChar(100)
+  survey_id           String   @db.VarChar(100)
+  from_unit_code      String   @db.VarChar(50)
+  to_unit_code        String   @db.VarChar(50)
+  old_mission_code    String   @db.VarChar(50)
+  new_mission_code    String   @db.VarChar(50)
+  old_work_code       String   @db.VarChar(100)
+  new_work_code       String   @db.VarChar(100)
+  old_vtvl_code       String   @db.VarChar(50)
+  new_vtvl_code       String   @db.VarChar(50)
+  old_owner_email     String   @db.VarChar(255)
+  old_owner_name      String   @db.VarChar(255)
+  new_owner_email     String   @db.VarChar(255)
+  new_owner_name      String   @db.VarChar(255)
+  moved_owner_account Boolean  @default(false)
+  target_status       String   @db.VarChar(30)
+  reason              String
+  snapshot            Json     @default("{}")
+  transferred_by      String   @db.VarChar(255)
+  transferred_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([survey_id], map: "idx_wsut_survey_id")
+  @@index([from_unit_code, transferred_at(sort: Desc)], map: "idx_wsut_from_unit")
+  @@index([to_unit_code, transferred_at(sort: Desc)], map: "idx_wsut_to_unit")
+  @@index([old_owner_email, transferred_at(sort: Desc)], map: "idx_wsut_old_owner")
+}
+
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model t_tien_do {
   ma_don_vi               String    @id

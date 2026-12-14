@@ -12,6 +12,7 @@ import { ProposedCoordinatedTasksTab } from '@/components/staff-portal/ProposedC
 import { ProposedCoordinatedSideCard } from '@/components/staff-portal/ProposedCoordinatedSideCard';
 import { WorkRelationshipsTab } from '@/components/staff-portal/WorkRelationshipsTab';
 import { StaffMyTicketsList } from '@/components/staff-portal/StaffMyTicketsList';
+import { TransferredOutTicketsPanel } from '@/components/staff-portal/TransferredOutTicketsPanel';
 import { UnitVtvlLookupCard } from '@/components/staff-portal/UnitVtvlLookupCard';
 import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrintModal';
 import { StaffTicketDetailModal } from '@/components/staff-portal/StaffTicketDetailModal';
@@ -268,6 +269,7 @@ export default function StaffWorkTicketsPage() {
                     onCoordTicket={setCoordTicket} onDeleteTicket={handleDelete} onSubmitTicket={handleSubmitMyTicket}
                   />
                 )}
+                <TransferredOutTicketsPanel scope="my-transferred" unitCode={session.unitCode} email={session.email} accessToken={session.accessToken} refreshKey={myTickets.length} onViewSnapshot={setDetailTicket} onPrintSnapshot={setPrintTicket} />
                 <UnitVtvlLookupCard
                   unitCode={session.unitCode} c1Vtvls={c1Vtvls}
                   onSelectVtvl={(code) => { setPickedVtvl({ code, seq: Date.now() }); setActiveVtvlCode(code); setEditingTicket((prev) => (prev ? { ...prev, maVtvl: code } : null)); }}

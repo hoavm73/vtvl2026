@@ -14,6 +14,8 @@ import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrin
 import { StaffTicketRevisionModal, TicketModerationModalMode } from '@/components/staff-portal/StaffTicketRevisionModal';
 import { StaffTicketMergePreviewModal } from '@/components/staff-portal/StaffTicketMergePreviewModal';
 import { LeaderAdjustTicketModal } from '@/components/staff-portal/LeaderAdjustTicketModal';
+import { TransferTicketUnitModal } from '@/components/staff-portal/TransferTicketUnitModal';
+import { TransferredOutTicketsPanel } from '@/components/staff-portal/TransferredOutTicketsPanel';
 import { AdminA2TicketImportModal } from '@/components/staff-portal/AdminA2TicketImportModal';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
@@ -30,8 +32,8 @@ export default function UnitTicketsManagementPage() {
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
   const [detailTicket, setDetailTicket] = useState<StaffWorkTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<StaffWorkTicket | null>(null);
-  const [mergeTicket, setMergeTicket] = useState<StaffWorkTicket | null>(null);
-  const [adjustTicket, setAdjustTicket] = useState<StaffWorkTicket | null>(null);
+  const [mergeTicket, setMergeTicket] = useState<StaffWorkTicket | null>(null), [adjustTicket, setAdjustTicket] = useState<StaffWorkTicket | null>(null);
+  const [transferTicket, setTransferTicket] = useState<StaffWorkTicket | null>(null);
   const [moderationModal, setModerationModal] = useState<{ ticket: StaffWorkTicket; mode: TicketModerationModalMode; seq: number } | null>(null);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [serverUnitCounts, setServerUnitCounts] = useState<Record<string, number>>({});
@@ -251,31 +253,34 @@ export default function UnitTicketsManagementPage() {
           onLeaderAdjustTicket={isLeader ? setAdjustTicket : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}
           onRevokeApproval={isLeader ? (t) => handleRevisionSubmit(t, 'revoke_approval') : undefined}
+          onTransferUnit={isAdmin ? setTransferTicket : undefined}
           onCancelTicket={isLeader ? handleCancelOrDelete : undefined}
+        />
+        <TransferredOutTicketsPanel
+          scope="unit-out" unitCode={isAdmin ? selectedUnit : session.unitCode}
+          email={session.email} accessToken={session.accessToken} refreshKey={tickets.length}
+          onViewSnapshot={setDetailTicket} onPrintSnapshot={setPrintTicket}
         />
       </div>
 
       <StaffTicketDetailModal
         ticket={detailTicket} unitNameVi={detailTicket ? findHcmuteUnit(detailTicket.unitCode).nameVi : session.unitNameVi}
         currentUserRole={session.role} currentUserEmail={session.email} onClose={() => setDetailTicket(null)}
-        onApprove={isLeader ? async (t) => { setDetailTicket(null); await handleApprove(t); } : undefined}
-        onRequestChanges={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'request_changes'); } : undefined}
-        onLeaderAdjust={isLeader ? (t) => { setDetailTicket(null); setAdjustTicket(t); } : undefined}
-        onRevokeApproval={isLeader ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'revoke_approval'); } : undefined}
-        onCancelTicket={isLeader ? (t) => { setDetailTicket(null); handleCancelOrDelete(t); } : undefined}
+        onApprove={isLeader && !detailTicket?.id.startsWith('transfer-snap-') ? async (t) => { setDetailTicket(null); await handleApprove(t); } : undefined}
+        onRequestChanges={isLeader && !detailTicket?.id.startsWith('transfer-snap-') ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'request_changes'); } : undefined}
+        onLeaderAdjust={isLeader && !detailTicket?.id.startsWith('transfer-snap-') ? (t) => { setDetailTicket(null); setAdjustTicket(t); } : undefined}
+        onRevokeApproval={isLeader && !detailTicket?.id.startsWith('transfer-snap-') ? (t) => { setDetailTicket(null); handleRevisionSubmit(t, 'revoke_approval'); } : undefined}
+        onCancelTicket={isLeader && !detailTicket?.id.startsWith('transfer-snap-') ? (t) => { setDetailTicket(null); handleCancelOrDelete(t); } : undefined}
       />
       <StaffTicketPrintModal ticket={printTicket} unitNameVi={printTicket ? findHcmuteUnit(printTicket.unitCode).nameVi : session.unitNameVi} onClose={() => setPrintTicket(null)} />
       {moderationModal && <StaffTicketRevisionModal key={`${moderationModal.ticket.id}-${moderationModal.mode}-${moderationModal.seq}`} ticket={moderationModal.ticket} mode={moderationModal.mode} onClose={() => setModerationModal(null)} onSubmit={handleModerationSubmit} />}
       <StaffTicketMergePreviewModal ticket={mergeTicket} onClose={() => setMergeTicket(null)} onConfirmMerge={handleMergeSubmit} />
       {adjustTicket && <LeaderAdjustTicketModal key={adjustTicket.id} ticket={adjustTicket} authHeaders={authHeaders} onClose={() => setAdjustTicket(null)} onSaved={() => loadTicketsData(session, false, selectedUnit)} />}
+      {isAdmin && transferTicket && <TransferTicketUnitModal key={transferTicket.id} ticket={transferTicket} authHeaders={authHeaders} onClose={() => setTransferTicket(null)} onTransferred={() => { loadTicketsData(session, false, selectedUnit); loadAdminUnitCounts(session); }} />}
       {isAdmin && (
         <AdminA2TicketImportModal
-          isOpen={showBulkImport}
-          defaultUnitCode={selectedUnit}
-          allTickets={tickets}
-          authHeaders={authHeaders}
-          onClose={() => setShowBulkImport(false)}
-          onImported={() => loadTicketsData(session, false)}
+          isOpen={showBulkImport} defaultUnitCode={selectedUnit} allTickets={tickets} authHeaders={authHeaders}
+          onClose={() => setShowBulkImport(false)} onImported={() => loadTicketsData(session, false)}
         />
       )}
     </div>

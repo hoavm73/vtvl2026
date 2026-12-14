@@ -1,5 +1,6 @@
 import type { LeaderTicketAdjustment } from '@/services/tickets/leader-adjustment-helpers';
-export type { LeaderTicketAdjustment };
+import type { WorkSurveyUnitTransferRecord } from './ticket-transfer';
+export type { LeaderTicketAdjustment, WorkSurveyUnitTransferRecord };
 export type CanonicalTicketStatus = 'draft' | 'submitted' | 'changes_requested' | 'resubmitted' | 'approved';
 export type DisplayTicketStatus = 'Nháp' | 'Đã nộp' | 'Yêu cầu bổ sung' | 'Đã nộp lại' | 'Đã duyệt' | 'Trả lại';
 export type TicketStatus = CanonicalTicketStatus | DisplayTicketStatus;
@@ -291,7 +292,7 @@ export interface StaffWorkTicket {
   statusHistory?: WorkSurveyStatusHistory[];
   versions?: WorkSurveyVersion[];
   mergeLinks?: WorkSurveyMergeLink[];
-  replacedWorkCodes?: ReplacedWorkCodeRecord[];
+  replacedWorkCodes?: ReplacedWorkCodeRecord[]; unitTransfers?: WorkSurveyUnitTransferRecord[];
   createdAt: string;
   updatedAt: string;
 }

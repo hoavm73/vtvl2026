@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { User, Link2, Package } from 'lucide-react';
+import { User, Link2, Package, ArrowRightLeft } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { getTicketCoordinatedVtvlBadges } from '@/services/tickets/vtvl-coordination-helpers';
 import { TicketDuplicateMeta } from '@/services/tickets/ticket-duplicate-helpers';
@@ -22,6 +22,7 @@ export interface UnitTicketCardHandlers {
   onLeaderAdjustTicket?: (ticket: StaffWorkTicket) => void;
   onMergeTicket?: (ticket: StaffWorkTicket) => void;
   onRevokeApproval?: (ticket: StaffWorkTicket) => void;
+  onTransferUnit?: (ticket: StaffWorkTicket) => void;
   onCancelTicket?: (ticket: StaffWorkTicket) => void;
 }
 
@@ -100,6 +101,12 @@ export function UnitTicketCard({
               {submittedDateIso && <span className="tabular-nums">• Nộp: {new Date(submittedDateIso).toLocaleDateString('vi-VN')}</span>}
               {t.updatedAt && <span className="tabular-nums">• Cập nhật: <strong className="text-[#004776]">{formatApprovalDateTime(t.updatedAt)}</strong></span>}
             </div>
+            {t.unitTransfers && t.unitTransfers.length > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] border border-[#c7d2fe] text-[11px] font-medium text-[#3730a3]">
+                <ArrowRightLeft className="w-3 h-3 shrink-0" />
+                <span>Điều chuyển từ <strong>{t.unitTransfers[0].fromUnitNameVi || t.unitTransfers[0].fromUnitCode}</strong> (mã gốc: <span className="font-mono">{t.unitTransfers[0].oldWorkCode}</span> · người khai gốc: {t.unitTransfers[0].oldOwnerName})</span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">

@@ -9,7 +9,8 @@ import {
   Link2,
   AlertTriangle,
   RefreshCw,
-  Send
+  Send,
+  ArrowRightLeft
 } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { getTicketCoordinatedVtvlBadges } from '@/services/tickets/vtvl-coordination-helpers';
@@ -108,6 +109,12 @@ export function StaffMyTicketsList({
                   {t.updatedAt && (
                     <div className="text-[11px] text-[#20446c] tabular-nums">
                       Cập nhật gần nhất: <strong className="text-[#004776]">{formatApprovalDateTime(t.updatedAt)}</strong>
+                    </div>
+                  )}
+                  {t.unitTransfers && t.unitTransfers.length > 0 && (
+                    <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] border border-[#c7d2fe] text-[11px] font-medium text-[#3730a3]">
+                      <ArrowRightLeft className="w-3 h-3 shrink-0" />
+                      <span>Điều chuyển từ <strong>{t.unitTransfers[0].fromUnitNameVi || t.unitTransfers[0].fromUnitCode}</strong> (mã gốc: <span className="font-mono">{t.unitTransfers[0].oldWorkCode}</span>)</span>
                     </div>
                   )}
 

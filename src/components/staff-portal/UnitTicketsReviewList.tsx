@@ -22,6 +22,7 @@ interface UnitTicketsReviewListProps extends UnitTicketCardHandlers {
   unitFilter?: string;
   onUnitFilterChange?: (unitCode: string) => void;
   onBatchApprove?: (tickets: StaffWorkTicket[]) => Promise<void>;
+  onBatchDelete?: (tickets: StaffWorkTicket[]) => Promise<void>;
   /** Tên nhiệm vụ theo Biểu A1 thực tế của đơn vị đang xem (mã → tên). */
   missionNames?: Record<string, string>;
   /** Danh sách mã nhiệm vụ tại Biểu A1 (để hiện cả nhiệm vụ chưa có công việc). */
@@ -34,7 +35,7 @@ const sameMission = (t: StaffWorkTicket, code: string) => String(getEffectiveTic
 
 export function UnitTicketsReviewList({
   tickets, loading, currentUserRole, currentUserEmail, mode = 'all', unitFilter: controlledUnitFilter,
-  onBatchApprove, missionNames, a1MissionCodes, onReorderMission, onUnitFilterChange: _onUnitFilterChange, ...handlers
+  onBatchApprove, onBatchDelete, missionNames, a1MissionCodes, onReorderMission, onUnitFilterChange: _onUnitFilterChange, ...handlers
 }: UnitTicketsReviewListProps) {
   void _onUnitFilterChange;
   const isLeader = currentUserRole === 'unit_leader' || currentUserRole === 'admin';
@@ -54,6 +55,7 @@ export function UnitTicketsReviewList({
   const [ownerFilter, setOwnerFilter] = useState('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBatchApproving, setIsBatchApproving] = useState(false);
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [missionFilter, setMissionFilter] = useState('ALL');
   const [duplicateOnly, setDuplicateOnly] = useState(false);
   const [duplicateThreshold, setDuplicateThreshold] = useState<DuplicateSimilarityThreshold>(75);
@@ -149,18 +151,30 @@ export function UnitTicketsReviewList({
     if (!isLeader || !onBatchApprove) return [];
     return displayedTickets.filter((t) => { const c = toCanonicalStatus(t.status); return c === 'submitted' || c === 'resubmitted'; });
   }, [displayedTickets, isLeader, onBatchApprove]);
-  const approvableIdSet = useMemo(() => new Set(approvableTickets.map((t) => t.id)), [approvableTickets]);
+  const selectableTickets = useMemo(
+    () => (isLeader && onBatchDelete ? displayedTickets : approvableTickets),
+    [isLeader, onBatchDelete, displayedTickets, approvableTickets]
+  );
+  const selectableIdSet = useMemo(() => new Set(selectableTickets.map((t) => t.id)), [selectableTickets]);
+  const selectedTickets = useMemo(() => selectableTickets.filter((t) => selectedIds.has(t.id)), [selectableTickets, selectedIds]);
   const selectedApprovable = useMemo(() => approvableTickets.filter((t) => selectedIds.has(t.id)), [approvableTickets, selectedIds]);
-  const allApprovableSelected = approvableTickets.length > 0 && selectedApprovable.length === approvableTickets.length;
+  const allSelected = selectableTickets.length > 0 && selectedTickets.length === selectableTickets.length;
   const toggleSelectOne = (id: string) => setSelectedIds((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const toggleSelectAll = () => setSelectedIds(allApprovableSelected ? new Set() : new Set(approvableTickets.map((t) => t.id)));
+  const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(selectableTickets.map((t) => t.id)));
+  const toggleSelectMission = (ids: string[]) => setSelectedIds((prev) => {
+    const next = new Set(prev);
+    const everyIn = ids.length > 0 && ids.every((id) => next.has(id));
+    for (const id of ids) { if (everyIn) next.delete(id); else next.add(id); }
+    return next;
+  });
   const runBatchApprove = async () => { if (!onBatchApprove || selectedApprovable.length === 0) return; setIsBatchApproving(true); try { await onBatchApprove(selectedApprovable); setSelectedIds(new Set()); } finally { setIsBatchApproving(false); } };
+  const runBatchDelete = async () => { if (!onBatchDelete || selectedTickets.length === 0) return; setIsBatchDeleting(true); try { await onBatchDelete(selectedTickets); setSelectedIds(new Set()); } finally { setIsBatchDeleting(false); } };
 
   const renderCard = (t: StaffWorkTicket) => (
     <UnitTicketCard
       key={t.id} ticket={t} missionName={resolveMissionName(getEffectiveTicketValues(t).maNhiemVu, t.unitCode, t)}
       isLeader={isLeader} currentUserRole={currentUserRole} currentUserEmail={currentUserEmail}
-      selectable={approvableIdSet.has(t.id)} selected={selectedIds.has(t.id)} onToggleSelect={toggleSelectOne}
+      selectable={selectableIdSet.has(t.id)} selected={selectedIds.has(t.id)} onToggleSelect={toggleSelectOne}
       dupMeta={duplicateIndex.byTicketId.get(t.id)} duplicateOnly={duplicateOnly} {...handlers}
     />
   );
@@ -193,8 +207,17 @@ export function UnitTicketsReviewList({
         onChangeThreshold={(v) => { setDuplicateThreshold(v); setPage(1); }}
         onToggleDuplicateOnly={() => { setDuplicateOnly((v) => !v); setPage(1); }}
       />
-      {isLeader && onBatchApprove && (
-        <UnitTicketsBatchActionBar approvableCount={approvableTickets.length} selectedCount={selectedApprovable.length} allSelected={allApprovableSelected} isApproving={isBatchApproving} onToggleSelectAll={toggleSelectAll} onClearSelection={() => setSelectedIds(new Set())} onBatchApprove={runBatchApprove} />
+      {isLeader && (onBatchApprove || onBatchDelete) && (
+        <UnitTicketsBatchActionBar
+          totalSelectableCount={selectableTickets.length} approvableCount={approvableTickets.length}
+          selectedCount={selectedTickets.length} selectedApprovableCount={selectedApprovable.length}
+          allSelected={allSelected} isApproving={isBatchApproving} isDeleting={isBatchDeleting}
+          onToggleSelectAll={toggleSelectAll}
+          onSelectOnlyApprovable={() => setSelectedIds(new Set(approvableTickets.map((t) => t.id)))}
+          onClearSelection={() => setSelectedIds(new Set())}
+          onBatchApprove={onBatchApprove ? runBatchApprove : undefined}
+          onBatchDelete={onBatchDelete ? runBatchDelete : undefined}
+        />
       )}
 
       {loading && tickets.length === 0 ? (
@@ -202,6 +225,8 @@ export function UnitTicketsReviewList({
       ) : viewMode === 'mission' ? (
         <UnitTicketsMissionView
           summaries={missionSummaries} tickets={displayedTickets} renderCard={renderCard}
+          selectedIds={isLeader && (onBatchApprove || onBatchDelete) ? selectedIds : undefined}
+          onToggleSelectMission={isLeader && onBatchDelete ? toggleSelectMission : undefined}
           canReorder={isLeader && canReorderMissions && Boolean(onReorderMission)}
           onSaveOrder={onReorderMission ? (mission, uc, ids) => onReorderMission(uc, mission, ids) : undefined}
         />

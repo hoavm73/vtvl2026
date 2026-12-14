@@ -22,6 +22,7 @@ import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
 import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
 import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
+import { runBatchApproveRequest, runBatchDeleteRequest } from '@/services/tickets/ticket-batch-client';
 import { useSystemReadOnly } from '@/services/context/use-system-readonly';
 export default function UnitTicketsManagementPage() {
   const router = useRouter();
@@ -174,18 +175,17 @@ export default function UnitTicketsManagementPage() {
 
   const handleBatchApprove = async (targetTickets: StaffWorkTicket[]) => {
     if (!session || targetTickets.length === 0) return;
-    if (!window.confirm(`Xác nhận phê duyệt hàng loạt ${targetTickets.length} phiếu đã chọn và tự động đưa vào Biểu A2 & B1?`)) return;
-    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await resolveAuthHeaders(session)) };
-    try {
-      const res = await fetchWithRetry('/api/tickets', {
-        method: 'PATCH', headers,
-        body: JSON.stringify({ action: 'batch_approve', ticketIds: targetTickets.map((t) => t.id), unitCode: targetTickets[0]?.unitCode })
-      }, 0, 60000);
-      const json = await readJsonSafe<{ ok?: boolean; approvedCount?: number; failed?: string[]; error?: string }>(res);
+    await runBatchApproveRequest(targetTickets, await resolveAuthHeaders(session), async () => {
       await loadTicketsData(session, true);
-      if (!res.ok) { alert(json?.error || `Duyệt hàng loạt không thành công (HTTP ${res.status}).`); return; }
-      if (json?.failed && json.failed.length > 0) alert(`Đã duyệt ${json.approvedCount ?? 0}/${targetTickets.length} phiếu. Không thể duyệt: ${json.failed.join(', ')}`);
-    } catch { alert('Không kết nối được với máy chủ sau nhiều lần thử. Vui lòng thử lại sau vài giây.'); }
+      if (isAdmin) await loadAdminUnitCounts(session);
+    });
+  };
+  const handleBatchDelete = async (targetTickets: StaffWorkTicket[]) => {
+    if (!session || targetTickets.length === 0) return;
+    await runBatchDeleteRequest(targetTickets, await resolveAuthHeaders(session), async () => {
+      await loadTicketsData(session, true);
+      if (isAdmin) await loadAdminUnitCounts(session);
+    });
   };
 
   const handleRevisionSubmit = (t: StaffWorkTicket, m: TicketModerationModalMode) => setModerationModal({ ticket: t, mode: m, seq: Date.now() });
@@ -249,6 +249,7 @@ export default function UnitTicketsManagementPage() {
           onSubmitTicket={isLeader ? handleSubmitTicket : undefined}
           onApproveTicket={isLeader ? handleApprove : undefined}
           onBatchApprove={isLeader ? handleBatchApprove : undefined}
+          onBatchDelete={isLeader ? handleBatchDelete : undefined}
           onRequestChanges={isLeader ? (t) => handleRevisionSubmit(t, 'request_changes') : undefined}
           onLeaderAdjustTicket={isLeader ? setAdjustTicket : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}

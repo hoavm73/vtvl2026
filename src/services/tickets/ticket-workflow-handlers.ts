@@ -30,6 +30,7 @@ import {
 } from '@/services/storage/server-mission-counter';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { executeBatchApproveTickets } from './batch-approve-handler';
+import { executeBatchDeleteTickets } from './batch-delete-handler';
 import { canManageTicketRecord } from './ticket-route-helpers';
 
 export async function executePatchTicketAction(caller: CallerAuthContext, body: Record<string, unknown>) {
@@ -37,6 +38,9 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
   const act = String(action || '').trim();
   if (act === 'batch_approve') {
     return executeBatchApproveTickets(caller, body);
+  }
+  if (act === 'batch_delete') {
+    return executeBatchDeleteTickets(caller, body);
   }
   const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
   const reqActor = body.actorEmail || body.actor_id;

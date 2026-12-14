@@ -15,6 +15,7 @@ import { StaffTicketRevisionModal, TicketModerationModalMode } from '@/component
 import { StaffTicketMergePreviewModal } from '@/components/staff-portal/StaffTicketMergePreviewModal';
 import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
 import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
+import { runBatchApproveRequest, runBatchDeleteRequest } from '@/services/tickets/ticket-batch-client';
 
 interface UnitWorkspaceTicketsPanelProps {
   unitCode: string;
@@ -173,6 +174,8 @@ export function UnitWorkspaceTicketsPanel({
           onPrintTicket={setPrintTicket}
           onEditTicket={(t) => router.push(`/phieu-cong-viec?editId=${encodeURIComponent(t.id)}`)}
           onApproveTicket={isLeader ? handleApprove : undefined}
+          onBatchApprove={isLeader ? async (list) => { await runBatchApproveRequest(list, authHeaders, async () => onRefresh()); } : undefined}
+          onBatchDelete={isLeader ? async (list) => { await runBatchDeleteRequest(list, authHeaders, async () => onRefresh()); } : undefined}
           onRequestChanges={isLeader ? (t) => openModeration(t, 'request_changes') : undefined}
           onMergeTicket={isLeader ? setMergeTicket : undefined}
           onRevokeApproval={isLeader ? (t) => openModeration(t, 'revoke_approval') : undefined}

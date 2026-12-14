@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, ArrowUpDown, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, ArrowUpDown, Plus, CheckSquare, Square } from 'lucide-react';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { getEffectiveTicketValues } from '@/services/tickets/leader-adjustment-helpers';
 import { MissionSummary, NO_MISSION_CODE, compareMissionCodes } from '@/services/tickets/ticket-mission-helpers';
@@ -14,12 +14,14 @@ interface UnitTicketsMissionViewProps {
   summaries: MissionSummary[];
   tickets: StaffWorkTicket[];
   renderCard: (ticket: StaffWorkTicket) => React.ReactNode;
+  selectedIds?: Set<string>;
+  onToggleSelectMission?: (ticketIds: string[]) => void;
   /** Cho phép sắp xếp (Lãnh đạo/Admin, đang xem đủ công việc không lọc). */
   canReorder?: boolean;
   onSaveOrder?: (missionCode: string, unitCode: string, orderedIds: string[]) => Promise<boolean>;
 }
 
-export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReorder, onSaveOrder }: UnitTicketsMissionViewProps) {
+export function UnitTicketsMissionView({ summaries, tickets, renderCard, selectedIds, onToggleSelectMission, canReorder, onSaveOrder }: UnitTicketsMissionViewProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [reordering, setReordering] = useState<string | null>(null);
 
@@ -109,6 +111,16 @@ export function UnitTicketsMissionView({ summaries, tickets, renderCard, canReor
                     {items.length === 0 ? 'Nhiệm vụ này chưa có công việc nào được kê khai.' : `Gồm ${items.length} công việc thuộc nhiệm vụ ${s.code}`}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
+                    {items.length > 0 && onToggleSelectMission && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleSelectMission(items.map((t) => t.id))}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] cursor-pointer whitespace-nowrap"
+                      >
+                        {items.every((t) => selectedIds?.has(t.id)) ? <CheckSquare className="w-3.5 h-3.5 text-[#006cee]" /> : <Square className="w-3.5 h-3.5 text-[#476885]" />}
+                        <span>{items.every((t) => selectedIds?.has(t.id)) ? `Bỏ chọn NV (${items.length})` : `Chọn cả NV (${items.length})`}</span>
+                      </button>
+                    )}
                     {s.code !== NO_MISSION_CODE && (
                       <Link
                         href={`/phieu-cong-viec?tab=create&maNhiemVu=${encodeURIComponent(s.code)}`}

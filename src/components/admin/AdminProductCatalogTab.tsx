@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Layers, RefreshCw, Search, Upload } from 'lucide-react';
 import { PRODUCT_GROUP_LABELS, ProductCatalogItem, ProductClusterProposal } from '@/services/products/product-catalog-clustering';
-import { exportProductCatalogProposalExcel, parseProductCatalogExcel } from '@/services/products/product-catalog-excel';
+import { exportProductCatalogProposalExcel, ParsedProductCatalogItem, parseProductCatalogExcel } from '@/services/products/product-catalog-excel';
 import { invalidateProductCatalogClientCache, productAuthHeaders } from '@/services/products/product-catalog-client';
 import { ProductNormalizePanel } from './ProductNormalizePanel';
+import { ProductCatalogImportModal } from './ProductCatalogImportModal';
 
 /** Danh mục sản phẩm đầu ra chuẩn toàn Trường (2.1 gom nhóm · 2.2 xuất Excel · 2.3 nạp & chuẩn hoá). Mọi người xem được, chỉ Admin cập nhật. */
 export function AdminProductCatalogTab({ canManage = true }: { canManage?: boolean }) {
@@ -15,6 +16,8 @@ export function AdminProductCatalogTab({ canManage = true }: { canManage?: boole
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [query, setQuery] = useState('');
+  const [pendingImport, setPendingImport] = useState<{ fileName: string; items: ParsedProductCatalogItem[] } | null>(null);
+  const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async (withProposal: boolean) => {
@@ -43,16 +46,24 @@ export function AdminProductCatalogTab({ canManage = true }: { canManage?: boole
     try {
       const parsed = parseProductCatalogExcel(await file.arrayBuffer());
       if (parsed.error) { setMsg({ ok: false, text: parsed.error }); return; }
-      if (!window.confirm(`Nạp ${parsed.items.length} sản phẩm chuẩn từ tệp "${file.name}"? Danh mục hiện hành sẽ được thay thế.`)) return;
-      const res = await fetch('/api/admin/product-catalog', { method: 'POST', headers: productAuthHeaders(true), body: JSON.stringify({ action: 'import', items: parsed.items }) });
+      setPendingImport({ fileName: file.name, items: parsed.items });
+    } catch {
+      setMsg({ ok: false, text: 'Không đọc được tệp Excel. Vui lòng dùng tệp xuất từ chức năng "Tải Excel đề xuất".' });
+    }
+  };
+
+  const confirmImportCatalog = async () => {
+    if (!pendingImport) return;
+    setImporting(true);
+    try {
+      const res = await fetch('/api/admin/product-catalog', { method: 'POST', headers: productAuthHeaders(true), body: JSON.stringify({ action: 'import', items: pendingImport.items }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) { setMsg({ ok: false, text: json.error || 'Nạp danh mục thất bại.' }); return; }
       invalidateProductCatalogClientCache();
       setMsg({ ok: true, text: `Đã nạp ${json.total} sản phẩm chuẩn vào hệ thống.` });
+      setPendingImport(null);
       await load(false);
-    } catch {
-      setMsg({ ok: false, text: 'Không đọc được tệp Excel. Vui lòng dùng tệp xuất từ chức năng "Tải Excel đề xuất".' });
-    }
+    } finally { setImporting(false); }
   };
 
   const shown = useMemo(() => {
@@ -100,6 +111,10 @@ export function AdminProductCatalogTab({ canManage = true }: { canManage?: boole
       </div>
 
       {canManage && <ProductNormalizePanel catalogSize={items.length} />}
+      <ProductCatalogImportModal
+        isOpen={Boolean(pendingImport)} fileName={pendingImport?.fileName || ''} items={pendingImport?.items || []}
+        isSaving={importing} onClose={() => setPendingImport(null)} onConfirm={confirmImportCatalog}
+      />
 
       {(stats && proposal) || msg || items.length > 0 ? (
         <div className="p-3.5 border-t border-[#e2e8f0] space-y-2.5">

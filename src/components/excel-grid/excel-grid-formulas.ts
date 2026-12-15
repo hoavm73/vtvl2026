@@ -135,7 +135,7 @@ export function recalculateGridFormulas(
       nguoiQuyDoi: fteCalc,
       nguoiPp1: isQl ? qlPeople : 0,
       nguoiCanBoTri: people,
-      nguonGiaiTrinh: String(existing?.nguonGiaiTrinh || '').includes('QĐ 2266') || String(existing?.nguonGiaiTrinh || '').includes('Biểu B1 kỳ') ? '' : (existing?.nguonGiaiTrinh ?? ''),
+      nguonGiaiTrinh: ['Theo QĐ 2266/QĐ-ĐHCNKT', 'Số VTVL áp dụng theo PP1; QĐ 2266, PL18 và BMTCV&KNL'].includes(String(existing?.nguonGiaiTrinh || '').trim()) || String(existing?.nguonGiaiTrinh || '').startsWith('Kết quả đo lường khối lượng công việc tại Biểu B1 kỳ') ? '' : (existing?.nguonGiaiTrinh ?? ''),
       canhBao: 'ĐẠT',
       trangThai: existing?.trangThai || 'Đã kiểm chứng'
     };
@@ -172,7 +172,7 @@ export function recalculateGridFormulas(
     for (const yr of FORECAST_YEARS) {
       const r = duBaoLookupRaw.get(`${vCode}_${yr}`);
       const raw = r?.bienDong;
-      run = Math.max(0, run + (raw !== '' && raw !== null && raw !== undefined ? Number(raw) : 0));
+      run = Math.max(0, Math.round((run + (raw !== '' && raw !== null && raw !== undefined ? Number(raw) : 0)) * 100) / 100);
       cumNeedMap.set(`${vCode}_${yr}`, run);
     }
   });
@@ -184,8 +184,8 @@ export function recalculateGridFormulas(
     const need = cumNeedMap.get(`${vCode}_${yr}`) ?? Math.max(0, basePeople + (Number(r.bienDong) || 0));
     return {
       ...r,
-      noiDungThayDoi: String(r.noiDungThayDoi || '').includes('Duy trì ổn định') ? '' : (r.noiDungThayDoi ?? ''),
-      canCuNguon: String(r.canCuNguon || '').includes('Chiến lược phát triển') ? '' : (r.canCuNguon ?? ''),
+      noiDungThayDoi: String(r.noiDungThayDoi || '').trim() === 'Duy trì ổn định quy mô nhiệm vụ năm cơ sở' ? '' : (r.noiDungThayDoi ?? ''),
+      canCuNguon: String(r.canCuNguon || '').trim() === 'Chiến lược phát triển HCM-UTE 2026–2030' ? '' : (r.canCuNguon ?? ''),
       nguoiC3: basePeople,
       nguoiCanBoTriNam: need,
       kiemTra: isMissing ? 'THIẾU BIẾN ĐỘNG (NHẬP 0 NẾU KHÔNG ĐỔI)' : 'ĐẠT'
@@ -234,7 +234,7 @@ export function recalculateGridFormulas(
       soNguoiCoTheBoTri: countD1,
       bienCheGiao: isMissingBienChe ? '' : Number(r.bienCheGiao),
       deNghiDieuChinh: isMissingAdjust ? '' : Number(rawAdjust),
-      nguonGiaiTrinh: String(r.nguonGiaiTrinh || '').includes('Phương án cân đối') ? '' : (r.nguonGiaiTrinh ?? ''),
+      nguonGiaiTrinh: String(r.nguonGiaiTrinh || '').trim() === 'Phương án cân đối biên chế đơn vị giai đoạn 2027–2031' ? '' : (r.nguonGiaiTrinh ?? ''),
       canhBao: d2Alert,
       trangThai: r.trangThai || 'Đã hoàn thành ở đơn vị'
     };

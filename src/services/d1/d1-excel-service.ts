@@ -188,7 +188,7 @@ export async function parseD1ImportExcel(file: File, unitCode: string, c1Rows: G
       hoVaTen,
       maVtvl,
       loaiNhanLuc: String(r[2 + off] || 'Viên chức').trim() || 'Viên chức',
-      gioQuyDoiNam: Number(r[3 + off]) || c1StdMap.get(maVtvl) || 1904,
+      gioQuyDoiNam: '',
       gioChoVtvl,
       gioViecKhac,
       noiTinhBc: String(r[6 + off] || '').trim(),

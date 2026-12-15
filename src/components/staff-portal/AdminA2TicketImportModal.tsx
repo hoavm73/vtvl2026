@@ -260,11 +260,8 @@ export function AdminA2TicketImportModal({
                   </span>
                 </div>
                 <AdminA2TicketImportPreviewTable
-                  rows={parsed.rows}
-                  unitAccounts={unitAccounts}
-                  targetStatus={targetStatus}
-                  ownerOverrides={ownerOverrides}
-                  duplicateDecisions={duplicateDecisions}
+                  rows={parsed.rows} unitAccounts={unitAccounts} existingTickets={unitTickets} targetStatus={targetStatus}
+                  ownerOverrides={ownerOverrides} duplicateDecisions={duplicateDecisions}
                   onChangeOwner={(idx, email) => setOwnerOverrides((prev) => ({ ...prev, [idx]: email }))}
                   onChangeDuplicate={(idx, dec) => setDuplicateDecisions((prev) => ({ ...prev, [idx]: dec }))}
                 />

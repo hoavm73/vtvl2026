@@ -107,7 +107,7 @@ export function ExcelSheetImportModals({
         onClose={onCloseA1ImportModal} onDownloadTemplate={onDownloadA1Template} onConfirmImport={onConfirmA1Import}
       />
       <D1ImportModal
-        isOpen={showD1Import} unitCode={unitCode} c1Rows={data.C1 || []} isSaving={isImportingD1}
+        isOpen={showD1Import} unitCode={unitCode} unitNameVi={unitNameVi} c1Rows={data.C1 || []} isSaving={isImportingD1}
         onClose={onCloseD1Import} onDownloadTemplate={() => downloadD1TemplateExcel(unitCode, unitNameVi, data.C1 || [])}
         onConfirmImport={async (rows, mode) => {
           setIsImportingD1(true);

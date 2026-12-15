@@ -49,8 +49,12 @@ export function exportProductCatalogProposalExcel(proposals: Array<ProductCluste
   return name;
 }
 
+export interface ParsedProductCatalogItem extends Pick<ProductCatalogItem, 'code' | 'name' | 'dvt' | 'groupRoman' | 'variants' | 'usageCount' | 'unitCodes' | 'isActive'> {
+  isAutoCode?: boolean;
+}
+
 export interface ParsedProductCatalog {
-  items: Array<Pick<ProductCatalogItem, 'code' | 'name' | 'dvt' | 'groupRoman' | 'variants' | 'usageCount' | 'unitCodes' | 'isActive'>>;
+  items: ParsedProductCatalogItem[];
   error?: string;
 }
 
@@ -61,24 +65,35 @@ export function parseProductCatalogExcel(buffer: ArrayBuffer): ParsedProductCata
   if (!wsCatalog) return { items: [], error: `Không tìm thấy sheet "${SHEET_CATALOG}" trong tệp Excel.` };
   const rows = XLSX.utils.sheet_to_json<unknown[]>(wsCatalog, { header: 1, defval: '' }).slice(1);
 
-  const byCode = new Map<string, ParsedProductCatalog['items'][number]>();
+  const byCode = new Map<string, ParsedProductCatalogItem>();
+  let autoSeq = 1;
   for (const r of rows) {
-    const code = String(r[1] || '').trim().toUpperCase();
+    const rawCode = String(r[1] || '').trim().toUpperCase();
     const name = String(r[2] || '').replace(/\s+/g, ' ').trim();
-    if (!code || !name) continue;
+    if (!name) continue;
     const roman = String(r[4] || '').trim().toUpperCase() as ProductGroupRoman;
+    const groupRoman = ROMANS.includes(roman) ? roman : 'V';
+    let code = rawCode;
+    let isAutoCode = false;
+    if (!code) {
+      isAutoCode = true;
+      do {
+        code = `SP-${groupRoman}-${String(autoSeq++).padStart(3, '0')}`;
+      } while (byCode.has(code));
+    }
     byCode.set(code, {
       code,
+      isAutoCode,
       name,
       dvt: String(r[3] || '').trim() || 'Sản phẩm',
-      groupRoman: ROMANS.includes(roman) ? roman : 'V',
+      groupRoman,
       variants: [],
       usageCount: Number(r[5]) || 0,
       unitCodes: String(r[7] || '').split(',').map((s) => s.trim()).filter(Boolean),
       isActive: !/^không$/i.test(String(r[8] || '').trim())
     });
   }
-  if (byCode.size === 0) return { items: [], error: 'Sheet DM_SP_CHUAN chưa có dòng sản phẩm hợp lệ (cần Mã chuẩn và Tên sản phẩm chuẩn).' };
+  if (byCode.size === 0) return { items: [], error: 'Sheet DM_SP_CHUAN chưa có dòng sản phẩm hợp lệ (cần nhập Tên sản phẩm chuẩn).' };
 
   const wsMap = wb.Sheets[SHEET_MAPPING];
   if (wsMap) {

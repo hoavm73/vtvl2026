@@ -115,6 +115,23 @@ import { validateNewSheetRowsForSave } from '@/services/workbooks/workbook-sheet
     }
   }
 
+  // 3. Chống lỗi React Hooks đặt sau early return (if (!isOpen) return null) trong toàn bộ modal nhập Excel
+  for (const modalPath of [
+    'src/components/excel-grid/EvalSheetsImportModal.tsx',
+    'src/components/excel-grid/D1ImportModal.tsx',
+    'src/components/excel-grid/A1ImportModal.tsx',
+    'src/components/admin/ProductCatalogImportModal.tsx'
+  ]) {
+    const lines = fs.readFileSync(modalPath, 'utf8').split('\\n');
+    let seenEarlyReturn = false;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^  if\\s*\\([^)]*\\)\\s*return\\s+null\\s*;/.test(lines[i])) seenEarlyReturn = true;
+      else if (seenEarlyReturn && /^  .*\\buse(State|Memo|Callback|Effect|Ref)\\s*[<(]/.test(lines[i])) {
+        assert.fail(\`Phát hiện React Hook đặt sau early return tại \${modalPath}:\${i + 1}\`);
+      }
+    }
+  }
+
   console.log('✓ [PASS] Nhập Excel C1–D2 tách biệt 100% cột nhập & cột tự sinh, vượt qua kiểm tra lưu 5/5 biểu');
 })().catch((e) => {
   console.error(e);

@@ -57,6 +57,15 @@ export function EvalSheetsImportModal({
     return recalculateGridFormulas({ ...workbookData, ...allParsedPayload, ...selectedPayload }, unitCode, unitNameVi);
   }, [parsed, workbookData, selectedPayload, unitCode, unitNameVi]);
 
+  const currentPreviewRows = useMemo(() => {
+    if (!parsed || !previewWorkbook) return [];
+    const importedIds = new Set((parsed.sheets[previewTab]?.rows || []).map((r) => String(r.id)));
+    const importedCodes = new Set((parsed.sheets[previewTab]?.rows || []).map((r) => `${r.maVtvl}_${r.nam ?? ''}`));
+    const full = previewWorkbook[previewTab] || [];
+    const filtered = full.filter((r) => importedIds.has(String(r.id)) || importedCodes.has(`${r.maVtvl}_${r.nam ?? ''}`));
+    return filtered.length > 0 ? filtered : (parsed.sheets[previewTab]?.rows || []);
+  }, [parsed, previewWorkbook, previewTab]);
+
   if (!isOpen) return null;
 
   const resetAndClose = () => {
@@ -104,15 +113,6 @@ export function EvalSheetsImportModal({
     const ok = await onConfirmImport(selectedPayload);
     if (ok) resetAndClose();
   };
-
-  const currentPreviewRows = useMemo(() => {
-    if (!parsed || !previewWorkbook) return [];
-    const importedIds = new Set((parsed.sheets[previewTab]?.rows || []).map((r) => String(r.id)));
-    const importedCodes = new Set((parsed.sheets[previewTab]?.rows || []).map((r) => `${r.maVtvl}_${r.nam ?? ''}`));
-    const full = previewWorkbook[previewTab] || [];
-    const filtered = full.filter((r) => importedIds.has(String(r.id)) || importedCodes.has(`${r.maVtvl}_${r.nam ?? ''}`));
-    return filtered.length > 0 ? filtered : (parsed.sheets[previewTab]?.rows || []);
-  }, [parsed, previewWorkbook, previewTab]);
 
   return (
     <ModalPortal>

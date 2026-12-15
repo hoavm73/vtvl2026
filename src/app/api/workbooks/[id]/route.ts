@@ -159,7 +159,7 @@ export async function PUT(req: Request, context: RouteContext) {
         }
 
         const currentWbForLock = existingWb || getWorkbookForUnitReadOnly(targetUnit);
-        if (isWorkbookStatusLocked(currentWbForLock?.status)) return buildUnitWorkbookLockedResponse(targetUnit);
+        if (isWorkbookStatusLocked(currentWbForLock?.status)) return buildUnitWorkbookLockedResponse(targetUnit, currentWbForLock?.status);
         const sheetLockErr = await checkWorkbookSheetsLock(caller, existingWb?.data as Record<string, unknown> | undefined, data as Record<string, unknown>);
         if (sheetLockErr) return sheetLockErr;
 

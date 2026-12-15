@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { RefreshCw, Search, ShieldCheck, AlertTriangle, ArrowRight } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck, AlertTriangle, ArrowRight, Bell } from 'lucide-react';
 import { UNIT_GROUPS } from '@/configs/hcmute-units';
-import { UnitSummaryRow } from '@/components/overview/UnitMonitoringTypes';
+import { UnitSummaryRow, formatCompactTime } from '@/components/overview/UnitMonitoringTypes';
 import { REVIEW_STATUS_LABELS, WorkbookReviewStatus } from '@/services/workbooks/workbook-history-service';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { getCanonicalWorkbookId } from '@/services/context/workbook-context';
@@ -125,6 +125,14 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
     };
   }, [units]);
 
+  const recentSubmissions = useMemo(() => {
+    return units
+      .filter((u) => Boolean(u.submittedAt))
+      .slice()
+      .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''))
+      .slice(0, 6);
+  }, [units]);
+
   return (
     <div className="space-y-4">
       <SchoolReviewProgressBar
@@ -134,6 +142,32 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
         activeFilter={statusFilter}
         onSelectFilter={(st) => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
       />
+
+      {!loading && recentSubmissions.length > 0 && (
+        <div className="rounded-[10px] border border-[#bfdbfe] bg-[#f8fbff] p-3 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0072BC]">
+            <Bell className="w-3.5 h-3.5 text-[#006cee]" />
+            <span>Thông báo hồ sơ đơn vị gửi thẩm định gần đây ({recentSubmissions.length})</span>
+          </div>
+          <div className="space-y-1.5">
+            {recentSubmissions.map((u) => {
+              const sender = u.submittedByName && u.submittedBy && u.submittedByName.toLowerCase() !== u.submittedBy.toLowerCase()
+                ? `${u.submittedByName} (${u.submittedBy})`
+                : (u.submittedByName || u.submittedBy || 'Lãnh đạo đơn vị');
+              return (
+                <div key={`sub-${u.unitCode}`} className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#004776] bg-white border border-[#e2e8f0] rounded-[8px] px-3 py-1.5">
+                  <span>
+                    <strong>{u.unitNameVi} [{u.unitCode}]</strong>, gửi thẩm định lúc <strong>{formatCompactTime(u.submittedAt)}</strong>; người gửi: <strong>{sender}</strong>{u.submittedRevision ? ` (v${u.submittedRevision})` : ''}.
+                  </span>
+                  <button type="button" onClick={() => onSelectUnit(u.unitCode, getCanonicalWorkbookId(u.unitCode))} className="text-[11px] font-semibold text-[#006cee] hover:underline cursor-pointer shrink-0">
+                    Mở thẩm định →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <SchoolMasterExportBar />
 
@@ -187,7 +221,7 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
                 <th className="py-2.5 px-3 text-left font-bold">Phiên bản</th>
                 <th className="py-2.5 px-3 text-left font-bold">Trạng thái thẩm định</th>
                 <th className="py-2.5 px-3 text-right font-bold">Cảnh báo</th>
-                <th className="py-2.5 px-3 text-left font-bold">Người thẩm định / Ngày gửi</th>
+                <th className="py-2.5 px-3 text-left font-bold">Người gửi / Giờ gửi &amp; Phụ trách TCNS</th>
                 <th className="py-2.5 px-3 text-right font-bold">Thao tác</th>
               </tr>
             </thead>
@@ -215,8 +249,14 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-[#476885]">
-                      <div>{u.reviewerEmail || 'Chưa phân công'}</div>
-                      <div className="text-[11px] tabular-nums">{u.submittedAt || u.lastUpdatedAt || '—'}</div>
+                      {u.submittedAt ? (
+                        <div className="text-[#004776] font-medium">
+                          Gửi: <strong>{u.submittedByName || u.submittedBy || '—'}</strong> · <span className="tabular-nums">{formatCompactTime(u.submittedAt)}</span>
+                        </div>
+                      ) : (
+                        <div>Chưa gửi hồ sơ</div>
+                      )}
+                      <div className="text-[11px]">TCNS: {u.reviewerName || u.reviewerEmail || 'Chưa tiếp nhận'}</div>
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       <button

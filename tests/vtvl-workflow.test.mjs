@@ -389,9 +389,10 @@ runTest('11. Kiến trúc 5 nhóm điều hướng, Context Guard, Redirect khô
         const staffSubmit = await postHistory(new Request('http://localhost:3360/api/workbooks/wb_CK_2026/history', { method: 'POST', headers: { authorization: 'Bearer ' + tokStaff, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'submit_to_tcns', unitCode: 'CK' }) }), { params: Promise.resolve({ id: 'wb_CK_2026' }) });
         assert.strictEqual(staffSubmit.status, 403);
 
-        // Đảm bảo khởi tạo hồ sơ CK trước
+        // Đảm bảo khởi tạo hồ sơ CK ở trạng thái mở (draft) trước khi kiểm thử luồng gửi & khóa
         const initGet = await getHistory(new Request('http://localhost:3360/api/workbooks/wb_CK_2026/history', { headers: { authorization: 'Bearer ' + tokLeader } }), { params: Promise.resolve({ id: 'wb_CK_2026' }) });
         assert.strictEqual(initGet.status, 200);
+        await postHistory(new Request('http://localhost:3360/api/workbooks/wb_CK_2026/history', { method: 'POST', headers: { authorization: 'Bearer ' + tokAdmin, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'tcns_reopen', unitCode: 'CK' }) }), { params: Promise.resolve({ id: 'wb_CK_2026' }) });
 
         // Lãnh đạo CK gửi hồ sơ -> 200 cho_tham_dinh, nhưng bị chặn 403 nếu tự duyệt tcns_approve
         const leaderSubmit = await postHistory(new Request('http://localhost:3360/api/workbooks/wb_CK_2026/history', { method: 'POST', headers: { authorization: 'Bearer ' + tokLeader, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'submit_to_tcns', unitCode: 'CK' }) }), { params: Promise.resolve({ id: 'wb_CK_2026' }) });

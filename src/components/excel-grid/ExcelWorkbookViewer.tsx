@@ -88,7 +88,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const activeMeta = EXCEL_SHEET_METAS[activeSheet];
   const activeRows = data[activeSheet] || [];
   const { readOnly: isSystemReadOnly, locks: systemLocks } = useSystemReadOnly();
-  const isWorkbookLocked = remoteWorkbook?.status === 'approved' || remoteWorkbook?.status === 'archived';
+  const isWorkbookLocked = ['submitted', 'reviewed', 'approved', 'archived'].includes(remoteWorkbook?.status || '');
   const isSheetLockedByAdmin = !isAdmin && Boolean((systemLocks.lockedSheets as Record<string, boolean>)[activeSheet]);
   const isReadOnlyViewer = session?.role === 'staff' || isWorkbookLocked || (isSystemReadOnly && !isAdmin) || isSheetLockedByAdmin;
   const effectiveC1Unlocked = !isWorkbookLocked && (isC1Unlocked || session?.role === 'admin' || session?.role === 'unit_leader');

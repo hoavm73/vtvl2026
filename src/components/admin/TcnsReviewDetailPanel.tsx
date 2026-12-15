@@ -16,6 +16,7 @@ import { WorkbookHistoryTimelineEvent, WorkbookReviewMeta } from '@/services/wor
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { InlineSkeleton } from '@/components/ui/Skeleton';
 import { WorkbookReviewProgressStepper } from '@/components/workbooks/WorkbookReviewProgressStepper';
+import { WorkbookSubmissionHistoryCard } from '@/components/workbooks/WorkbookSubmissionHistoryCard';
 
 function buildTcnsAuthHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -167,14 +168,22 @@ export function TcnsReviewDetailPanel({ unitCode, workbookId, activeTab, onSelec
       </div>
 
       <WorkbookReviewProgressStepper
+        unitCode={unit.code}
+        unitNameVi={unit.nameVi}
         status={reviewMeta?.status}
         statusLabel={reviewMeta?.statusLabel}
         submittedBy={reviewMeta?.submittedBy}
+        submittedByName={reviewMeta?.submittedByName}
         submittedAt={reviewMeta?.submittedAt}
+        submittedRevision={reviewMeta?.submittedRevision}
+        submissionCount={reviewMeta?.submissionCount}
         reviewerEmail={reviewMeta?.reviewerEmail}
+        reviewerName={reviewMeta?.reviewerName}
         reviewedAt={reviewMeta?.reviewedAt}
         reviewNote={reviewMeta?.reviewNote}
+        submissionLogs={reviewMeta?.submissionLogs}
         loading={loading}
+        onOpenHistory={() => onSelectTab('history')}
       />
 
       <div className="space-y-2">
@@ -227,6 +236,13 @@ export function TcnsReviewDetailPanel({ unitCode, workbookId, activeTab, onSelec
               <strong>Nhận xét gần nhất:</strong> {reviewMeta.reviewNote}
             </div>
           )}
+          <WorkbookSubmissionHistoryCard
+            unitCode={unit.code}
+            unitNameVi={unit.nameVi}
+            submissionLogs={reviewMeta?.submissionLogs}
+            submissionCount={reviewMeta?.submissionCount}
+            onViewFullHistory={() => onSelectTab('history')}
+          />
         </div>
       )}
 

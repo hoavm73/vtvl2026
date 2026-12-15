@@ -120,7 +120,7 @@ async function main() {
   assert.strictEqual(h0.reviewMeta.status, 'chua_gui');
   console.log('  ✓ [PASS] TC1: Trạng thái khởi tạo là chua_gui (Bước 1/4)');
 
-  // 2. Đơn vị gửi TCNS -> cho_tham_dinh
+  // 2. Đơn vị gửi TCNS -> cho_tham_dinh + tự động khóa ngay + lưu họ tên người gửi
   const subRes = await postHistory(new Request('http://localhost/api/workbooks/wb_CNTT/history', {
     method: 'POST',
     headers: leaderHeaders,
@@ -129,9 +129,28 @@ async function main() {
   const subJson = await subRes.json();
   assert.strictEqual(subRes.status, 200);
   assert.strictEqual(subJson.reviewMeta.status, 'cho_tham_dinh');
-  console.log('  ✓ [PASS] TC2: Lãnh đạo đơn vị gửi TCNS -> cho_tham_dinh (Bước 2/4)');
+  assert.strictEqual(subJson.reviewMeta.isLocked, true);
+  assert.strictEqual(subJson.reviewMeta.submittedByName, 'Trưởng khoa CNTT');
+  assert.strictEqual(subJson.reviewMeta.submissionCount, 1);
+  assert.ok(Array.isArray(subJson.reviewMeta.submissionLogs) && subJson.reviewMeta.submissionLogs.length === 1);
 
-  // 3. TCNS bắt đầu thẩm định -> dang_tham_dinh
+  // 2b. Ngay sau khi gửi TCNS (status = submitted), PUT workbook & POST/PATCH ticket phải bị khóa 403 ngay lập tức
+  const wbSubmittedGet = await (await getWorkbook(new Request('http://localhost/api/workbooks/wb_CNTT', { headers: leaderHeaders }), ctx)).json();
+  const lockedOnSubmitPut = await putWorkbook(new Request('http://localhost/api/workbooks/wb_CNTT', {
+    method: 'PUT',
+    headers: leaderHeaders,
+    body: JSON.stringify({ data: wbSubmittedGet.workbook.data, baseRevision: wbSubmittedGet.workbook.currentRevision })
+  }), ctx);
+  assert.strictEqual(lockedOnSubmitPut.status, 403, 'Gửi TCNS xong phải khóa ngay PUT workbook');
+  const lockedOnSubmitTicket = await postTicket(new NextRequest('http://localhost/api/tickets', {
+    method: 'POST',
+    headers: staffHeaders,
+    body: JSON.stringify({ unitCode, maNhiemVu: 'NV01', maVtvl: 'CNTT-01', tenCongViec: 'Thử tạo lúc vừa gửi TCNS' })
+  }));
+  assert.strictEqual(lockedOnSubmitTicket.status, 403, 'Gửi TCNS xong phải khóa ngay POST ticket');
+  console.log('  ✓ [PASS] TC2: Lãnh đạo đơn vị gửi TCNS -> cho_tham_dinh, lưu họ tên người gửi & tự động khóa ngay');
+
+  // 3. TCNS bắt đầu thẩm định -> dang_tham_dinh (vẫn khóa)
   const startRes = await postHistory(new Request('http://localhost/api/workbooks/wb_CNTT/history', {
     method: 'POST',
     headers: adminHeaders,
@@ -140,9 +159,10 @@ async function main() {
   const startJson = await startRes.json();
   assert.strictEqual(startRes.status, 200);
   assert.strictEqual(startJson.reviewMeta.status, 'dang_tham_dinh');
-  console.log('  ✓ [PASS] TC3: Phòng TCNS bắt đầu thẩm định -> dang_tham_dinh (Bước 3/4)');
+  assert.strictEqual(startJson.reviewMeta.isLocked, true);
+  console.log('  ✓ [PASS] TC3: Phòng TCNS bắt đầu thẩm định -> dang_tham_dinh (Bước 3/4 · Đang khóa)');
 
-  // 4. TCNS yêu cầu bổ sung -> can_bo_sung + lưu reviewNote
+  // 4. TCNS yêu cầu bổ sung -> can_bo_sung + tự động mở khóa để đơn vị sửa + lưu reviewNote
   const reqRes = await postHistory(new Request('http://localhost/api/workbooks/wb_CNTT/history', {
     method: 'POST',
     headers: adminHeaders,
@@ -151,8 +171,16 @@ async function main() {
   const reqJson = await reqRes.json();
   assert.strictEqual(reqRes.status, 200);
   assert.strictEqual(reqJson.reviewMeta.status, 'can_bo_sung');
+  assert.strictEqual(reqJson.reviewMeta.isLocked, false);
   assert.strictEqual(reqJson.reviewMeta.reviewNote, 'Bổ sung căn cứ Biểu B1');
-  console.log('  ✓ [PASS] TC4: Phòng TCNS yêu cầu bổ sung -> can_bo_sung & lưu reviewNote');
+  const wbEditableAgain = await (await getWorkbook(new Request('http://localhost/api/workbooks/wb_CNTT', { headers: leaderHeaders }), ctx)).json();
+  const editAfterRequestChanges = await putWorkbook(new Request('http://localhost/api/workbooks/wb_CNTT', {
+    method: 'PUT',
+    headers: leaderHeaders,
+    body: JSON.stringify({ data: wbEditableAgain.workbook.data, baseRevision: wbEditableAgain.workbook.currentRevision, commitMessage: 'Đơn vị sửa theo góp ý TCNS' })
+  }), ctx);
+  assert.strictEqual(editAfterRequestChanges.status, 200, 'Yêu cầu bổ sung phải tự mở khóa để đơn vị sửa biểu');
+  console.log('  ✓ [PASS] TC4: Phòng TCNS yêu cầu bổ sung -> can_bo_sung, tự mở khóa cho đơn vị sửa & lưu reviewNote');
 
   // 5. Đơn vị gửi lại -> da_gui_lai
   const resubRes = await postHistory(new Request('http://localhost/api/workbooks/wb_CNTT/history', {

@@ -7,6 +7,8 @@ import { WorkbookHistoryTimelineEvent, WorkbookReviewMeta } from '@/services/wor
 import { formatCompactTime } from '@/components/overview/UnitMonitoringTypes';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { TimelineListSkeleton } from '@/components/ui/Skeleton';
+import { WorkbookSubmissionHistoryCard } from '@/components/workbooks/WorkbookSubmissionHistoryCard';
+import { findHcmuteUnit } from '@/configs/hcmute-units';
 
 function buildHistoryAuthHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -140,10 +142,20 @@ export function UnitWorkbookHistoryPanel({
     }
   };
 
-  const canRollback = allowRollback && (userRole === 'unit_leader' || userRole === 'admin');
+  const isLocked = Boolean(data?.reviewMeta?.isLocked);
+  const canRollback = allowRollback && !isLocked && (userRole === 'unit_leader' || userRole === 'admin');
+  const unitInfo = findHcmuteUnit(data?.unitCode || unitCode || 'TCNS');
 
   return (
     <div className="space-y-4">
+      {!loading && data?.reviewMeta && (
+        <WorkbookSubmissionHistoryCard
+          unitCode={unitInfo.code}
+          unitNameVi={data.unitNameVi || unitInfo.nameVi}
+          submissionLogs={data.reviewMeta.submissionLogs}
+          submissionCount={data.reviewMeta.submissionCount}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e2e8f0] pb-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <label htmlFor="history-source-filter" className="sr-only">Lọc theo nguồn lịch sử</label>

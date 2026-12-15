@@ -12,15 +12,31 @@ export type WorkbookReviewStatus =
   | 'dat_yeu_cau'
   | 'da_khoa';
 
+export interface SubmissionHistoryEntry {
+  id: string;
+  action: string;
+  actionLabel: string;
+  actorEmail: string;
+  actorName: string | null;
+  revision: number | null;
+  note: string | null;
+  timestamp: string;
+}
+
 export interface WorkbookReviewMeta {
   status: WorkbookReviewStatus;
   statusLabel: string;
+  isLocked: boolean;
   submittedAt: string | null;
   submittedBy: string | null;
+  submittedByName: string | null;
   submittedRevision: number | null;
+  submissionCount: number;
   reviewerEmail: string | null;
+  reviewerName: string | null;
   reviewedAt: string | null;
   reviewNote: string | null;
+  submissionLogs: SubmissionHistoryEntry[];
 }
 
 export interface WorkbookHistoryTimelineEvent {
@@ -99,9 +115,21 @@ function mapAuditActionToStatus(action: string, current: WorkbookReviewStatus): 
   return current;
 }
 
+const REVIEW_ACTION_LABELS: Record<string, string> = {
+  GUI_TCNS: 'Gửi hồ sơ thẩm định cho Phòng TCNS',
+  GUI_LAI_TCNS: 'Gửi lại hồ sơ thẩm định cho Phòng TCNS',
+  BAT_DAU_THAM_DINH: 'Phòng TCNS tiếp nhận & bắt đầu thẩm định',
+  THAM_DINH_YEU_CAU_BO_SUNG: 'Phòng TCNS yêu cầu bổ sung (mở khóa để đơn vị sửa)',
+  THAM_DINH_DAT: 'Phòng TCNS xác nhận đạt thẩm định & khóa hồ sơ',
+  MO_LAI_HO_SO: 'Phòng TCNS mở lại hồ sơ để đơn vị chỉnh sửa',
+  KHOA_HO_SO: 'Khóa hồ sơ đơn vị',
+  NHAN_XET_THAM_DINH: 'Phòng TCNS ghi nhận xét thẩm định'
+};
+
 export function deriveReviewMetaFromWorkbook(
   wb: Pick<ServerWorkbook, 'id' | 'unitId' | 'status' | 'currentRevision' | 'updatedAt' | 'data'> | undefined | null,
-  auditLogs: ServerAuditLog[]
+  auditLogs: ServerAuditLog[],
+  resolveActorName?: (email: string) => string | null
 ): WorkbookReviewMeta {
   const unitUpper = (wb?.unitId || '').toUpperCase();
   const unitReviewLogs = auditLogs
@@ -110,50 +138,49 @@ export function deriveReviewMetaFromWorkbook(
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
 
   let status: WorkbookReviewStatus =
-    wb?.status === 'approved'
-      ? 'dat_yeu_cau'
-      : wb?.status === 'reviewed'
-        ? 'dang_tham_dinh'
-        : wb?.status === 'submitted'
-          ? 'cho_tham_dinh'
-          : wb?.status === 'archived'
-            ? 'da_khoa'
-            : 'chua_gui';
+    wb?.status === 'approved' ? 'dat_yeu_cau'
+      : wb?.status === 'reviewed' ? 'dang_tham_dinh'
+        : wb?.status === 'submitted' ? 'cho_tham_dinh'
+          : wb?.status === 'archived' ? 'da_khoa' : 'chua_gui';
 
-  let submittedAt: string | null = null;
-  let submittedBy: string | null = null;
-  let submittedRevision: number | null = null;
-  let reviewerEmail: string | null = null;
-  let reviewedAt: string | null = null;
-  let reviewNote: string | null = null;
+  let submittedAt: string | null = null, submittedBy: string | null = null, submittedByName: string | null = null;
+  let submittedRevision: number | null = null, submissionCount = 0;
+  let reviewerEmail: string | null = null, reviewerName: string | null = null, reviewedAt: string | null = null, reviewNote: string | null = null;
+  const submissionLogs: SubmissionHistoryEntry[] = [];
 
   for (const log of unitReviewLogs) {
     status = mapAuditActionToStatus(log.action, status);
     const nv = (log.newValues || {}) as Record<string, unknown>;
+    const actorEmail = log.actorEmail || '';
+    const actorName = (typeof nv.actorName === 'string' && nv.actorName.trim() ? nv.actorName.trim() : null) || (actorEmail && resolveActorName ? resolveActorName(actorEmail) : null);
+    const rev = typeof nv.revision === 'number' ? nv.revision : null;
+    const note = typeof nv.reviewNote === 'string' && nv.reviewNote.trim() ? nv.reviewNote.trim() : null;
     if (log.action === 'GUI_TCNS' || log.action === 'GUI_LAI_TCNS') {
+      submissionCount += 1;
       submittedAt = log.createdAt;
-      submittedBy = log.actorEmail || null;
-      submittedRevision = typeof nv.revision === 'number' ? nv.revision : wb?.currentRevision || null;
-    } else if (log.action !== 'NHAN_XET_THAM_DINH') {
-      reviewerEmail = log.actorEmail || reviewerEmail;
-      reviewedAt = log.createdAt;
-      reviewNote = typeof nv.reviewNote === 'string' && nv.reviewNote ? nv.reviewNote : log.details;
+      submittedBy = actorEmail || null;
+      submittedByName = actorName;
+      submittedRevision = rev ?? wb?.currentRevision ?? null;
     } else {
-      reviewerEmail = log.actorEmail || reviewerEmail;
+      reviewerEmail = actorEmail || reviewerEmail;
+      reviewerName = actorName || reviewerName;
       reviewedAt = log.createdAt;
-      reviewNote = typeof nv.reviewNote === 'string' && nv.reviewNote ? nv.reviewNote : log.details;
+      reviewNote = note || log.details;
     }
+    submissionLogs.push({
+      id: log.id, action: log.action, actionLabel: REVIEW_ACTION_LABELS[log.action] || log.details || log.action,
+      actorEmail, actorName, revision: rev, note, timestamp: log.createdAt
+    });
   }
 
+  const isLocked = ['submitted', 'reviewed', 'approved', 'archived'].includes(wb?.status || '') ||
+    ['cho_tham_dinh', 'da_gui_lai', 'dang_tham_dinh', 'dat_yeu_cau', 'da_khoa'].includes(status);
+
   return {
-    status,
-    statusLabel: REVIEW_STATUS_LABELS[status],
-    submittedAt,
-    submittedBy,
-    submittedRevision,
-    reviewerEmail,
-    reviewedAt,
-    reviewNote
+    status, statusLabel: REVIEW_STATUS_LABELS[status], isLocked,
+    submittedAt, submittedBy, submittedByName, submittedRevision, submissionCount,
+    reviewerEmail, reviewerName, reviewedAt, reviewNote,
+    submissionLogs: submissionLogs.reverse()
   };
 }
 

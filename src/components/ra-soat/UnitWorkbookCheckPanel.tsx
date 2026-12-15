@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { UploadCloud, RefreshCw, Download, Send, ExternalLink } from 'lucide-react';
+import { UploadCloud, RefreshCw, Download, Send, ExternalLink, Lock } from 'lucide-react';
 import { AuditIssue, AuditReportResult, HcmuteUnit } from '@/types/vtvl';
 import { auditUnitWorkbooks, exportAuditReportToExcel } from '@/services/excel-audit/audit-engine';
 import { generateUnitFiles } from '@/services/excel-split/workbook-builder';
@@ -10,39 +10,21 @@ import { HD07_CONSTANTS } from '@/configs/hcmute-hd07-catalog';
 import { AuditResultTabs } from '@/components/ra-soat/AuditResultTabs';
 import { UnitCheckSummaryBar } from '@/components/ra-soat/UnitCheckSummaryBar';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
-import {
-  getActiveUnitSession,
-  getRealtimeDateYYYYMMDD,
-  recordActivity,
-  saveActiveUnitSession
-} from '@/services/telemetry/activity-log';
+import { getActiveUnitSession, getRealtimeDateYYYYMMDD, recordActivity, saveActiveUnitSession } from '@/services/telemetry/activity-log';
 import { syncAuditResultToSupabase } from '@/services/storage/vtvl-sync';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { getCanonicalWorkbookId, verifyWorkbookContextMatch } from '@/services/context/workbook-context';
 import { applyQuickFixToLiveWorkbook, runLiveWorkbookAudit } from '@/services/ra-soat/live-workbook-audit';
 
 interface UnitWorkbookCheckPanelProps {
-  unitCode: string;
-  workbookId?: string;
-  revision?: number;
-  mode?: 'unit' | 'tcns';
-  userRole?: 'admin' | 'unit_leader' | 'staff';
-  reviewStatusLabel?: string;
-  onSubmittedToTcns?: () => void;
-  onAuditCompleted?: (report: AuditReportResult) => void;
-  onRevisionSynced?: (revision: number) => void;
+  unitCode: string; workbookId?: string; revision?: number; mode?: 'unit' | 'tcns';
+  userRole?: 'admin' | 'unit_leader' | 'staff'; reviewStatusLabel?: string; isSubmissionLocked?: boolean;
+  onSubmittedToTcns?: () => void; onAuditCompleted?: (report: AuditReportResult) => void; onRevisionSynced?: (revision: number) => void;
 }
 
 export function UnitWorkbookCheckPanel({
-  unitCode,
-  workbookId,
-  revision,
-  mode = 'unit',
-  userRole = 'staff',
-  reviewStatusLabel,
-  onSubmittedToTcns,
-  onAuditCompleted,
-  onRevisionSynced
+  unitCode, workbookId, revision, mode = 'unit', userRole = 'staff',
+  reviewStatusLabel, isSubmissionLocked = false, onSubmittedToTcns, onAuditCompleted, onRevisionSynced
 }: UnitWorkbookCheckPanelProps) {
   const activeUnit: HcmuteUnit = findHcmuteUnit(unitCode || 'TCNS');
   const canonicalWbId = workbookId || getCanonicalWorkbookId(activeUnit.code);
@@ -188,7 +170,13 @@ export function UnitWorkbookCheckPanel({
         setSubmitState({ status: 'err', msg: json.error || 'Không thể gửi hồ sơ cho Phòng TCNS.' });
         return;
       }
-      setSubmitState({ status: 'ok', msg: 'Đã gửi hồ sơ thành công cho Phòng Tổ chức – Nhân sự.' });
+      const meta = json.reviewMeta;
+      const actorDisplay = meta?.submittedByName || op?.email || 'Lãnh đạo đơn vị';
+      const nowTime = new Date().toLocaleString('vi-VN');
+      setSubmitState({
+        status: 'ok',
+        msg: `${activeUnit.nameVi} [${activeUnit.code}] đã gửi hồ sơ thẩm định lúc ${nowTime}; người gửi: ${actorDisplay} (Phiên bản v${json.currentRevision || revision || 1}). Hồ sơ đã tự động khóa chỉnh sửa chờ Phòng Tổ chức – Nhân sự thẩm định.`
+      });
       window.dispatchEvent(new Event('vtvl-unit-session-updated'));
       onSubmittedToTcns?.();
     } catch {
@@ -244,8 +232,9 @@ export function UnitWorkbookCheckPanel({
             </button>
           )}
           {canSubmit && (
-            <button type="button" onClick={() => void handleSubmitToTcns()} disabled={auditing || submitState.status === 'submitting' || !report || fixCount > 0} className="sm:ml-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#13653f] hover:bg-[#0e4f31] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors" title={fixCount > 0 ? 'Xử lý hết mục Phải sửa trước khi gửi TCNS' : 'Gửi hồ sơ chính thức cho Phòng TCNS'}>
-              <Send className="w-3.5 h-3.5" /><span>{submitState.status === 'submitting' ? 'Đang gửi…' : 'Gửi hồ sơ cho Phòng TCNS'}</span>
+            <button type="button" onClick={() => void handleSubmitToTcns()} disabled={isSubmissionLocked || auditing || submitState.status === 'submitting' || !report || fixCount > 0} className="sm:ml-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-[10px] bg-[#13653f] hover:bg-[#0e4f31] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors" title={isSubmissionLocked ? 'Hồ sơ đã gửi và tự động khóa chờ Phòng TCNS thẩm định' : fixCount > 0 ? 'Xử lý hết mục Phải sửa trước khi gửi TCNS' : 'Gửi hồ sơ chính thức cho Phòng TCNS và tự động khóa chỉnh sửa'}>
+              {isSubmissionLocked ? <Lock className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+              <span>{submitState.status === 'submitting' ? 'Đang gửi & khóa…' : isSubmissionLocked ? 'Đã gửi TCNS (Đang khóa)' : 'Gửi hồ sơ cho Phòng TCNS'}</span>
             </button>
           )}
           <Link href={`/bang-tinh?unit=${encodeURIComponent(activeUnit.code)}&sheet=K`} className="inline-flex items-center gap-1 min-h-[38px] px-2.5 text-xs font-medium text-[#006cee] hover:underline">
@@ -282,7 +271,7 @@ export function UnitWorkbookCheckPanel({
           <UnitCheckSummaryBar report={report} />
 
           <div id="audit-results-panel" className="pt-1">
-            <AuditResultTabs report={report} onQuickFixIssue={mode === 'unit' ? handleQuickFixIssue : undefined} />
+            <AuditResultTabs report={report} onQuickFixIssue={mode === 'unit' && !isSubmissionLocked ? handleQuickFixIssue : undefined} />
           </div>
         </>
       )}

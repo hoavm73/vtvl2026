@@ -10,6 +10,7 @@ import {
 } from '@/services/storage/server-workbook-store';
 import { appendAuditLog, getAuditLogs, persistAuditLogToSupabase, syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
 import { getTicketsByUnit, syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
+import { getUserAccountByEmail, syncAccountsFromSupabase } from '@/services/storage/server-account-store';
 import { isDatabaseConfigured, prisma, toIsoString } from '@/services/storage/prisma';
 import { extractUnitCodeFromWorkbookId } from '@/services/context/workbook-context';
 import { cacheGetOrSet, buildScopedCacheKey, invalidateUnitMutationCache } from '@/services/storage/runtime-cache';
@@ -23,7 +24,7 @@ import {
 } from '@/services/workbooks/workbook-history-service';
 import { toCanonicalStatus } from '@/types/staff-ticket';
 import { findHcmuteUnit, UNIT_GROUPS } from '@/configs/hcmute-units';
-import { buildUnitWorkbookLockedResponse, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
+import { buildUnitWorkbookLockedResponse, clearUnitWorkbookLockCache, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -54,9 +55,10 @@ export async function GET(req: Request, context: RouteContext) {
     const key = buildScopedCacheKey('wb-history', { unitCode: requestedUnit || caller.unitCode, workbookId: id, role: caller.role });
     const payload = await cacheGetOrSet(key, ['audit-history', 'review-submission', 'workbooks', 'tickets'], 3000, async () => {
       await Promise.all([
-      syncServerWorkbooksFromSupabase(true).catch(() => {}),
-      syncAuditLogsFromSupabase(300).catch(() => {})
-    ]);
+        syncServerWorkbooksFromSupabase(true).catch(() => {}),
+        syncAuditLogsFromSupabase(300).catch(() => {}),
+        syncAccountsFromSupabase().catch(() => {})
+      ]);
       let wb = getWorkbookById(id);
       if (!wb && requestedUnit) wb = getOrCreateWorkbook(requestedUnit, '01/10/2025–30/9/2026', caller.email);
       if (!wb) return null;
@@ -87,7 +89,8 @@ export async function GET(req: Request, context: RouteContext) {
       const auditLogs = getAuditLogs({ unitCode: wb.unitId, limit: 150 });
       const reviewLogs = getAuditLogs({ unitCode: wb.unitId, actions: REVIEW_ACTION_SET, limit: 500 });
       const unitTickets = getTicketsByUnit(wb.unitId, false);
-      const reviewMeta = deriveReviewMetaFromWorkbook(wb, reviewLogs);
+      const resolveActorName = (em: string) => getUserAccountByEmail(em)?.displayName || null;
+      const reviewMeta = deriveReviewMetaFromWorkbook(wb, reviewLogs, resolveActorName);
       const unitDef = findHcmuteUnit(wb.unitId);
       const groupLabel = UNIT_GROUPS.find((g) => g.id === unitDef.group)?.label || unitDef.group;
       const coreSheets = ['A1', 'A2', 'B1', 'B2_CT', 'B2', 'C1', 'C2', 'C3', 'D1', 'D2'] as const;
@@ -126,8 +129,9 @@ export async function GET(req: Request, context: RouteContext) {
           populatedSheetsCount, totalCoreSheets: coreSheets.length, totalRows, accountCount: 0, leaderCount: 0, staffCount: 0,
           progressPercent, stageLabel,
           lastUpdatedAt: wb.updatedAt || null, reviewStatus: reviewMeta.status, reviewStatusLabel: REVIEW_STATUS_LABELS[reviewMeta.status],
-          submittedAt: reviewMeta.submittedAt, submittedBy: reviewMeta.submittedBy, submittedRevision: reviewMeta.submittedRevision,
-          reviewerEmail: reviewMeta.reviewerEmail, reviewedAt: reviewMeta.reviewedAt, reviewNote: reviewMeta.reviewNote,
+          submittedAt: reviewMeta.submittedAt, submittedBy: reviewMeta.submittedBy, submittedByName: reviewMeta.submittedByName,
+          submittedRevision: reviewMeta.submittedRevision, submissionCount: reviewMeta.submissionCount,
+          reviewerEmail: reviewMeta.reviewerEmail, reviewerName: reviewMeta.reviewerName, reviewedAt: reviewMeta.reviewedAt, reviewNote: reviewMeta.reviewNote,
           errorCount: summarizeErrorCountFromWorkbookData(wb.data)
         },
         revisions,
@@ -166,7 +170,8 @@ export async function POST(req: Request, context: RouteContext) {
 
     await Promise.all([
       syncServerWorkbooksFromSupabase(true).catch(() => {}),
-      syncAuditLogsFromSupabase(300).catch(() => {})
+      syncAuditLogsFromSupabase(300).catch(() => {}),
+      syncAccountsFromSupabase().catch(() => {})
     ]);
     const requestedUnit = extractUnitCodeFromWorkbookId(id);
     const wb = getWorkbookById(id) || (requestedUnit ? getOrCreateWorkbook(requestedUnit, '01/10/2025–30/9/2026', caller.email) : null);
@@ -182,12 +187,14 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: `Phiên bản hồ sơ đã thay đổi (v${expectedRevision} ≠ v${wb.currentRevision}). Vui lòng tải lại.`, code: 'REVISION_STALE' }, { status: 409 });
     }
     if (action === 'submit_to_tcns' && isWorkbookStatusLocked(wb.status)) {
-      return buildUnitWorkbookLockedResponse(wb.unitId);
+      return buildUnitWorkbookLockedResponse(wb.unitId, wb.status);
     }
 
     const cleanNote = (note || '').trim();
     const nowText = new Date().toLocaleString('vi-VN');
-    const prevMeta = deriveReviewMetaFromWorkbook(wb, getAuditLogs({ unitCode: wb.unitId, actions: REVIEW_ACTION_SET, limit: 500 }));
+    const resolveActorName = (em: string) => getUserAccountByEmail(em)?.displayName || null;
+    const callerDisplayName = resolveActorName(caller.email) || caller.email;
+    const prevMeta = deriveReviewMetaFromWorkbook(wb, getAuditLogs({ unitCode: wb.unitId, actions: REVIEW_ACTION_SET, limit: 500 }), resolveActorName);
     const actualAuditAction = action === 'submit_to_tcns' && prevMeta.status === 'can_bo_sung' ? 'GUI_LAI_TCNS' : cfg.auditAction;
 
     const nextS = [
@@ -195,7 +202,7 @@ export async function POST(req: Request, context: RouteContext) {
       {
         id: `snk_rev_${Date.now()}`,
         thoiGian: nowText,
-        nguoiThaoTac: caller.email,
+        nguoiThaoTac: `${callerDisplayName} (${caller.email})`,
         bieuThayDoi: '14. T_TienDo · Thẩm định',
         noiDungThayDoi: `${cfg.label}${cleanNote ? `: ${cleanNote}` : ''}`,
         canCuThayDoi: `Phiên bản hồ sơ v${wb.currentRevision}`
@@ -209,12 +216,13 @@ export async function POST(req: Request, context: RouteContext) {
       data: { ...wb.data, S: nextS },
       actorEmail: caller.email,
       actorTitle: caller.isAdmin ? 'Phòng TCNS' : 'Lãnh đạo đơn vị',
-      changeSummary: `${cfg.label}${cleanNote ? ` — ${cleanNote}` : ''}`,
+      changeSummary: `${cfg.label} (${callerDisplayName})${cleanNote ? ` — ${cleanNote}` : ''}`,
       unitCode: wb.unitId
     });
     if (!saved.success) {
       return NextResponse.json({ error: 'Xung đột phiên bản khi cập nhật trạng thái hồ sơ.', code: 'REVISION_CONFLICT' }, { status: 409 });
     }
+    clearUnitWorkbookLockCache(wb.unitId);
 
     const audit = appendAuditLog({
       workbookId: wb.id, unitCode: wb.unitId, unitName: wb.unitNameVi,
@@ -222,7 +230,7 @@ export async function POST(req: Request, context: RouteContext) {
       details: cleanNote ? `${cfg.label}: ${cleanNote}` : cfg.label,
       actorEmail: caller.email, actorRole: caller.role,
       targetEntity: 'workbook', targetId: wb.id,
-      newValues: { status: cfg.wbStatus || wb.status, revision: wb.currentRevision, reviewNote: cleanNote }
+      newValues: { status: cfg.wbStatus || wb.status, revision: wb.currentRevision, reviewNote: cleanNote, actorName: callerDisplayName }
     });
     await persistAuditLogToSupabase(audit);
     invalidateUnitMutationCache(wb.unitId);
@@ -232,7 +240,7 @@ export async function POST(req: Request, context: RouteContext) {
       success: true,
       workbookId: wb.id,
       currentRevision: saved.currentRevision,
-      reviewMeta: deriveReviewMetaFromWorkbook(saved.serverWorkbook || wb, freshLogs)
+      reviewMeta: deriveReviewMetaFromWorkbook(saved.serverWorkbook || wb, freshLogs, resolveActorName)
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Lỗi máy chủ' }, { status: 500 });

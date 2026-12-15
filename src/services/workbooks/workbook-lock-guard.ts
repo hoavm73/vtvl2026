@@ -19,7 +19,7 @@ export function clearUnitWorkbookLockCache(unitCode?: string): void {
 }
 
 export function isWorkbookStatusLocked(status?: string | null): boolean {
-  return status === 'approved' || status === 'archived';
+  return status === 'submitted' || status === 'reviewed' || status === 'approved' || status === 'archived';
 }
 
 export function isUnitWorkbookApprovedLocked(unitCode: string): boolean {
@@ -29,11 +29,15 @@ export function isUnitWorkbookApprovedLocked(unitCode: string): boolean {
   return isWorkbookStatusLocked(wb?.status);
 }
 
-export function buildUnitWorkbookLockedResponse(unitCode: string): NextResponse {
+export function buildUnitWorkbookLockedResponse(unitCode: string, status?: string | null): NextResponse {
   const cleanCode = (unitCode || '').trim().toUpperCase();
+  const isPendingReview = status === 'submitted' || status === 'reviewed';
+  const errorMsg = isPendingReview
+    ? `Hồ sơ đơn vị [${cleanCode}] đã gửi lên Phòng Tổ chức – Nhân sự để thẩm định và đã tự động khóa chỉnh sửa. Vui lòng chờ phản hồi hoặc liên hệ Phòng TCNS bấm "Yêu cầu bổ sung" / "Mở lại hồ sơ" nếu cần điều chỉnh.`
+    : `Hồ sơ đơn vị [${cleanCode}] đã gửi thẩm định / xác nhận đạt bởi Phòng Tổ chức – Nhân sự và đang khóa chỉnh sửa. Vui lòng liên hệ Phòng TCNS bấm "Mở lại hồ sơ" nếu cần điều chỉnh.`;
   return NextResponse.json(
     {
-      error: `Hồ sơ đơn vị [${cleanCode}] đã được Phòng Tổ chức – Nhân sự xác nhận đạt thẩm định và khóa chỉnh sửa. Vui lòng liên hệ Phòng TCNS bấm "Mở lại hồ sơ" nếu cần điều chỉnh.`,
+      error: errorMsg,
       code: 'FORBIDDEN_UNIT_APPROVED_LOCKED',
       locked: true,
       unitCode: cleanCode

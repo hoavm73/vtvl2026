@@ -17,7 +17,7 @@ import { UnitWorkbookCheckPanel } from '@/components/ra-soat/UnitWorkbookCheckPa
 import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
 import { WorkforceStructureChartModal } from '@/components/excel-grid/WorkforceStructureChartModal';
 import { UnitSummaryRow } from '@/components/overview/UnitMonitoringTypes';
-import { WorkbookHistoryTimelineEvent } from '@/services/workbooks/workbook-history-service';
+import { WorkbookHistoryTimelineEvent, WorkbookReviewMeta } from '@/services/workbooks/workbook-history-service';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { syncOperatorAccountWithServer } from '@/services/auth/account-client';
 import { getCanonicalWorkbookId, persistUnitContextSelection, resolveSafeUnitCode, syncContextQueryParams } from '@/services/context/workbook-context';
@@ -50,6 +50,7 @@ export default function NghiepVuDonViPage() {
   const [selectedUnitCode, setSelectedUnitCode] = useState<string>('TCNS');
   const [sheetParam, setSheetParam] = useState<ExcelSheetKey | undefined>(undefined);
   const [summary, setSummary] = useState<UnitSummaryRow | null>(null);
+  const [reviewMeta, setReviewMeta] = useState<WorkbookReviewMeta | null>(null);
   const [recentEvents, setRecentEvents] = useState<WorkbookHistoryTimelineEvent[]>([]);
   const [unitTickets, setUnitTickets] = useState<StaffWorkTicket[]>([]);
   const [workbookData, setWorkbookData] = useState<Record<string, GenericGridRow[]> | undefined>(undefined);
@@ -118,6 +119,7 @@ export default function NghiepVuDonViPage() {
         setError(histJson.error || 'Không thể tải thông tin hồ sơ đơn vị.');
       } else {
         setSummary(histJson.unitSummary || null);
+        setReviewMeta(histJson.reviewMeta || null);
         setRecentEvents(Array.isArray(histJson.timeline) ? histJson.timeline : []);
       }
       if (ticketRes.ok) {
@@ -238,16 +240,8 @@ export default function NghiepVuDonViPage() {
           const Icon = t.icon;
           const active = effectiveTab === t.key;
           return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => handleSelectTab(t.key)}
-              className={`inline-flex items-center gap-1.5 h-10 px-3.5 text-xs sm:text-[13px] border-b-[1.8px] whitespace-nowrap cursor-pointer transition-colors ${active ? 'border-[#FD8C73] text-[#004776] font-semibold' : 'border-transparent text-[#476885] hover:text-[#004776]'}`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{t.label}</span>
+            <button key={t.key} type="button" role="tab" aria-selected={active} onClick={() => handleSelectTab(t.key)} className={`inline-flex items-center gap-1.5 h-10 px-3.5 text-xs sm:text-[13px] border-b-[1.8px] whitespace-nowrap cursor-pointer transition-colors ${active ? 'border-[#FD8C73] text-[#004776] font-semibold' : 'border-transparent text-[#476885] hover:text-[#004776]'}`}>
+              <Icon className="w-4 h-4 shrink-0" /><span>{t.label}</span>
             </button>
           );
         })}
@@ -255,7 +249,7 @@ export default function NghiepVuDonViPage() {
 
       {effectiveTab === 'overview' && (
         <>
-          <WorkbookReviewProgressStepper status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedAt={summary?.submittedAt} reviewerEmail={summary?.reviewerEmail} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} loading={loading} />
+          <WorkbookReviewProgressStepper unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedByName={summary?.submittedByName} submittedAt={summary?.submittedAt} submittedRevision={summary?.submittedRevision} submissionCount={summary?.submissionCount} reviewerEmail={summary?.reviewerEmail} reviewerName={summary?.reviewerName} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} submissionLogs={reviewMeta?.submissionLogs} loading={loading} onOpenHistory={() => handleSelectTab('history')} />
           <UnitProfileOverviewPanel unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} groupLabel={groupLabel} summary={summary} loading={loading} error={error} recentEvents={recentEvents} workbookData={workbookData} onSelectTab={(t) => handleSelectTab(t)} />
         </>
       )}
@@ -276,7 +270,10 @@ export default function NghiepVuDonViPage() {
         <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
       )}
       {effectiveTab === 'check' && (
-        <UnitWorkbookCheckPanel unitCode={activeUnit.code} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
+        <div className="space-y-4">
+          <WorkbookReviewProgressStepper unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedByName={summary?.submittedByName} submittedAt={summary?.submittedAt} submittedRevision={summary?.submittedRevision} submissionCount={summary?.submissionCount} reviewerEmail={summary?.reviewerEmail} reviewerName={summary?.reviewerName} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} submissionLogs={reviewMeta?.submissionLogs} loading={loading} onOpenHistory={() => handleSelectTab('history')} />
+          <UnitWorkbookCheckPanel unitCode={activeUnit.code} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} isSubmissionLocked={Boolean(reviewMeta?.isLocked)} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
+        </div>
       )}
       {effectiveTab === 'feedback' && isAdmin && workbookData && (
         <AdminFeedbackLetterCard unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} revision={liveWorkbookRev ?? summary?.workbookRevision} workbookData={workbookData} />

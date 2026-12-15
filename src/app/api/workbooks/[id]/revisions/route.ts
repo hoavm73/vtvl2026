@@ -13,6 +13,7 @@ import { invalidateUnitMutationCache } from '@/services/storage/runtime-cache';
 import { MAX_WORKBOOK_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth/payload-limiter';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { toHeavyBusyResponse, withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
+import { buildUnitWorkbookLockedResponse, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -94,6 +95,9 @@ export async function POST(req: Request, context: RouteContext) {
       const workbook = getWorkbookById(id);
       if (workbook && !caller.isAdmin && workbook.unitId.toUpperCase() !== caller.unitCode.toUpperCase()) {
         return NextResponse.json({ error: 'Không thể khôi phục phiên bản đơn vị khác.', code: 'FORBIDDEN' }, { status: 403 });
+      }
+      if (workbook && isWorkbookStatusLocked(workbook.status)) {
+        return buildUnitWorkbookLockedResponse(workbook.unitId, workbook.status);
       }
       const updated = await rollbackServerWorkbookRevisionAndPersist(id, targetRevision, caller.email, typeof reason === 'string' ? reason : undefined);
       if (!updated.success || !updated.serverWorkbook) {

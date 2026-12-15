@@ -26,8 +26,11 @@ export interface UnitSummaryRow {
   reviewStatusLabel?: string;
   submittedAt?: string | null;
   submittedBy?: string | null;
+  submittedByName?: string | null;
   submittedRevision?: number | null;
+  submissionCount?: number;
   reviewerEmail?: string | null;
+  reviewerName?: string | null;
   reviewedAt?: string | null;
   reviewNote?: string | null;
   errorCount?: number;

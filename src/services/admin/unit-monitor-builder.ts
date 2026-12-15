@@ -31,6 +31,8 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
   const workbooks = getAllActiveServerWorkbooks();
   const wbByUnit = new Map(workbooks.map((w) => [w.unitId.toUpperCase(), w]));
   const allAccounts = getAllUserAccounts();
+  const nameByEmail = new Map(allAccounts.map((a) => [a.email.toLowerCase(), a.displayName || a.email]));
+  const resolveName = (em: string) => nameByEmail.get((em || '').toLowerCase()) || null;
   const allAuditLogs = getAuditLogs({ unitCode: filterUnit || undefined, limit: 300 });
   const reviewLogs = getAuditLogs({ unitCode: filterUnit || undefined, actions: REVIEW_ACTION_SET, limit: 2000 });
   const auditsByUnit = new Map<string, typeof reviewLogs>();
@@ -108,7 +110,7 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
     });
 
     const groupInfo = UNIT_GROUPS.find((g) => g.id === unit.group);
-    const reviewMeta = deriveReviewMetaFromWorkbook(wb, auditsByUnit.get(uc) || []);
+    const reviewMeta = deriveReviewMetaFromWorkbook(wb, auditsByUnit.get(uc) || [], resolveName);
     const errorCount = wb ? summarizeErrorCountFromWorkbookData(wb.data) : 0;
 
     return {
@@ -140,8 +142,11 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
       reviewStatusLabel: REVIEW_STATUS_LABELS[reviewMeta.status],
       submittedAt: reviewMeta.submittedAt,
       submittedBy: reviewMeta.submittedBy,
+      submittedByName: reviewMeta.submittedByName,
       submittedRevision: reviewMeta.submittedRevision,
+      submissionCount: reviewMeta.submissionCount,
       reviewerEmail: reviewMeta.reviewerEmail,
+      reviewerName: reviewMeta.reviewerName,
       reviewedAt: reviewMeta.reviewedAt,
       reviewNote: reviewMeta.reviewNote,
       errorCount

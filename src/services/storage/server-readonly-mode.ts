@@ -11,6 +11,7 @@ import {
   createDefaultSystemLocks,
   normalizeSystemLocks
 } from '@/types/system-locks';
+import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
 
 const RO_DATA_DIR = process.env.VERCEL ? '/tmp/vtvl_data' : path.join(process.cwd(), '.data');
 const RO_LOCAL_FILE = path.join(RO_DATA_DIR, 'system_readonly_mode.json');
@@ -182,7 +183,41 @@ export async function checkTicketReviewLock(caller: { isAdmin?: boolean; role?: 
   return null;
 }
 
-/** Kiểm tra khóa từng biểu cụ thể trên Bảng tính đối với Lãnh đạo đơn vị (chỉ chặn nếu biểu bị khóa có thay đổi). */
+function canonicalizeSheetRowsForLock(sheetKey: LockableSheetKey, rows: unknown, ignoreProjectedTicketIds?: Set<string>): string {
+  if (!Array.isArray(rows)) return '[]';
+  const meta = EXCEL_SHEET_METAS[sheetKey];
+  const editableCols = meta ? meta.columns.filter((c) => !c.isFormula && c.type !== 'status') : [];
+  const numFields = new Set(editableCols.filter((c) => c.type === 'number').map((c) => c.field));
+  const fieldOrder = editableCols.map((c) => c.field);
+
+  const filtered = (sheetKey === 'A2' || sheetKey === 'B1') && ignoreProjectedTicketIds
+    ? rows.filter((raw) => {
+        const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+        const stId = String(r.sourceTicketId ?? '').trim();
+        return !stId || ignoreProjectedTicketIds.has(stId);
+      })
+    : rows;
+
+  const normalized = filtered.map((raw) => {
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const keys = fieldOrder.length > 0 ? fieldOrder : Object.keys(r).sort();
+    const out: Record<string, string | number> = { _id: String(r.id ?? '').trim() };
+    for (const k of keys) {
+      const v = r[k];
+      if (v === undefined || v === null || String(v).trim() === '') out[k] = '';
+      else if (numFields.has(k) && !Number.isNaN(Number(v))) out[k] = Number(v);
+      else out[k] = String(v).trim();
+    }
+    return out;
+  });
+  return JSON.stringify(normalized);
+}
+
+/**
+ * Kiểm tra khóa từng biểu cụ thể trên Bảng tính đối với Lãnh đạo đơn vị:
+ * - So sánh chuẩn hóa độc lập thứ tự key JSONB của PostgreSQL và bỏ qua cột công thức / dòng phiếu mới chiếu tạm.
+ * - Nếu người dùng đang lưu thay đổi trên các biểu MỞ KHÓA (ví dụ sửa/nhập A1 khi khóa B1), tự động giữ nguyên dữ liệu gốc máy chủ của biểu đang khóa để không bao giờ chặn nhầm biểu mở.
+ */
 export async function checkWorkbookSheetsLock(
   caller: { isAdmin?: boolean; role?: string } | null | undefined,
   prevData: Record<string, unknown> | undefined,
@@ -193,10 +228,28 @@ export async function checkWorkbookSheetsLock(
   if (state.readOnly) return buildGlobalReadOnlyResponse(state);
   const lockedKeys = LOCKABLE_SHEET_ITEMS.filter((item) => state.locks.lockedSheets[item.key]);
   if (lockedKeys.length === 0) return null;
+
+  const lockedSet = new Set<LockableSheetKey>(lockedKeys.map((i) => i.key));
+  const unlockedChanged = LOCKABLE_SHEET_ITEMS.some((item) => {
+    if (lockedSet.has(item.key)) return false;
+    return canonicalizeSheetRowsForLock(item.key, prevData?.[item.key]) !== canonicalizeSheetRowsForLock(item.key, nextData[item.key]);
+  });
+
+  if (unlockedChanged) {
+    for (const item of lockedKeys) {
+      if (prevData && Object.prototype.hasOwnProperty.call(prevData, item.key)) {
+        nextData[item.key] = prevData[item.key];
+      }
+    }
+    return null;
+  }
+
   const violated: string[] = [];
   for (const item of lockedKeys) {
-    const prevStr = JSON.stringify(prevData?.[item.key as LockableSheetKey] ?? []);
-    const nextStr = JSON.stringify(nextData[item.key as LockableSheetKey] ?? []);
+    const prevArr = Array.isArray(prevData?.[item.key]) ? (prevData![item.key] as Record<string, unknown>[]) : [];
+    const existingTicketIds = new Set(prevArr.map((r) => String(r?.sourceTicketId ?? '').trim()).filter(Boolean));
+    const prevStr = canonicalizeSheetRowsForLock(item.key, prevArr, existingTicketIds);
+    const nextStr = canonicalizeSheetRowsForLock(item.key, nextData[item.key], existingTicketIds);
     if (prevStr !== nextStr) violated.push(item.label);
   }
   if (violated.length > 0) {

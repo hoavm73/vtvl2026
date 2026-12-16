@@ -7,6 +7,8 @@ import { MAX_STANDARD_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { toHeavyBusyResponse, withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { AuditReportResult } from '@/types/vtvl';
 
 export async function POST(req: Request) {
@@ -14,6 +16,14 @@ export async function POST(req: Request) {
   if (!caller.isAuthenticated) {
     return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   }
+  if (caller.isSuspended) {
+    return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  }
+  if (caller.isStaff) {
+    return NextResponse.json({ error: 'Cán bộ – Giảng viên không có quyền đồng bộ kết quả rà soát đơn vị.', code: 'FORBIDDEN_VIEWER_WRITE' }, { status: 403 });
+  }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
 
   try {
     const parsed = await readBoundedJsonBody<{ report?: AuditReportResult; unitCode?: string }>(req, MAX_STANDARD_PAYLOAD_BYTES);
@@ -43,22 +53,28 @@ export async function POST(req: Request) {
       );
     }
 
+    const wbLockErr = await checkUnitWorkbookApprovedLock(unitCode);
+    if (wbLockErr) return wbLockErr;
+
     const rateErr = enforceApiRateLimit('workbook_write', unitCode);
     if (rateErr) return rateErr;
 
     return await withHeavyMutationBudget({ kind: 'workbook_save', unitCode, actorEmail: caller.email }, async () => {
 
     const checkDefs = [
-      { stt: 1, pair: 'A1 ↔ A2', label: 'Mọi nhiệm vụ A1 đều có đầu việc A2', sheet: 'A1' },
-      { stt: 2, pair: 'A2 ↔ B1', label: 'Mọi đầu việc A2 đều có thống kê sản lượng & thời gian B1', sheet: 'B1' },
-      { stt: 3, pair: 'B1 ↔ DM', label: 'Độ lệch phút/SP thực tế so với chuẩn có giải trình hợp lệ', sheet: 'DM' },
-      { stt: 4, pair: 'B2_CT ↔ B2', label: 'Tổng giờ giảm số hóa khớp giữa B2_CT và B2', sheet: 'B2' },
-      { stt: 5, pair: 'C1 ↔ C2 ↔ C3', label: 'Danh mục VTVL, khung năng lực bậc 1–5 và FTE đồng bộ', sheet: 'C3' },
-      { stt: 6, pair: 'C3 ↔ D1 ↔ D2', label: 'Phương án biên chế D2 khớp chênh lệch giữa C3 và D1', sheet: 'D2' }
+      { stt: 1, pair: 'A1 ↔ A2', label: 'Mọi nhiệm vụ A1 đều có đầu việc A2', sheets: new Set(['A1', 'A2']), includeReview: false },
+      { stt: 2, pair: 'A2 ↔ B1', label: 'Mọi đầu việc A2 đều có thống kê sản lượng & thời gian B1', sheets: new Set(['B1']), includeReview: false },
+      { stt: 3, pair: 'B1 ↔ DM', label: 'Độ lệch phút/SP thực tế so với chuẩn có giải trình hợp lệ', sheets: new Set(['DM', 'DM_SP', 'B1']), ruleId: 'R-B1-LECH', includeReview: true },
+      { stt: 4, pair: 'B2_CT ↔ B2', label: 'Tổng giờ giảm số hóa khớp giữa B2_CT và B2', sheets: new Set(['B2_CT', 'B2']), includeReview: false },
+      { stt: 5, pair: 'C1 ↔ C2 ↔ C3', label: 'Danh mục VTVL, khung năng lực bậc 1–5 và FTE đồng bộ', sheets: new Set(['C1', 'C2', 'C3']), includeReview: false },
+      { stt: 6, pair: 'C3 ↔ D1 ↔ D2', label: 'Phương án biên chế D2 khớp chênh lệch giữa C3 và D1', sheets: new Set(['D1', 'D2']), includeReview: false }
     ];
 
     const kRows = checkDefs.map((def) => {
-      const errCount = (report?.issues || []).filter((iss) => iss.sheet === def.sheet && iss.severity === 'fix').length;
+      const errCount = (report?.issues || []).filter((iss) => {
+        if (def.ruleId) return iss.ruleId === def.ruleId || (iss.sheet === 'DM' && iss.severity === 'fix');
+        return def.sheets.has(iss.sheet) && (iss.severity === 'fix' || (def.includeReview && iss.severity === 'review'));
+      }).length;
       return {
         ma_don_vi: unitCode,
         stt_chi_tieu: def.stt,
@@ -95,7 +111,7 @@ export async function POST(req: Request) {
       actorRole: caller.role,
       targetEntity: 'k_kiem_tra'
     });
-    await persistAuditLogToSupabase(syncAudit).catch(() => {});
+    void persistAuditLogToSupabase(syncAudit).catch(() => {});
 
     invalidateUnitMutationCache(unitCode);
 

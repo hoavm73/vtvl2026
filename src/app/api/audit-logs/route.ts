@@ -10,6 +10,9 @@ import { getServerAdminAuth } from '@/services/storage/server-admin-auth';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { normalizeEmail } from '@/services/storage/server-workbook-store';
 import { REVIEW_ACTION_SET } from '@/services/workbooks/workbook-history-service';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
+import { MAX_STANDARD_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth/payload-limiter';
 
 const ADMIN_ACTION_PATTERN =
   /THAY_ĐỔI_TÀI_KHOẢN|THAY_ĐỔI_ĐƠN_VỊ|ĐỒNG_BỘ_ĐỔI_MÃ_ĐƠN_VỊ|PHÂN_CÔNG_VTVL_TÀI_KHOẢN|QUẢN_TRỊ|C1_LOCK|VTVL_CATALOG/;
@@ -26,15 +29,36 @@ export async function POST(req: Request) {
       { status: 401 }
     );
   }
+  if (caller.isSuspended) {
+    return NextResponse.json(
+      { error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' },
+      { status: 403 }
+    );
+  }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
+  const rateErr = enforceApiRateLimit('ticket_write', caller.email);
+  if (rateErr) return rateErr;
 
   try {
-    const body = await req.json();
-    const { unitCode, unitName, action, details, actorEmail, workbookId } = body;
+    const parsed = await readBoundedJsonBody<Record<string, unknown>>(req, MAX_STANDARD_PAYLOAD_BYTES);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error, code: parsed.code }, { status: parsed.status });
+    }
+    const { unitCode, unitName, action, details, actorEmail, workbookId } = parsed.data as Record<string, string | undefined>;
 
     if (!unitCode || !action || !details) {
       return NextResponse.json(
         { error: 'Thiếu trường bắt buộc cho nhật ký thao tác (unitCode, action, details).' },
         { status: 400 }
+      );
+    }
+
+    const cleanAction = String(action).trim();
+    if (!caller.isAdmin && isReviewOrAdminAction(cleanAction)) {
+      return NextResponse.json(
+        { error: 'Không được phép ghi trực tiếp sự kiện thẩm định hoặc quản trị qua API nhật ký.', code: 'FORBIDDEN_PROTECTED_AUDIT_ACTION' },
+        { status: 403 }
       );
     }
 
@@ -62,7 +86,7 @@ export async function POST(req: Request) {
     const log = appendAuditLog({
       unitCode: String(unitCode).trim().toUpperCase(),
       unitName: String(unitName || unitCode),
-      action: String(action),
+      action: cleanAction,
       details: cleanDetails,
       actorEmail: caller.email,
       actorRole: caller.role,

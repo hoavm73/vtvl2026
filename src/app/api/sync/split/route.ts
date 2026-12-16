@@ -10,6 +10,9 @@ import { MAX_WORKBOOK_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { toHeavyBusyResponse, withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
+import { checkGlobalReadOnly } from '@/services/storage/server-readonly-mode';
+import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
+import { isDatabaseConfigured, prisma } from '@/services/storage/prisma';
 import { SplitResultSummary, UnitScaleMetrics, NgachAllocationRow, ProposedVtvlRow } from '@/types/vtvl';
 
 export async function POST(req: Request) {
@@ -17,6 +20,14 @@ export async function POST(req: Request) {
   if (!caller.isAuthenticated) {
     return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   }
+  if (caller.isSuspended) {
+    return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  }
+  if (caller.isStaff) {
+    return NextResponse.json({ error: 'Cán bộ – Giảng viên không có quyền ghi đè bảng đồng bộ đơn vị.', code: 'FORBIDDEN_VIEWER_WRITE' }, { status: 403 });
+  }
+  const roErr = await checkGlobalReadOnly(caller);
+  if (roErr) return roErr;
   const parsed = await readBoundedJsonBody<Record<string, unknown>>(req, MAX_WORKBOOK_PAYLOAD_BYTES);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error, code: parsed.code }, { status: parsed.status });
@@ -61,6 +72,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    const wbLockErr = await checkUnitWorkbookApprovedLock(summary.unitCode);
+    if (wbLockErr) return wbLockErr;
 
     const rateErr = enforceApiRateLimit('workbook_write', summary.unitCode);
     if (rateErr) return rateErr;
@@ -159,6 +173,16 @@ export async function POST(req: Request) {
       ? { ...existingWb, revisions: Array.isArray(existingWb.revisions) ? existingWb.revisions.slice(0, 3) : [] }
       : undefined;
 
+    let preservedSystemMeta: Record<string, unknown> = {};
+    if (summary.unitCode.trim().toUpperCase() === 'TCNS' && isDatabaseConfigured() && process.env.VTVL_ISOLATED_LOCAL_STORE !== 'true') {
+      const existingTcns = await prisma.t_tien_do.findUnique({ where: { ma_don_vi: 'TCNS' }, select: { du_lieu_ho_so_json: true } }).catch(() => null);
+      const rawMeta = existingTcns?.du_lieu_ho_so_json;
+      if (rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta)) {
+        const { serverWorkbook: _s, unitFileName: _u, actorEmail: _e, actorTitle: _t, positionBreakdown: _p, ...rest } = rawMeta as Record<string, unknown>;
+        preservedSystemMeta = rest;
+      }
+    }
+
     await postServerRestRequired(
       't_tien_do',
       {
@@ -173,6 +197,7 @@ export async function POST(req: Request) {
         chuc_vu_nguoi_thuc_hien: summary.actorTitle || caller.role,
         trang_thai_ra_soat: 'Đã khởi tạo và đồng bộ qua API máy chủ',
         du_lieu_ho_so_json: {
+          ...preservedSystemMeta,
           ...(preservedServerWorkbook ? { serverWorkbook: preservedServerWorkbook } : {}),
           unitFileName: summary.unitFileName,
           actorEmail: caller.email,
@@ -192,7 +217,7 @@ export async function POST(req: Request) {
       actorRole: caller.role,
       targetEntity: 't_tien_do'
     });
-    await persistAuditLogToSupabase(splitAudit).catch(() => {});
+    void persistAuditLogToSupabase(splitAudit).catch(() => {});
 
     invalidateUnitMutationCache(summary.unitCode);
 

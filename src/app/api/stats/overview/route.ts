@@ -6,10 +6,18 @@ import { getAllActiveServerWorkbooks, syncServerWorkbooksFromSupabase } from '@/
 import { getAuditLogs, syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
 import { deriveReviewMetaFromWorkbook, REVIEW_ACTION_SET } from '@/services/workbooks/workbook-history-service';
 import { cacheGetOrSet } from '@/services/storage/runtime-cache';
+import { getCallerSession } from '@/services/storage/server-auth-guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const caller = await getCallerSession(req);
+  if (!caller.isAuthenticated) {
+    return NextResponse.json({ error: 'Yêu cầu đăng nhập để xem thống kê tổng quan.', code: 'UNAUTHORIZED' }, { status: 401 });
+  }
+  if (caller.isSuspended) {
+    return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  }
   const payload = await cacheGetOrSet('api:stats:overview', ['tickets', 'workbooks', 'overview-stats'], 4000, async () => {
     try {
       await Promise.all([

@@ -207,27 +207,24 @@ export async function setAssignmentsForAccount(params: {
   }));
 
   if (!isIsolatedLocalMode() && isDatabaseConfigured()) {
-    try {
-      await prisma.user_vtvl_assignments.deleteMany({ where: { user_email: normEmail } });
+    await prisma.$transaction(async (tx) => {
+      await tx.user_vtvl_assignments.deleteMany({ where: { user_email: normEmail } });
       if (nextRecords.length > 0) {
-        await pgUpsertRows(
-          'user_vtvl_assignments',
-          nextRecords.map((r) => ({
+        await tx.user_vtvl_assignments.createMany({
+          data: nextRecords.map((r) => ({
             user_email: r.userEmail,
             unit_code: r.unitCode,
             ma_vtvl: r.maVtvl,
             ten_vtvl: r.tenVtvl || null,
             is_active: true,
             assigned_by: r.assignedBy || null,
-            created_at: r.createdAt,
-            updated_at: r.updatedAt
+            created_at: new Date(r.createdAt),
+            updated_at: new Date(r.updatedAt)
           })),
-          'user_email,unit_code,ma_vtvl'
-        );
+          skipDuplicates: true
+        });
       }
-    } catch {
-      // Fallback an toàn vào dữ liệu cục bộ
-    }
+    });
   }
 
   const remaining = loadLocalAssignments().filter((a) => normalizeEmail(a.userEmail) !== normEmail);

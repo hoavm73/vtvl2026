@@ -19,6 +19,7 @@ import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 
 export async function GET(req: NextRequest) {
   const caller = await getCallerSession(req);
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
         { status: 403 }
       );
     }
+    const wbLockErr = await checkUnitWorkbookApprovedLock(requestedUnit);
+    if (wbLockErr) return wbLockErr;
 
     const idempotencyKey = extractIdempotencyKey(req, body);
     if (idempotencyKey) {
@@ -106,7 +109,7 @@ export async function POST(req: NextRequest) {
             actorRole: caller.role,
             targetEntity: 'workbooks'
           });
-          await persistAuditLogToSupabase(audit).catch(() => {});
+          void persistAuditLogToSupabase(audit).catch(() => {});
           return NextResponse.json({ ok: true, mode: 'background_job', job: completed || claimed, result }, { status: 202 });
         } catch (jobErr) {
           await failBackgroundJob(claimed.id, jobErr instanceof Error ? jobErr.message : String(jobErr));
@@ -130,7 +133,7 @@ export async function POST(req: NextRequest) {
       actorRole: caller.role,
       targetEntity: 'workbooks'
     });
-    await persistAuditLogToSupabase(audit).catch(() => {});
+    void persistAuditLogToSupabase(audit).catch(() => {});
     const payload = { ok: true, mode: 'synchronous_batch', ...result };
     if (idempotencyKey) {
       await saveIdempotencyResponse({

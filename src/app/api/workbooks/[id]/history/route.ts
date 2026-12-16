@@ -25,6 +25,8 @@ import {
 import { toCanonicalStatus } from '@/types/staff-ticket';
 import { findHcmuteUnit, UNIT_GROUPS } from '@/configs/hcmute-units';
 import { buildUnitWorkbookLockedResponse, clearUnitWorkbookLockCache, isWorkbookStatusLocked } from '@/services/workbooks/workbook-lock-guard';
+import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
+import { MAX_STANDARD_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth/payload-limiter';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -43,6 +45,9 @@ export async function GET(req: Request, context: RouteContext) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) {
     return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
+  }
+  if (caller.isSuspended) {
+    return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
 
   try {
@@ -149,16 +154,18 @@ export async function GET(req: Request, context: RouteContext) {
 export async function POST(req: Request, context: RouteContext) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
+  if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   if (caller.isStaff) return NextResponse.json({ error: 'Cán bộ không có quyền gửi hoặc thẩm định hồ sơ đơn vị.', code: 'FORBIDDEN_STAFF' }, { status: 403 });
   const roErr = await checkGlobalReadOnly(caller);
   if (roErr) return roErr;
+  const rateErr = enforceApiRateLimit('workbook_write', caller.email);
+  if (rateErr) return rateErr;
 
   try {
     const { id } = await context.params;
-    const body = await req.json();
-    const { action, note, unitCode: bodyUnitCode, expectedRevision } = body as {
-      action?: string; note?: string; unitCode?: string; expectedRevision?: number;
-    };
+    const parsed = await readBoundedJsonBody<{ action?: string; note?: string; unitCode?: string; expectedRevision?: number }>(req, MAX_STANDARD_PAYLOAD_BYTES);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error, code: parsed.code }, { status: parsed.status });
+    const { action, note, unitCode: bodyUnitCode, expectedRevision } = parsed.data;
     const cfg = action ? ACTION_MAP[action] : undefined;
     if (!cfg) return NextResponse.json({ error: 'Hành động không hợp lệ.', code: 'INVALID_ACTION' }, { status: 400 });
     if (cfg.requireAdmin && !caller.isAdmin) {
@@ -208,18 +215,26 @@ export async function POST(req: Request, context: RouteContext) {
         canCuThayDoi: `Phiên bản hồ sơ v${wb.currentRevision}`
       }
     ];
+    const prevStatus = wb.status;
     if (cfg.wbStatus) wb.status = cfg.wbStatus;
 
-    const saved = await saveServerWorkbookAndPersist({
-      workbookId: wb.id,
-      baseRevision: wb.currentRevision,
-      data: { ...wb.data, S: nextS },
-      actorEmail: caller.email,
-      actorTitle: caller.isAdmin ? 'Phòng TCNS' : 'Lãnh đạo đơn vị',
-      changeSummary: `${cfg.label} (${callerDisplayName})${cleanNote ? ` — ${cleanNote}` : ''}`,
-      unitCode: wb.unitId
-    });
+    let saved: Awaited<ReturnType<typeof saveServerWorkbookAndPersist>>;
+    try {
+      saved = await saveServerWorkbookAndPersist({
+        workbookId: wb.id,
+        baseRevision: wb.currentRevision,
+        data: { ...wb.data, S: nextS },
+        actorEmail: caller.email,
+        actorTitle: caller.isAdmin ? 'Phòng TCNS' : 'Lãnh đạo đơn vị',
+        changeSummary: `${cfg.label} (${callerDisplayName})${cleanNote ? ` — ${cleanNote}` : ''}`,
+        unitCode: wb.unitId
+      });
+    } catch (err) {
+      wb.status = prevStatus;
+      throw err;
+    }
     if (!saved.success) {
+      wb.status = prevStatus;
       return NextResponse.json({ error: 'Xung đột phiên bản khi cập nhật trạng thái hồ sơ.', code: 'REVISION_CONFLICT' }, { status: 409 });
     }
     clearUnitWorkbookLockCache(wb.unitId);

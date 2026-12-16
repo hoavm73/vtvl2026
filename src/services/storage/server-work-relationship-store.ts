@@ -136,7 +136,7 @@ export async function syncWorkRelationshipsFromSupabase(): Promise<void> {
   } catch { /* fallback to local file store */ }
 }
 
-async function persistRelationshipsToSupabase(items: WorkRelationshipItem[]): Promise<void> {
+async function persistRelationshipsToSupabase(items: WorkRelationshipItem[], throwOnError = false): Promise<void> {
   if ((!getDbTestHook() && (isIsolatedLocalMode() || !isDatabaseConfigured())) || items.length === 0) return;
   try {
     if (!supabaseTableUnavailable) {
@@ -145,14 +145,13 @@ async function persistRelationshipsToSupabase(items: WorkRelationshipItem[]): Pr
       if (res.status === 404) supabaseTableUnavailable = true;
     }
     const existingRow = await prisma.t_tien_do.findUnique({ where: { ma_don_vi: 'TCNS' } });
-    const prevJson = (existingRow?.du_lieu_ho_so_json as Record<string, unknown>) || {};
-    const nextJson = { ...prevJson, workRelationships: items } as unknown as Prisma.InputJsonValue;
+    const nextJson = { ...((existingRow?.du_lieu_ho_so_json as Record<string, unknown>) || {}), workRelationships: items } as unknown as Prisma.InputJsonValue;
     await prisma.t_tien_do.upsert({
       where: { ma_don_vi: 'TCNS' },
       update: { ten_don_vi: 'Phòng Tổ chức - Nhân sự', du_lieu_ho_so_json: nextJson, updated_at: new Date() },
       create: { ma_don_vi: 'TCNS', ten_don_vi: 'Phòng Tổ chức - Nhân sự', phien_ban: existingRow?.phien_ban || 'v1', du_lieu_ho_so_json: nextJson }
     });
-  } catch { /* fallback safely */ }
+  } catch (err) { if (throwOnError) throw err; }
 }
 
 function findTargetDeclaredTicket(
@@ -193,10 +192,7 @@ function buildApprovalMeta(hostUnit: string, targetUnit: string, targetTicket: S
   return { approvalLevel: 'unapproved', approvalLabel: 'Chưa phê duyệt bởi lãnh đạo 2 đơn vị', hostApprovalLabel, targetApprovalLabel };
 }
 
-function enrichProposalsAndFilter(
-  items: ProposedCoordinatedTaskItem[], relMap: Map<string, WorkRelationshipItem>,
-  allComputed: WorkRelationshipItem[], callerUnitCode: string, isAdmin: boolean
-): WorkRelationshipItem[] {
+function enrichProposalsAndFilter(items: ProposedCoordinatedTaskItem[], relMap: Map<string, WorkRelationshipItem>, allComputed: WorkRelationshipItem[], callerUnitCode: string, isAdmin: boolean): WorkRelationshipItem[] {
   for (const p of items) {
     const matchedRels = p.matchedVtvls.map((m) => relMap.get(makeWorkRelationshipId(p.surveyId, m.targetUnitCode, m.maVtvl))).filter((r): r is WorkRelationshipItem => Boolean(r));
     const best = matchedRels.find((r) => r.isDeclaredByTargetUnit) || matchedRels[0];
@@ -208,14 +204,10 @@ function enrichProposalsAndFilter(
     p.approvalBadgeText = best.approvalLabel; p.relationshipId = best.id;
   }
   const cleanCallerUnit = resolveUnitCodeSafe(callerUnitCode);
-  return allComputed
-    .filter((r) => (r.hostLeaderApproved || r.targetLeaderApproved || r.tcnsApproved) && (isAdmin || r.hostUnitCode === cleanCallerUnit || r.targetUnitCode === cleanCallerUnit))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return allComputed.filter((r) => (r.hostLeaderApproved || r.targetLeaderApproved || r.tcnsApproved) && (isAdmin || r.hostUnitCode === cleanCallerUnit || r.targetUnitCode === cleanCallerUnit)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function computeWorkRelationshipsAndEnrichProposals(
-  items: ProposedCoordinatedTaskItem[], callerUnitCode: string, isAdmin: boolean, skipPersist = false
-): Promise<WorkRelationshipItem[]> {
+export async function computeWorkRelationshipsAndEnrichProposals(items: ProposedCoordinatedTaskItem[], callerUnitCode: string, isAdmin: boolean, skipPersist = false): Promise<WorkRelationshipItem[]> {
   const curSeq = getGlobalTicketMutationSeq();
   if (skipPersist && !isIsolatedLocalMode() && computedRelCache && computedRelCache.seq === curSeq && computedRelCache.manualSeq === manualApprovalSeq && (Date.now() - computedRelCache.at) < 15000) {
     return enrichProposalsAndFilter(items, computedRelCache.relMap, computedRelCache.allComputed, callerUnitCode, isAdmin);
@@ -285,14 +277,19 @@ export async function computeWorkRelationshipsAndEnrichProposals(
   return enrichProposalsAndFilter(items, relMap, allComputed, callerUnitCode, isAdmin);
 }
 export function getWorkRelationshipById(relationshipId: string): WorkRelationshipItem | null { return loadState().relationships[relationshipId] || null; }
-export async function setRelationshipManualApproval(params: {
-  relationshipId: string; side: 'host' | 'target' | 'tcns'; approved: boolean; actorEmail: string;
-}): Promise<WorkRelationshipItem | null> {
-  const state = loadState(), prev = state.manualApprovals[params.relationshipId] || {}, nowIso = new Date().toISOString(), actor = normalizeEmail(params.actorEmail);
-  if (params.side === 'host') { prev.hostLeaderApproved = params.approved; prev.hostApprovedBy = actor; prev.hostApprovedAt = nowIso; }
-  else if (params.side === 'target') { prev.targetLeaderApproved = params.approved; prev.targetApprovedBy = actor; prev.targetApprovedAt = nowIso; }
-  else { prev.tcnsApproved = params.approved; prev.tcnsApprovedBy = actor; prev.tcnsApprovedAt = nowIso; }
-  state.manualApprovals[params.relationshipId] = prev; manualApprovalSeq += 1; computedRelCache = null; persistState(state);
-  const rels = await computeWorkRelationshipsAndEnrichProposals([], '', true);
-  return rels.find((r) => r.id === params.relationshipId) || state.relationships[params.relationshipId] || null;
+export async function setRelationshipManualApproval(params: { relationshipId: string; side: 'host' | 'target' | 'tcns'; approved: boolean; actorEmail: string }): Promise<WorkRelationshipItem | null> {
+  const state = loadState(), prevCopy = state.manualApprovals[params.relationshipId] ? { ...state.manualApprovals[params.relationshipId] } : null;
+  const next = prevCopy ? { ...prevCopy } : {}, nowIso = new Date().toISOString(), actor = normalizeEmail(params.actorEmail);
+  if (params.side === 'host') { next.hostLeaderApproved = params.approved; next.hostApprovedBy = actor; next.hostApprovedAt = nowIso; }
+  else if (params.side === 'target') { next.targetLeaderApproved = params.approved; next.targetApprovedBy = actor; next.targetApprovedAt = nowIso; }
+  else { next.tcnsApproved = params.approved; next.tcnsApprovedBy = actor; next.tcnsApprovedAt = nowIso; }
+  state.manualApprovals[params.relationshipId] = next; manualApprovalSeq += 1; computedRelCache = null;
+  try {
+    const rels = await computeWorkRelationshipsAndEnrichProposals([], '', true, true);
+    await persistRelationshipsToSupabase(rels, true); persistState(state);
+    return rels.find((r) => r.id === params.relationshipId) || state.relationships[params.relationshipId] || null;
+  } catch (err) {
+    if (prevCopy) state.manualApprovals[params.relationshipId] = prevCopy; else delete state.manualApprovals[params.relationshipId];
+    manualApprovalSeq += 1; computedRelCache = null; persistState(state); throw err;
+  }
 }

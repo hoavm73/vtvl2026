@@ -12,6 +12,8 @@ import {
   normalizeSystemLocks
 } from '@/types/system-locks';
 import { EXCEL_SHEET_METAS } from '@/components/excel-grid/excel-sheet-metas';
+import { recalculateGridFormulas } from '@/components/excel-grid/excel-grid-formulas';
+import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 const RO_DATA_DIR = process.env.VERCEL ? '/tmp/vtvl_data' : path.join(process.cwd(), '.data');
 const RO_LOCAL_FILE = path.join(RO_DATA_DIR, 'system_readonly_mode.json');
@@ -221,7 +223,9 @@ function canonicalizeSheetRowsForLock(sheetKey: LockableSheetKey, rows: unknown,
 export async function checkWorkbookSheetsLock(
   caller: { isAdmin?: boolean; role?: string } | null | undefined,
   prevData: Record<string, unknown> | undefined,
-  nextData: Record<string, unknown> | undefined
+  nextData: Record<string, unknown> | undefined,
+  unitCode = 'TCNS',
+  unitNameVi = ''
 ): Promise<NextResponse | null> {
   if (caller?.isAdmin || !nextData) return null;
   const state = await getGlobalReadOnlyState();
@@ -236,10 +240,23 @@ export async function checkWorkbookSheetsLock(
   });
 
   if (unlockedChanged) {
+    const c1Unlocked = !lockedSet.has('C1') && Array.isArray(nextData.C1);
+    const activeC1Codes = c1Unlocked
+      ? new Set((nextData.C1 as Record<string, unknown>[]).map((c) => String(c?.maVtvl ?? '').trim().toUpperCase()).filter(Boolean))
+      : null;
     for (const item of lockedKeys) {
       if (prevData && Object.prototype.hasOwnProperty.call(prevData, item.key)) {
-        nextData[item.key] = prevData[item.key];
+        const prevRows = prevData[item.key];
+        if (activeC1Codes && ['C2', 'C3', 'D1', 'DU_BAO', 'D2'].includes(item.key) && Array.isArray(prevRows)) {
+          nextData[item.key] = (prevRows as Record<string, unknown>[]).filter((r) => activeC1Codes.has(String(r?.maVtvl ?? '').trim().toUpperCase()));
+        } else {
+          nextData[item.key] = prevRows;
+        }
       }
+    }
+    if ((Array.isArray(nextData.C1) && nextData.C1.length > 0) || (prevData && Array.isArray(prevData.C1) && prevData.C1.length > 0)) {
+      const recalced = recalculateGridFormulas(nextData as Record<ExcelSheetKey, GenericGridRow[]>, unitCode, unitNameVi || unitCode);
+      Object.assign(nextData, recalced);
     }
     return null;
   }

@@ -1,11 +1,12 @@
 import * as XLSX from 'xlsx';
 import { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { findPl1Item } from '@/configs/hcmute-pl1-builder';
+import { parseB2CtExcelSheet } from './b2-ct-excel-import';
 
-export type EvalImportSheetKey = 'C1' | 'C2' | 'C3' | 'DU_BAO' | 'D2';
-export const EVAL_IMPORT_SHEET_KEYS: EvalImportSheetKey[] = ['C1', 'C2', 'C3', 'DU_BAO', 'D2'];
+export type EvalImportSheetKey = 'B2_CT' | 'C1' | 'C2' | 'C3' | 'DU_BAO' | 'D2';
+export const EVAL_IMPORT_SHEET_KEYS: EvalImportSheetKey[] = ['B2_CT', 'C1', 'C2', 'C3', 'DU_BAO', 'D2'];
 export const EVAL_SHEET_LABELS: Record<EvalImportSheetKey, string> = {
-  C1: '3. C1_VTVL', C2: '7. C2_NangLuc', C3: '8. C3_NhuCau', DU_BAO: '10. DU_BAO_5_NAM', D2: '11. D2_PhuongAn'
+  B2_CT: '5. B2_CT_TacDong', C1: '3. C1_VTVL', C2: '7. C2_NangLuc', C3: '8. C3_NhuCau', DU_BAO: '10. DU_BAO_5_NAM', D2: '11. D2_PhuongAn'
 };
 
 export interface ParsedEvalSheetSummary {
@@ -28,6 +29,7 @@ const normH = (v: unknown): string =>
 
 function detectSheetKey(rawName: string): EvalImportSheetKey | null {
   const u = rawName.trim().toUpperCase();
+  if (u.includes('B2_CT') || u.includes('TACDONG')) return 'B2_CT';
   if (u.includes('C1')) return 'C1';
   if (u.includes('C2')) return 'C2';
   if (u.includes('C3')) return 'C3';
@@ -58,7 +60,8 @@ function findHeaderRow(aoa: unknown[][]): number {
 export function parseEvalSheetsExcelBuffer(
   buf: ArrayBuffer,
   unitCode: string,
-  existingC1: GenericGridRow[] = []
+  existingC1: GenericGridRow[] = [],
+  existingA2: GenericGridRow[] = []
 ): EvalSheetsImportResult {
   const uc = unitCode.trim().toUpperCase();
   const wb = XLSX.read(buf, { type: 'array' });
@@ -70,7 +73,7 @@ export function parseEvalSheetsExcelBuffer(
 
   const detectedSheets = EVAL_IMPORT_SHEET_KEYS.filter((k) => Boolean(sheetNameByKey[k]));
   if (detectedSheets.length === 0) {
-    return { ok: false, detectedSheets: [], sheets: {}, errors: ['Không tìm thấy trang tính C1, C2, C3, DU_BAO_5_NAM hoặc D2_PhuongAn trong tệp Excel.'] };
+    return { ok: false, detectedSheets: [], sheets: {}, errors: ['Không tìm thấy trang tính B2_CT, C1, C2, C3, DU_BAO_5_NAM hoặc D2_PhuongAn trong tệp Excel.'] };
   }
 
   const sheets: Partial<Record<EvalImportSheetKey, ParsedEvalSheetSummary>> = {};
@@ -148,6 +151,13 @@ export function parseEvalSheetsExcelBuffer(
       .map((r) => String(r.maVtvl || '').trim().toUpperCase())
       .filter(Boolean)
   );
+
+  if (sheetNameByKey.B2_CT) {
+    const sName = sheetNameByKey.B2_CT;
+    const b2Res = parseB2CtExcelSheet({ ws: wb.Sheets[sName], sheetName: sName, unitCode: uc, existingA2, ts });
+    sheets.B2_CT = { sheetKey: 'B2_CT', sourceSheetName: sName, ...b2Res };
+    allErrors.push(...b2Res.errors);
+  }
 
   // 2. Đọc C2, C3, DU_BAO, D2 (chỉ nhận cột người dùng nhập, bỏ qua toàn bộ cột công thức hệ thống)
   for (const key of (['C2', 'C3', 'DU_BAO', 'D2'] as const)) {

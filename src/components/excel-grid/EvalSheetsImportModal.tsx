@@ -81,7 +81,7 @@ export function EvalSheetsImportModal({
     setFileName(file.name);
     try {
       const buf = await file.arrayBuffer();
-      const res = parseEvalSheetsExcelBuffer(buf, unitCode, workbookData.C1 || []);
+      const res = parseEvalSheetsExcelBuffer(buf, unitCode, workbookData.C1 || [], workbookData.A2 || []);
       setParsed(res);
       const validDetected = res.detectedSheets.filter((k) => (res.sheets[k]?.errors.length || 0) === 0 && (res.sheets[k]?.rows.length || 0) > 0);
       setSelectedKeys(new Set(validDetected));
@@ -122,7 +122,7 @@ export function EvalSheetsImportModal({
             <div className="flex items-center gap-2.5 min-w-0">
               <FileSpreadsheet className="w-5 h-5 text-[#0072BC] shrink-0" />
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-[#004776] truncate">Nhập Excel tự động Biểu C1 · C2 · C3 · Dự báo 5 năm · D2 ({unitCode})</h3>
+                <h3 className="text-sm font-bold text-[#004776] truncate">Nhập Excel tự động Biểu B2_CT · C1 · C2 · C3 · Dự báo 5 năm · D2 ({unitCode})</h3>
                 <p className="text-xs text-[#476885] truncate">{unitNameVi} · Xem trước toàn bộ dữ liệu nhập và giá trị hệ thống tự sinh trước khi nạp</p>
               </div>
             </div>
@@ -132,7 +132,7 @@ export function EvalSheetsImportModal({
           <div className="p-5 space-y-3.5 text-xs text-[#004776] overflow-y-auto flex-1">
             <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-dashed border-[#94a3b8] bg-[#f8fbff]">
               <div className="space-y-0.5">
-                <div className="font-bold text-[#004776]">Chọn tệp .xlsx chứa 1 hoặc cả 5 biểu (C1, C2, C3, DU_BAO_5_NAM, D2_PhuongAn)</div>
+                <div className="font-bold text-[#004776]">Chọn tệp .xlsx chứa 1 hoặc nhiều biểu (B2_CT, C1, C2, C3, DU_BAO_5_NAM, D2_PhuongAn)</div>
                 <div className="text-[#476885]">Hệ thống chỉ đọc cột tự nhập, bỏ qua mọi cột công thức trong tệp và hiển thị kết quả tự tính ngay bên dưới để kiểm tra.</div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -142,7 +142,7 @@ export function EvalSheetsImportModal({
                   </button>
                 )}
                 <button type="button" onClick={() => downloadEvalSheetsTemplateExcel(unitCode, unitNameVi, workbookData, 'ALL')} className="h-9 px-3 rounded-lg bg-white border border-[#0072BC]/40 font-semibold text-[#0072BC] hover:bg-[#eef5ff] inline-flex items-center gap-1.5 cursor-pointer">
-                  <FileDown className="w-3.5 h-3.5" /> Mẫu gộp 5 biểu
+                  <FileDown className="w-3.5 h-3.5" /> Mẫu gộp 6 biểu
                 </button>
                 <label className="h-9 px-3.5 rounded-lg bg-[#006cee] hover:bg-[#0058c4] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />

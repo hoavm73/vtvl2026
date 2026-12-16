@@ -21,6 +21,18 @@ export function downloadEvalSheetsTemplateExcel(
   const numOrBlank = (v: unknown): number | '' =>
     v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? '' : Number(v);
 
+  if (keys.includes('B2_CT')) {
+    const a2First = String(data.A2?.[0]?.maCongViec || `${uc}.NV01.CV01`);
+    const src: Partial<GenericGridRow>[] = (data.B2_CT && data.B2_CT.length > 0)
+      ? data.B2_CT
+      : [{ maCongViec: a2First, loaiTacDong: 'Số hóa', congDoan: '', spApDung: '', phutTruoc: '', phutSau: '', gioGiamTrucTiep: '', gioViecMoi: '', vanBan: '', ky: '01/10/2025–30/9/2026', coSoB1: 'Trước thực hiện', trangThai: 'Đã kiểm chứng', kinhPhiTruoc: '', kinhPhiSau: '', doiChieuTrung: 'Đã đối chiếu' }];
+    const aoa: (string | number)[][] = [
+      [`BIỂU 5. B2_CT_TACDONG — ĐƠN VỊ ${uc} (${unitNameVi}) · CHỈ ĐIỀN CỘT NHẬP; CÁC CỘT B, N, O, P (TỰ SINH) ĐỂ TRỐNG`],
+      ['Mã công việc (*)', 'Mã VTVL (Tự sinh — để trống)', 'Loại tác động (*)', 'Công đoạn (*)', 'SP áp dụng', 'Phút trước', 'Phút sau', 'Giờ giảm trực tiếp', 'Giờ việc mới', 'Nguồn/bằng chứng (*)', 'Kỳ', 'Cơ sở B1', 'Trạng thái', 'Giờ giảm hợp lệ (Tự sinh — để trống)', 'Giờ tăng hợp lệ (Tự sinh — để trống)', 'Kiểm tra (Tự sinh — để trống)', 'Kinh phí trước', 'Kinh phí sau', 'Đối chiếu trùng/phạm vi'],
+      ...src.map((r) => [String(r.maCongViec || ''), '', String(r.loaiTacDong || 'Số hóa'), String(r.congDoan || ''), numOrBlank(r.spApDung), numOrBlank(r.phutTruoc), numOrBlank(r.phutSau), numOrBlank(r.gioGiamTrucTiep), numOrBlank(r.gioViecMoi), String(r.vanBan || ''), String(r.ky || '01/10/2025–30/9/2026'), String(r.coSoB1 || 'Trước thực hiện'), String(r.trangThai || 'Đã kiểm chứng'), '', '', '', numOrBlank(r.kinhPhiTruoc), numOrBlank(r.kinhPhiSau), String(r.doiChieuTrung || 'Đã đối chiếu')])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '5. B2_CT_TacDong');
+  }
   if (keys.includes('C1')) {
     const aoa: (string | number)[][] = [
       [`BIỂU 3. C1_VTVL — ĐƠN VỊ ${uc} (${unitNameVi}) · CHỈ ĐIỀN CỘT NHẬP; CÁC CỘT (TỰ SINH) ĐỂ TRỐNG ĐỂ HỆ THỐNG TỰ TÍNH`],

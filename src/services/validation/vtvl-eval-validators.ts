@@ -70,16 +70,6 @@ export function validateC1Sheet(rows: GenericGridRow[], unitCode: string): Valid
         suggestion: 'Chỉ chọn 1 trong: Viên chức, Hợp đồng lao động, Hợp đồng khoán việc, Thuê dịch vụ.'
       });
     }
-
-    if (vName.toLowerCase().includes('trợ giảng') || vCode.includes('V.07.01.23')) {
-      issues.push({
-        id: `c1-tg-${idx}`, ruleId: 'R-TT31-TG', sheetKey: 'C1', sheetName: '3. C1_VTVL',
-        cellRef: `3. C1_VTVL!B${rowNum}`, rowId: r.id, field: 'tenVtvl', severity: 'review',
-        title: 'Vị trí Trợ giảng thuộc diện rà soát chuyển tiếp theo TT 31/2026', currentValue: vName,
-        suggestion: 'Nếu bổ nhiệm trước 31/3/2026 và đủ chuẩn Giảng viên thì xét bổ nhiệm sang V.07.01.03.',
-        legalBasis: 'Khoản 5 Điều 15 Thông tư 31/2026/TT-BGDĐT'
-      });
-    }
   });
 
   return issues;

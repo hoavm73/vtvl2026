@@ -12,13 +12,11 @@ import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
 
 export const AUDIT_RULES_CATALOG: { code: string; sheet: string; level: string; desc: string }[] = [
   { code: 'R-TEP-*', sheet: 'Toàn bộ tệp', level: 'Phải sửa', desc: 'Kiểm tra đủ 10 trang tính bắt buộc (A1, A2, B1, B2_CT, B2, C1, C2, C3, D1, D2) và cấu trúc cột chuẩn Hướng dẫn 07-HD/BTCTW.' },
-  { code: 'R-TT31-40', sheet: '2. A2_CongViec', level: 'Phải sửa', desc: 'Kiểm tra căn cứ pháp lý không còn dẫn chiếu các điều khoản đã hết hiệu lực của TT 40/2020 theo khoản 2 Điều 17 Thông tư số 31/2026/TT-BGDĐT.' },
   { code: 'R-ND232-BAC', sheet: '3. C1 & 7. C2', level: 'Nên xem lại', desc: 'Kiểm tra Bậc nghề nghiệp (Bậc 1–5) nằm trong giới hạn Phụ lục I văn bản 1907/HD-ĐHCNKT và Nghị định 232/2026/NĐ-CP.' },
   { code: 'R-B1-SL / TG', sheet: '4. B1_KhoiLuong', level: 'Phải sửa', desc: 'Kiểm tra Số sản phẩm/năm (Cột C) và Trung bình phút/SP (Cột D) phải lớn hơn 0 đối với mọi đầu việc tính theo PP2.' },
   { code: 'R-B1-NGUON', sheet: '4. B1 & Can_cu_goi_y', level: 'Chưa đủ căn cứ', desc: 'Phát hiện các dòng còn giữ nguyên số phút gợi ý ở ô màu cam ("mức tham khảo, chưa đo thực tế") hoặc thiếu nguồn văn bản E-Office.' },
   { code: 'R-B1-LECH', sheet: '4. B1_KhoiLuong', level: 'Nên xem lại', desc: 'Kiểm tra trường hợp Phút/SP thực tế lệch trên 30% so với định mức chuẩn ở 11. DM_SAN_PHAM nhưng chưa ghi giải trình tại Cột S.' },
-  { code: 'R-D1-TRUNG / GIO', sheet: '9. D1_NhanLuc', level: 'Phải sửa', desc: 'Kiểm tra không khai trùng Mã CBVC giữa các vị trí và tổng giờ phân bổ không vượt quỹ giờ chuẩn năm (1.760h hoặc 1.904h).' },
-  { code: 'R-TT31-TG', sheet: '3. C1 & 9. D1', level: 'Nên xem lại', desc: 'Rà soát diện chuyển tiếp chức danh Trợ giảng (V.07.01.23) sang Giảng viên (V.07.01.03) theo khoản 5 Điều 15 Thông tư 31/2026/TT-BGDĐT.' }
+  { code: 'R-D1-TRUNG / GIO', sheet: '9. D1_NhanLuc', level: 'Phải sửa', desc: 'Kiểm tra không khai trùng Mã CBVC giữa các vị trí và tổng giờ phân bổ không vượt quỹ giờ chuẩn năm (1.760h hoặc 1.904h).' }
 ];
 
 export async function auditUnitWorkbooks(files: File[], isSampleDemo = false): Promise<AuditReportResult> {
@@ -71,10 +69,6 @@ export async function auditUnitWorkbooks(files: File[], isSampleDemo = false): P
         const tCode = String(a2Rows[r][0] || '').trim();
         const tName = String(a2Rows[r][3] || tCode).trim();
         if (tCode) taskNameByCode.set(tCode, tName);
-        const basis = String(a2Rows[r][7] || '').trim();
-        if (/(40\/2020\/TT-BGDĐT|35\/2020\/TT-BGDĐT|07\/2023\/TT-BLĐTBXH|10\/2024\/TT-BLĐTBXH)/i.test(basis)) {
-          pushIssue('R-TT31-40', 'A2', `A2_CongViec!H${r + 1}`, 'fix', 'Căn cứ pháp lý còn dẫn chiếu Thông tư cũ đã hết hiệu lực theo khoản 2 Điều 17 TT 31/2026/TT-BGDĐT', basis, 'Thay bằng: Nghị định số 232/2026/NĐ-CP & Thông tư số 31/2026/TT-BGDĐT.');
-        }
       }
     }
 
@@ -107,9 +101,6 @@ export async function auditUnitWorkbooks(files: File[], isSampleDemo = false): P
         vtvlMetaMap.set(vCode, { name: vName, level: levelText, stdHours });
         const excelRow = r + 1;
         if (vCode.startsWith('XXX')) pushIssue('R-C1-01', 'C1', `C1_VTVL!A${excelRow}`, 'fix', 'Mã VTVL tại C1_VTVL còn giữ tiền tố mẫu XXX', vCode, `Đổi tiền tố XXX thành ${unitCode}.`);
-        if (vName.toLowerCase().includes('trợ giảng') || vCode.includes('V.07.01.23')) {
-          pushIssue('R-TT31-TG', 'C1', `C1_VTVL!B${excelRow}`, 'review', 'Vị trí Trợ giảng (V.07.01.23) thuộc diện rà soát chuyển tiếp theo khoản 5 Điều 15 TT 31/2026/TT-BGDĐT', vName, 'Nếu bổ nhiệm trước 31/3/2026 và đủ chuẩn Giảng viên (V.07.01.03) thì xét bổ nhiệm sang V.07.01.03.');
-        }
       }
     }
 

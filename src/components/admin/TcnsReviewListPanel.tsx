@@ -258,13 +258,13 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
                       )}
                       <div className="text-[11px]">TCNS: {u.reviewerName || u.reviewerEmail || 'Chưa tiếp nhận'}</div>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onSelectUnit(u.unitCode, getCanonicalWorkbookId(u.unitCode))}
-                        className="inline-flex items-center gap-1 h-8 px-3 rounded-[8px] bg-[#006cee] hover:bg-[#005ecc] text-white font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] bg-[#006cee] hover:bg-[#005ecc] text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <ShieldCheck className="w-3.5 h-3.5" /><span>Thẩm định</span><ArrowRight className="w-3 h-3" />
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" /><span>Thẩm định</span><ArrowRight className="w-3 h-3 shrink-0" />
                       </button>
                     </td>
                   </tr>

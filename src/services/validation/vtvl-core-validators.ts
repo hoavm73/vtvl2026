@@ -143,16 +143,7 @@ export function validateA2Sheet(
         suggestion: 'Mô tả rõ ràng tên đầu việc cụ thể gắn với sản phẩm đầu ra.'
       });
     }
-
-    if (/(40\/2020|35\/2020|07\/2023|10\/2024)/i.test(basis)) {
-      issues.push({
-        id: `a2-basis-expired-${idx}`, ruleId: 'R-TT31-40', sheetKey: 'A2', sheetName: '2. A2_CongViec',
-        cellRef: `2. A2_CongViec!H${rowNum}`, rowId: r.id, field: 'canCu', severity: 'fix',
-        title: 'Căn cứ pháp lý dẫn chiếu văn bản cũ đã hết hiệu lực', currentValue: basis,
-        suggestion: 'Thay thế bằng Nghị định 232/2026/NĐ-CP và Thông tư số 31/2026/TT-BGDĐT.',
-        legalBasis: 'Khoản 2 Điều 17 Thông tư số 31/2026/TT-BGDĐT'
-      });
-    }
+    // Ẩn cảnh báo R-TT31-40 theo yêu cầu Phòng TCNS (không hiển thị cảnh báo liên quan TT 31/2026)
   });
 
   return issues;

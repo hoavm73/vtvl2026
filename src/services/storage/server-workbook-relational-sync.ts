@@ -65,12 +65,12 @@ export function buildWorkbookRelationalPayload(wb: ServerWorkbook) {
     const cv = String(r.maCongViec || '').trim(), a2Match = a2Rows.get(cv), vtvl = String(r.maVtvl || a2Match?.ma_vtvl || '').trim();
     if (!cv || !a2Match || !c1Rows.has(vtvl)) return;
     const id = String(r.id || `b2ct-${unitCode}-${cv}-${idx + 1}`).trim();
-    b2CtRows.set(id, { id_tac_dong: id, ma_don_vi: unitCode, ma_cong_viec: cv, ma_vtvl: vtvl, loai_tac_dong: VALID_TAC_DONG.has(String(r.loaiTacDong || '')) ? String(r.loaiTacDong) : 'Số hóa', khau_tac_dong: r.congDoan ? String(r.congDoan) : null, gio_giam_hop_le: Number(r.gioBienDong) || 0, can_cu_minh_chung: r.vanBan ? String(r.vanBan) : null, updated_at: nowIso });
+    b2CtRows.set(id, { id_tac_dong: id, ma_don_vi: unitCode, ma_cong_viec: cv, ma_vtvl: vtvl, loai_tac_dong: VALID_TAC_DONG.has(String(r.loaiTacDong || '')) ? String(r.loaiTacDong) : 'Số hóa', khau_tac_dong: r.congDoan ? String(r.congDoan) : null, gio_giam_hop_le: Number(r.gioGiamHopLe ?? r.gioBienDong) || 0, can_cu_minh_chung: r.vanBan ? String(r.vanBan) : null, updated_at: nowIso });
   });
   const b2Rows = new Map<string, Record<string, unknown>>();
   for (const r of wb.data?.B2 || []) {
     const cv = String(r.maCongViec || '').trim(), a2Match = a2Rows.get(cv), vtvl = String(r.maVtvl || a2Match?.ma_vtvl || '').trim();
-    if (cv && a2Match && c1Rows.has(vtvl)) b2Rows.set(cv, { ma_cong_viec: cv, ma_don_vi: unitCode, ma_vtvl: vtvl, gio_giam_so_hoa: Number(r.gioGiam) || 0, gio_viec_moi: Number(r.gioMoi) || 0, gio_tac_dong_rong: (Number(r.gioGiam) || 0) + (Number(r.gioMoi) || 0), updated_at: nowIso });
+    if (cv && a2Match && c1Rows.has(vtvl)) b2Rows.set(cv, { ma_cong_viec: cv, ma_don_vi: unitCode, ma_vtvl: vtvl, gio_giam_so_hoa: Number(r.gioGiamSoHoa ?? r.gioGiam) || 0, gio_viec_moi: Number(r.gioViecMoi ?? r.gioMoi) || 0, gio_tac_dong_rong: Number(r.gioTacDongRong ?? ((Number(r.gioGiam) || 0) + (Number(r.gioMoi) || 0))) || 0, updated_at: nowIso });
   }
   const c2Rows = new Map<string, Record<string, unknown>>();
   for (const r of wb.data?.C2 || []) {

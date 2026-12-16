@@ -64,7 +64,7 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
     sheetName: '4. B2_CT_TacDong',
     sheetKey: 'B2_CT',
     maxTemplateRow: 202,
-    clearCols: ['A', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'L', 'M', 'S'],
+    clearCols: ['A', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'Q', 'R', 'S'],
     columns: [
       { col: 'A', field: 'maCongViec' },
       { col: 'C', field: 'loaiTacDong' },
@@ -72,11 +72,14 @@ export const HD07_SHEET_MAPPINGS: SheetCellMapping[] = [
       { col: 'E', field: 'spApDung', isNumber: true },
       { col: 'F', field: 'phutTruoc', isNumber: true },
       { col: 'G', field: 'phutSau', isNumber: true },
+      { col: 'H', field: 'gioGiamTrucTiep', isNumber: true },
       { col: 'I', field: 'gioViecMoi', isNumber: true },
       { col: 'J', field: 'vanBan' },
       { col: 'K', field: 'ky' },
       { col: 'L', field: 'coSoB1' },
       { col: 'M', field: 'trangThai' },
+      { col: 'Q', field: 'kinhPhiTruoc', isNumber: true },
+      { col: 'R', field: 'kinhPhiSau', isNumber: true },
       { col: 'S', field: 'doiChieuTrung' }
     ]
   },

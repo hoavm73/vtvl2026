@@ -108,13 +108,24 @@ export function prepareHd07RowsForExport(
   }
   if (key === 'B2_CT') {
     return rows.map((r) => {
+      const hasQuantified =
+        r.spApDung !== '' && r.spApDung !== null && r.spApDung !== undefined &&
+        r.phutTruoc !== '' && r.phutTruoc !== null && r.phutTruoc !== undefined &&
+        r.phutSau !== '' && r.phutSau !== null && r.phutSau !== undefined && Number(r.spApDung) > 0;
       const diff = Number(r.gioBienDong) || 0;
+      const directReduce = r.gioGiamTrucTiep !== '' && r.gioGiamTrucTiep !== null && r.gioGiamTrucTiep !== undefined
+        ? Number(r.gioGiamTrucTiep)
+        : (diff < 0 ? Math.abs(diff) : '');
+      const newWork = r.gioViecMoi !== '' && r.gioViecMoi !== null && r.gioViecMoi !== undefined
+        ? Number(r.gioViecMoi)
+        : (diff > 0 ? diff : '');
       return {
         ...r,
-        spApDung: diff < 0 ? 1 : '',
-        phutTruoc: diff < 0 ? Math.abs(diff) * 60 : '',
-        phutSau: diff < 0 ? 0 : '',
-        gioViecMoi: diff > 0 ? diff : '',
+        spApDung: hasQuantified ? Number(r.spApDung) : '',
+        phutTruoc: hasQuantified ? Number(r.phutTruoc) : '',
+        phutSau: hasQuantified ? Number(r.phutSau) : '',
+        gioGiamTrucTiep: hasQuantified ? '' : directReduce,
+        gioViecMoi: newWork,
         ky: r.ky || period,
         coSoB1: r.coSoB1 || 'Trước thực hiện',
         trangThai: r.trangThai || 'Đã kiểm chứng',

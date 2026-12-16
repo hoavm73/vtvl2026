@@ -1,6 +1,7 @@
 import { ExcelSheetKey, GenericGridRow } from './excel-grid-types';
 import { findPl1Item } from '@/configs/hcmute-pl1-builder';
 import { normalizeC2Rows, normalizeD1Rows } from './excel-c2-d1-helpers';
+import { normalizeB2CtRows, computeB2SummaryRows } from './excel-b2-helpers';
 
 export function recalculateGridFormulas(
   prev: Record<ExcelSheetKey, GenericGridRow[]>,
@@ -58,44 +59,10 @@ export function recalculateGridFormulas(
   });
   next.B1 = updatedB1;
 
-  // 2. Sync B2_CT (maVtvl tra cứu từ A2) & B2 (tổng hợp động theo danh mục công việc biến động)
-  const a2VtvlLookup = new Map(existingA2.map((t) => [String(t.maCongViec), String(t.maVtvl || '')]));
-  const updatedB2Ct: GenericGridRow[] = (next.B2_CT || []).map((c) => ({
-    ...c,
-    maVtvl: a2VtvlLookup.get(String(c.maCongViec)) || (c.maVtvl as string) || ''
-  }));
+  // 2. Sync B2_CT (19 cột chuẩn HD07, tương thích ngược gioBienDong cũ) & B2 (9 cột tổng hợp tự động)
+  const updatedB2Ct = normalizeB2CtRows(next.B2_CT, existingA2, updatedB1);
   next.B2_CT = updatedB2Ct;
-
-  const b2Map = new Map((next.B2 || []).map((r) => [String(r.maCongViec), r]));
-  const activeTaskCodes = Array.from(new Set([
-    ...updatedB2Ct.map((c) => String(c.maCongViec || '').trim()).filter(Boolean),
-    ...(next.B2 || []).filter((b) => (Number(b.gioMoi) || 0) > 0).map((b) => String(b.maCongViec || '').trim()).filter(Boolean)
-  ]));
-
-  const updatedB2: GenericGridRow[] = activeTaskCodes.map((taskCode, idx) => {
-    const existing = b2Map.get(taskCode);
-    const b1Matches = updatedB1.filter((b) => b.maCongViec === taskCode);
-    const b1Item = b1Matches[0];
-    const a2Item = existingA2.find((a) => a.maCongViec === taskCode);
-    const b1Hours = Math.round(b1Matches.reduce((acc, b) => acc + (Number(b.gioTong) || 0), 0) * 10) / 10;
-    const ctMatches = updatedB2Ct.filter((c) => c.maCongViec === taskCode);
-    const sumVar = ctMatches.reduce((acc, c) => acc + (Number(c.gioBienDong) || 0), 0);
-    const newHoursVal = existing?.gioMoi === '' || existing?.gioMoi === null || existing?.gioMoi === undefined ? '' : (Number(existing.gioMoi) || 0);
-    const newHours = typeof newHoursVal === 'number' ? newHoursVal : 0;
-    const finalHours = Math.max(0, Math.round((b1Hours + sumVar + newHours) * 10) / 10);
-    return {
-      id: existing?.id || `b2-${taskCode}-${idx + 1}`,
-      maCongViec: taskCode,
-      maVtvl: a2Item?.maVtvl || b1Item?.maVtvl || existing?.maVtvl || '',
-      gioB1: b1Hours,
-      gioGiam: sumVar,
-      gioMoi: newHoursVal,
-      gioSauTacDong: finalHours,
-      tyLeThayDoi: b1Hours > 0 ? `${Math.round((sumVar / b1Hours) * 100)}%` : '0%',
-      trangThai: existing?.trangThai || 'Đã kiểm chứng',
-      doiChieuTrung: existing?.doiChieuTrung || 'Đã đối chiếu'
-    };
-  });
+  const updatedB2 = computeB2SummaryRows(updatedB2Ct, existingA2, updatedB1, next.B2);
   next.B2 = updatedB2;
 
   // 3. Sync positions from C1 into C3, DU_BAO, D2

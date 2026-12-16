@@ -103,16 +103,28 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetName: '5. B2_CT_TacDong',
     shortLabel: '5. B2_CT_TacDong',
     title: 'Chuyển đổi số, tự chủ, thuê dịch vụ',
-    guideDesc: 'Biểu 5 (Bước 5 nghiệp vụ): Kê khai các công đoạn được số hóa (phần mềm quản trị, ERP...), ứng dụng AI hoặc chuyển giao giúp tăng năng suất/giảm thời gian.',
-    ruleHint: 'Giờ biến động (Cột F) âm khi giảm thời gian nhờ CĐS, dương khi phát sinh nhiệm vụ mới.',
+    guideDesc: 'Biểu 5 (chuẩn HD07 — 19 cột A–S): Kê khai chi tiết công đoạn số hóa, cải tiến quy trình, tự chủ, thuê dịch vụ hoặc công việc mới phát sinh; tự tính giờ giảm = SP áp dụng × (Phút trước − Phút sau) / 60.',
+    ruleHint: 'Nhập SP áp dụng (E), Phút trước (F), Phút sau (G) để tự tính Giờ giảm trực tiếp (H); hoặc nhập Giờ việc mới (I) nếu phát sinh việc mới.',
     columns: [
       { colLetter: 'A', field: 'maCongViec', headerName: 'Mã công việc', width: '160px', type: 'select', required: true, dynamicOptionsKey: 'taskList' },
       { colLetter: 'B', field: 'maVtvl', headerName: 'Mã VTVL', width: '120px', isFormula: true, formulaHint: '=INDEX(A2!C,MATCH(A,A2!A,0))' },
-      { colLetter: 'C', field: 'congDoan', headerName: 'Công đoạn / Quy trình tác động', width: '240px', required: true },
-      { colLetter: 'D', field: 'loaiTacDong', headerName: 'Loại tác động', width: '160px', type: 'select', required: true, selectOptions: ['Số hóa', 'Cải tiến quy trình', 'Thuê dịch vụ/đặt hàng', 'Tự chủ', 'Xã hội hóa', 'Công việc mới phát sinh'] },
-      { colLetter: 'E', field: 'mucDo', headerName: 'Mức độ', width: '100px', type: 'select', required: true, selectOptions: ['Toàn phần', 'Một phần'] },
-      { colLetter: 'F', field: 'gioBienDong', headerName: 'Giờ biến động (– giảm, + tăng) (h/năm)', width: '140px', type: 'number', required: true },
-      { colLetter: 'G', field: 'vanBan', headerName: 'Văn bản / Đề án căn cứ', width: '220px', required: true }
+      { colLetter: 'C', field: 'loaiTacDong', headerName: 'Loại tác động', width: '165px', type: 'select', required: true, selectOptions: ['Số hóa', 'Cải tiến quy trình', 'Thuê dịch vụ/đặt hàng', 'Tự chủ', 'Xã hội hóa', 'Công việc mới phát sinh'] },
+      { colLetter: 'D', field: 'congDoan', headerName: 'Công đoạn', width: '230px', required: true },
+      { colLetter: 'E', field: 'spApDung', headerName: 'SP áp dụng', width: '110px', type: 'number' },
+      { colLetter: 'F', field: 'phutTruoc', headerName: 'Phút trước', width: '105px', type: 'number' },
+      { colLetter: 'G', field: 'phutSau', headerName: 'Phút sau', width: '100px', type: 'number' },
+      { colLetter: 'H', field: 'gioGiamTrucTiep', headerName: 'Giờ giảm trực tiếp', width: '130px', type: 'number', formulaHint: '=ROUND(E*(F-G)/60,2)' },
+      { colLetter: 'I', field: 'gioViecMoi', headerName: 'Giờ việc mới', width: '115px', type: 'number' },
+      { colLetter: 'J', field: 'vanBan', headerName: 'Nguồn/bằng chứng', width: '220px', required: true },
+      { colLetter: 'K', field: 'ky', headerName: 'Kỳ', width: '140px' },
+      { colLetter: 'L', field: 'coSoB1', headerName: 'Cơ sở B1', width: '135px', type: 'select', selectOptions: ['Trước thực hiện', 'Sau thực hiện'] },
+      { colLetter: 'M', field: 'trangThai', headerName: 'Trạng thái', width: '150px', type: 'select', selectOptions: ['Đã kiểm chứng', 'Chưa kiểm chứng', 'Ước lượng tham khảo'] },
+      { colLetter: 'N', field: 'gioGiamHopLe', headerName: 'Giờ giảm hợp lệ', width: '125px', isFormula: true, formulaHint: '=IF(M="Ước lượng tham khảo",0,H)' },
+      { colLetter: 'O', field: 'gioTangHopLe', headerName: 'Giờ tăng hợp lệ', width: '125px', isFormula: true, formulaHint: '=IF(M="Ước lượng tham khảo",0,I)' },
+      { colLetter: 'P', field: 'kiemTra', headerName: 'Kiểm tra', width: '165px', type: 'status', isFormula: true },
+      { colLetter: 'Q', field: 'kinhPhiTruoc', headerName: 'Kinh phí trước', width: '125px', type: 'number' },
+      { colLetter: 'R', field: 'kinhPhiSau', headerName: 'Kinh phí sau', width: '120px', type: 'number' },
+      { colLetter: 'S', field: 'doiChieuTrung', headerName: 'Đối chiếu trùng/phạm vi', width: '165px', type: 'select', selectOptions: ['Đã đối chiếu', 'Chờ đối chiếu'] }
     ]
   },
   B2: {
@@ -122,18 +134,18 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetName: '6. B2_ThayDoi',
     shortLabel: '6. B2_ThayDoi',
     title: 'Tổng hợp giờ tăng/giảm tự động từ Biểu 5. B2_CT',
-    guideDesc: 'Biểu 6: Bảng tổng hợp tự động giờ tăng/giảm bằng công thức SUMIFS từ Biểu 5. B2_CT theo từng Mã công việc và Mã VTVL.',
-    ruleHint: 'Giờ tổng sau tác động (Cột F) = Giờ B1 (Cột C) + Giờ biến động (Cột D) + Giờ mới (Cột E).',
+    guideDesc: 'Biểu 6 (chuẩn HD07 — 9 cột A–I): Bảng tổng hợp tự động bằng công thức SUMIFS từ Biểu 5. B2_CT_TacDong theo từng Mã công việc và Mã VTVL.',
+    ruleHint: 'Giờ tác động ròng (Cột F) = Giờ việc mới (E) − Giờ giảm số hóa (C) − Giờ giảm thuê/TCh/XHH (D).',
     columns: [
-      { colLetter: 'A', field: 'maCongViec', headerName: 'Mã công việc', width: '150px', isFormula: true, formulaHint: 'Tự động tổng hợp từ Biểu 5. B2_CT_TacDong' },
-      { colLetter: 'B', field: 'maVtvl', headerName: 'Mã VTVL', width: '120px', isFormula: true, formulaHint: '=INDEX(B1!B,MATCH(A,B1!A,0))' },
-      { colLetter: 'C', field: 'gioB1', headerName: 'Giờ B1 gốc', width: '110px', isFormula: true, formulaHint: '=INDEX(B1!G,MATCH(A,B1!A,0))' },
-      { colLetter: 'D', field: 'gioGiam', headerName: 'Giờ biến động (– giảm, + tăng) (h/năm) (SUMIFS)', width: '130px', isFormula: true, formulaHint: '=SUMIFS(B2_CT!F,A,B2_CT!A)' },
-      { colLetter: 'E', field: 'gioMoi', headerName: 'Giờ việc mới', width: '110px', type: 'number', required: true },
-      { colLetter: 'F', field: 'gioSauTacDong', headerName: 'Giờ sau tác động', width: '140px', isFormula: true, formulaHint: '=ROUND(C+D+E,2)' },
-      { colLetter: 'G', field: 'tyLeThayDoi', headerName: 'Tỷ lệ thay đổi', width: '110px', isFormula: true, formulaHint: '=ROUND(D/C*100,1)&"%"' },
-      { colLetter: 'H', field: 'trangThai', headerName: 'Trạng thái', width: '150px', type: 'select', required: true, selectOptions: ['Đã kiểm chứng', 'Chưa kiểm chứng', 'Ước lượng tham khảo'] },
-      { colLetter: 'I', field: 'doiChieuTrung', headerName: 'Đối chiếu trùng/phạm vi', width: '160px', type: 'select', required: true, selectOptions: ['Đã đối chiếu', 'Chờ đối chiếu'] }
+      { colLetter: 'A', field: 'maCongViec', headerName: 'Mã công việc', width: '155px', isFormula: true, formulaHint: 'Tự động tổng hợp từ Biểu 5. B2_CT_TacDong' },
+      { colLetter: 'B', field: 'maVtvl', headerName: 'Mã VTVL', width: '125px', isFormula: true, formulaHint: '=INDEX(B1!B,MATCH(A,B1!A,0))' },
+      { colLetter: 'C', field: 'gioGiamSoHoa', headerName: 'Giờ giảm số hóa', width: '130px', isFormula: true, formulaHint: '=SUMIFS(B2_CT!N,B2_CT!A,A,B2_CT!C,"Số hóa")' },
+      { colLetter: 'D', field: 'gioGiamThue', headerName: 'Giờ giảm thuê/TCh/XHH', width: '155px', isFormula: true, formulaHint: '=SUMIFS(B2_CT!N,B2_CT!A,A,...)' },
+      { colLetter: 'E', field: 'gioViecMoi', headerName: 'Giờ việc mới', width: '120px', isFormula: true, formulaHint: '=SUMIFS(B2_CT!O,B2_CT!A,A)' },
+      { colLetter: 'F', field: 'gioTacDongRong', headerName: 'Giờ tác động ròng', width: '140px', isFormula: true, formulaHint: '=ROUND(E-C-D,2)' },
+      { colLetter: 'G', field: 'trangThai', headerName: 'Trạng thái', width: '145px', isFormula: true },
+      { colLetter: 'H', field: 'soDongChiTiet', headerName: 'Số dòng chi tiết', width: '125px', isFormula: true, formulaHint: '=COUNTIF(B2_CT!A,A)' },
+      { colLetter: 'I', field: 'canhBao', headerName: 'Cảnh báo', width: '165px', type: 'status', isFormula: true }
     ]
   }
 };

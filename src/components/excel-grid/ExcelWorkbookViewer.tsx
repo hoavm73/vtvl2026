@@ -52,7 +52,7 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const {
     unitCode, currentUnit, orderMode, setOrderMode, currentSheetOrder, activeSheet, activeSheetIndex, data, lastSaved, lastSavedSheet,
     isExporting, dynamicOptionsMap, isC1Unlocked, unlockC1, handleUnitChange: gridHandleUnitChange, handleLoadTcnsData, restoreWorkbookData,
-    loadRecommendedVtvls, setActiveSheet, updateCell, addRow, splitRow, moveRow, sortA1ByCode, restoreDeletedRow, deleteRow, saveSheetData, exportFullWorkbook, exportHd07ComparisonWorkbook, goToNextSheet, goToPrevSheet
+    loadRecommendedVtvls, setActiveSheet, updateCell, addRow, splitRow, moveRow, sortA1ByCode, restoreDeletedRow, deleteRow, saveSheetData, confirmSheetSaved, exportFullWorkbook, exportHd07ComparisonWorkbook, goToNextSheet, goToPrevSheet
   } = useExcelGridState(requestedUnitCode || session?.unitCode || initialUnitCode, isAdmin, initialSheet, Boolean(requestedUnitCode));
 
   useEffect(() => {
@@ -99,16 +99,19 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
   const handleSave = useCallback((): boolean => {
     if (isReadOnlyViewer) return false;
     if (!checkSheetBeforeSave(activeSheet, data[activeSheet] || [], true)) return false;
-    const synced = saveSheetData(activeSheet);
+    const synced = saveSheetData(activeSheet, false);
     lastAutoSyncedSnapshotRef.current = `${unitCode}:${JSON.stringify(synced)}`;
     void persistDataForSession(synced, true, unitCode).then((ok) => {
       if (ok) {
+        confirmSheetSaved(activeSheet);
         clearSheetDirty(activeSheet);
         syncWorkbookBaseline(synced);
+      } else {
+        lastAutoSyncedSnapshotRef.current = '';
       }
     });
     return true;
-  }, [isReadOnlyViewer, activeSheet, data, saveSheetData, persistDataForSession, unitCode, checkSheetBeforeSave, syncWorkbookBaseline]);
+  }, [isReadOnlyViewer, activeSheet, data, saveSheetData, confirmSheetSaved, persistDataForSession, unitCode, checkSheetBeforeSave, syncWorkbookBaseline]);
 
   useEffect(() => {
     if (isReadOnlyViewer || dirtySheets.size === 0 || staleClientDetected) return;
@@ -119,11 +122,12 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
     const targetSheet = activeSheet;
     void persistDataForSession(data, false, unitCode).then((ok) => {
       if (ok) {
+        confirmSheetSaved(targetSheet);
         clearSheetDirty(targetSheet);
         syncWorkbookBaseline(data);
       }
     });
-  }, [dirtySheets, activeSheet, data, unitCode, isReadOnlyViewer, staleClientDetected, persistDataForSession, isSheetValidForAutoSave, syncWorkbookBaseline]);
+  }, [dirtySheets, activeSheet, data, unitCode, isReadOnlyViewer, staleClientDetected, persistDataForSession, isSheetValidForAutoSave, confirmSheetSaved, syncWorkbookBaseline]);
 
   useEffect(() => {
     if (isReadOnlyViewer) return;
@@ -227,6 +231,12 @@ export function ExcelWorkbookViewer({ initialUnitCode = 'TCNS', requestedUnitCod
       )}
       {a1Flow.validationBanner && (
         <div role="alert" className="px-4 py-2.5 border-b border-[#f8b4af] bg-[#fdeceb] text-xs font-semibold text-[#b42318]">{a1Flow.validationBanner}</div>
+      )}
+      {apiError && !staleClientDetected && (
+        <div role="alert" className="px-4 py-2.5 border-b border-[#f8b4af] bg-[#fdeceb] flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#b42318]">
+          <span>Chưa lưu được lên máy chủ: {apiError.message} — vui lòng kiểm tra lại trước khi tải lại trang.</span>
+          {apiError.retryable && <button type="button" onClick={handleSave} className="px-3 py-1 rounded-lg bg-[#006cee] hover:bg-[#0058c4] text-white font-semibold cursor-pointer whitespace-nowrap">Thử lưu lại</button>}
+        </div>
       )}
       {isReadOnlyViewer && (
         <div className="px-4 py-2.5 border-b border-amber-200 bg-amber-50 flex items-center gap-2 text-xs font-semibold text-amber-900">

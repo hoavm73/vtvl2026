@@ -207,6 +207,13 @@ export function saveServerWorkbook(params: {
   return { success: true, currentRevision: nextRev, serverWorkbook: wb };
 }
 
+async function persistWorkbookStrict(wb: ServerWorkbook, options?: { simulateTxError?: boolean; requireAtomicRpc?: boolean }): Promise<void> {
+  const ok = await persistWorkbookToSupabase(wb, undefined, { ...options, throwOnError: true });
+  if (!ok && isDatabaseConfigured() && process.env.VTVL_ISOLATED_LOCAL_STORE !== 'true') {
+    throw new Error('Không thể lưu dữ liệu bảng tính xuống cơ sở dữ liệu máy chủ.');
+  }
+}
+
 export async function saveServerWorkbookAndPersist(
   params: Parameters<typeof saveServerWorkbook>[0] & { simulateTxError?: boolean; requireAtomicRpc?: boolean }
 ): Promise<ReturnType<typeof saveServerWorkbook>> {
@@ -216,10 +223,9 @@ export async function saveServerWorkbookAndPersist(
   const res = saveServerWorkbook({ ...params, skipAsyncPersist: true });
   if (res.success && res.serverWorkbook) {
     try {
-      await persistWorkbookToSupabase(res.serverWorkbook, undefined, { simulateTxError: params.simulateTxError, requireAtomicRpc: params.requireAtomicRpc });
+      await persistWorkbookStrict(res.serverWorkbook, { simulateTxError: params.simulateTxError, requireAtomicRpc: params.requireAtomicRpc });
     } catch (err) {
-      if (prevClone) store.set(prevClone.id, prevClone);
-      else store.delete(res.serverWorkbook.id);
+      if (prevClone) store.set(prevClone.id, prevClone); else store.delete(res.serverWorkbook.id);
       persistStore();
       throw err;
     }
@@ -230,14 +236,11 @@ export async function saveServerWorkbookAndPersist(
 export function rollbackServerWorkbookRevision(
   workbookId: string, targetRevision: number, actorEmail: string, reason?: string
 ): { success: boolean; currentRevision?: number; serverWorkbook?: ServerWorkbook } {
-  const store = loadStore();
-  const wb = store.get(workbookId);
+  const store = loadStore(), wb = store.get(workbookId);
   if (!wb || wb.isDeleted) return { success: false };
   const targetRevItem = wb.revisions.find((r) => r.revision === targetRevision);
   if (!targetRevItem) return { success: false };
-
-  const now = new Date().toLocaleString('vi-VN');
-  const nextRev = wb.currentRevision + 1;
+  const now = new Date().toLocaleString('vi-VN'), nextRev = wb.currentRevision + 1;
   wb.currentRevision = nextRev; wb.data = targetRevItem.data; wb.updatedAt = now;
   wb.revisions.unshift({
     id: `rev_${wb.id}_${nextRev}`, workbookId: wb.id, revision: nextRev,
@@ -245,22 +248,19 @@ export function rollbackServerWorkbookRevision(
     changeSummary: reason?.trim() ? `Khôi phục từ phiên bản #${targetRevision}: ${reason.trim()}` : `Khôi phục từ phiên bản #${targetRevision}`,
     createdAt: now
   });
-  persistStore();
-  upsertWorkbookInSupabaseCache(wb);
-  onUnitMutated(wb.unitId, wb.id);
+  persistStore(); upsertWorkbookInSupabaseCache(wb); onUnitMutated(wb.unitId, wb.id);
   return { success: true, currentRevision: nextRev, serverWorkbook: wb };
 }
 
 export async function rollbackServerWorkbookRevisionAndPersist(
   workbookId: string, targetRevision: number, actorEmail: string, reason?: string, options?: { simulateTxError?: boolean; requireAtomicRpc?: boolean }
 ): Promise<{ success: boolean; currentRevision?: number; serverWorkbook?: ServerWorkbook }> {
-  const store = loadStore();
-  const prev = store.get(workbookId);
+  const store = loadStore(), prev = store.get(workbookId);
   const prevClone = prev ? { ...prev, participants: prev.participants.map((p) => ({ ...p })), revisions: [...prev.revisions] } : null;
   const res = rollbackServerWorkbookRevision(workbookId, targetRevision, actorEmail, reason);
   if (res.success && res.serverWorkbook) {
     try {
-      await persistWorkbookToSupabase(res.serverWorkbook, undefined, options);
+      await persistWorkbookStrict(res.serverWorkbook, options);
     } catch (err) {
       if (prevClone) { store.set(prevClone.id, prevClone); persistStore(); }
       throw err;

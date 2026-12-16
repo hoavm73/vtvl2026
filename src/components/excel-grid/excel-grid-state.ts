@@ -220,9 +220,9 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     });
   }, [currentUnit.code, currentUnit.nameVi]);
 
-  const saveSheetData = useCallback((sheetKey: ExcelSheetKey) => {
-    const timeStr = new Date().toLocaleTimeString('vi-VN');
-    const synced = recalculateGridFormulas(data, currentUnit.code, currentUnit.nameVi);
+  const confirmSheetSaved = useCallback((sheetKey: ExcelSheetKey) => { setLastSaved(new Date().toLocaleTimeString('vi-VN')); setLastSavedSheet(sheetKey); }, []);
+  const saveSheetData = useCallback((sheetKey: ExcelSheetKey, markConfirmed = false) => {
+    const timeStr = new Date().toLocaleTimeString('vi-VN'), synced = recalculateGridFormulas(data, currentUnit.code, currentUnit.nameVi);
     const logEntry = buildAuditLogEntry({
       bieu: sheetKey === 'A1' ? '1. A1_NhiemVu' : `Biểu ${sheetKey}`, ma: currentUnit.code, truong: 'Lưu dữ liệu biểu',
       giaTriCu: 'Bản lưu trước', giaTriMoi: `Lưu cập nhật biểu ${sheetKey} lúc ${timeStr}`, nguon: 'QĐ 2266/QĐ-ĐHCNKT',
@@ -230,7 +230,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     });
     synced.S = [logEntry, ...(synced.S || []).slice(0, 49)];
     setData(synced); safeSetUnitGridOnly(currentUnit.code, synced);
-    setLastSaved(timeStr); setLastSavedSheet(sheetKey);
+    if (markConfirmed) { setLastSaved(timeStr); setLastSavedSheet(sheetKey); }
     return synced;
   }, [currentUnit.code, currentUnit.nameVi, data]);
 
@@ -292,7 +292,7 @@ export function useExcelGridState(initialUnitCode = 'TCNS', isAdmin = false, ini
     unitCode, currentUnit, orderMode, setOrderMode, currentSheetOrder, activeSheet, activeSheetIndex,
     data, lastSaved, lastSavedSheet, isExporting, dynamicOptionsMap, isC1Unlocked, unlockC1, lockC1,
     handleUnitChange, handleLoadTcnsData, restoreWorkbookData, loadFullPl1Catalog, loadRecommendedVtvls,
-    setActiveSheet, updateCell, addRow, splitRow, moveRow, sortA1ByCode, restoreDeletedRow, deleteRow, saveSheetData, saveAndGoNext,
+    setActiveSheet, updateCell, addRow, splitRow, moveRow, sortA1ByCode, restoreDeletedRow, deleteRow, saveSheetData, confirmSheetSaved, saveAndGoNext,
     exportFullWorkbook, exportHd07ComparisonWorkbook, goToNextSheet, goToPrevSheet
   };
 }

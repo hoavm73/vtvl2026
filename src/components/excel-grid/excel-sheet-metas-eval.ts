@@ -10,7 +10,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '7',
     sheetName: '7. C2_NangLuc',
     shortLabel: '7. C2_NangLuc',
-    title: 'Biểu C2_ Mô tả năng lực (Bản mô tả VTVL & Khung năng lực theo chuẩn HD07)',
+    title: 'Bản mô tả VTVL & Khung năng lực theo chuẩn HD07',
     guideDesc: 'Biểu 7 (Bước 5 nghiệp vụ): Mỗi VTVL khai đúng 1 dòng gồm 7 cột chuẩn HD07: Mã VTVL, Trách nhiệm, Năng lực chung, Chuyên môn, Lãnh đạo, Căn cứ và Nguồn bản mô tả.',
     ruleHint: 'Mỗi Mã VTVL tại Biểu 3. C1_VTVL tương ứng 1 dòng mô tả tại Biểu 7. C2_NangLuc (ghi rõ Bậc nghề nghiệp 1–5 tại cột Chuyên môn theo NĐ 232/2026/NĐ-CP).',
     columns: [
@@ -29,7 +29,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '8',
     sheetName: '8. C3_NhuCau',
     shortLabel: '8. C3_NhuCau',
-    title: 'Biểu C3_ Nhu cầu (Xác định số người cần thiết theo phương pháp PP1, PP2)',
+    title: 'Xác định số người cần thiết theo phương pháp PP1, PP2',
     guideDesc: 'Biểu 8 (Bước 6 nghiệp vụ): Tự động tổng hợp giờ làm việc từ B1/B2, chia cho Quỹ giờ chuẩn PP2 (C1) để xác định số người FTE (Cột G & Cột J).',
     ruleHint: 'Phương pháp PP1 (1 người quản lý), PP2 (Tổng giờ ròng / 1.904h), làm tròn lên số người cần bố trí (Cột J).',
     columns: [
@@ -53,7 +53,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '9',
     sheetName: '9. D1_NhanLuc',
     shortLabel: '9. D1_NhanLuc',
-    title: 'Biểu D1_ Nhân lực (Phân bổ mã CBVC & quỹ giờ chốt ngày 30/9/2026)',
+    title: 'Phân bổ mã CBVC & quỹ giờ chốt ngày 30/9/2026',
     guideDesc: 'Biểu 9 (Bước 7 nghiệp vụ): Kê khai phân bổ nguồn lực theo Mã CBVC (11 cột chuẩn HD07), tự động đối chiếu quỹ giờ chuẩn năm từ C1 và cảnh báo vượt quỹ giờ.',
     ruleHint: 'Mỗi cá nhân chốt ngày 30/9/2026 dùng một Mã CBVC duy nhất; tổng Giờ dành cho VTVL (Cột E) + Giờ việc khác (Cột F) không được vượt Giờ quy đổi/năm (Cột D).',
     columns: [
@@ -77,7 +77,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '10',
     sheetName: '10. DU_BAO_5_NAM',
     shortLabel: '10. DU_BAO_5_NAM',
-    title: 'Biểu 10. DU_BAO_5_NAM — Dự báo thay đổi khối lượng công việc 2027–2031',
+    title: 'Dự báo thay đổi khối lượng công việc 2027–2031',
     guideDesc: 'Biểu 10 (Bước 7 nghiệp vụ): Dự báo biến động nhu cầu nhân lực từng năm giai đoạn 2027–2031 so với năm cơ sở (C3).',
     ruleHint: 'Mỗi thay đổi tăng/giảm (+/- người) phải có căn cứ rõ ràng và được lãnh đạo xác nhận.',
     columns: [
@@ -97,7 +97,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '11',
     sheetName: '11. D2_PhuongAn',
     shortLabel: '11. D2_PhuongAn',
-    title: 'Biểu 11. D2_PhuongAn — Lập phương án biên chế từng năm 2027–2031',
+    title: 'Lập phương án biên chế từng năm 2027–2031',
     guideDesc: 'Biểu 11 (Bước 7 nghiệp vụ): So sánh số người cần bố trí (Cột C, lấy từ 10. DU_BAO_5_NAM) với số người có thể bố trí (Cột D, đếm từ D1_NhanLuc).',
     ruleHint: 'Đề nghị điều chỉnh (Cột G) = Cột C - Cột D. Bắt buộc nhập số nguyên (nhập 0 nếu không đổi).',
     columns: [
@@ -118,7 +118,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '12',
     sheetName: '12. DM_SAN_PHAM',
     shortLabel: '12. DM_SAN_PHAM',
-    title: 'Biểu 12. DM_SAN_PHAM — Danh mục 06 nhóm sản phẩm chuẩn và định mức',
+    title: 'Danh mục 06 nhóm sản phẩm chuẩn và định mức',
     guideDesc: 'Biểu 12: Tra cứu sản phẩm chuẩn phân nhóm I–VI và thời gian định mức (phút/SP) được HCM-UTE xác nhận.',
     ruleHint: 'Nếu sử dụng mã sản phẩm chuẩn thì B1_KhoiLuong sẽ tự động tra cứu định mức chuẩn.',
     columns: [
@@ -138,7 +138,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '13',
     sheetName: '13. K_KiemTra',
     shortLabel: '13. K_KiemTra',
-    title: 'Biểu 13. K_KiemTra — Bảng kiểm soát chéo tự động bộ biểu VTVL',
+    title: 'Bảng kiểm soát chéo tự động bộ biểu VTVL',
     guideDesc: 'Bảng kiểm soát chéo 6 chỉ tiêu tự động giữa các sheet: A2 ↔ A1, B1 ↔ C1, B1 cảnh báo, B2_CT ↔ B1, D1 ↔ C1, C3 ↔ D2.',
     ruleHint: 'Hồ sơ chỉ đủ điều kiện nộp thẩm định khi Số dòng lỗi = 0 trên toàn bộ 6 chỉ tiêu.',
     columns: [
@@ -158,7 +158,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '14',
     sheetName: '14. T_TienDo',
     shortLabel: '14. T_TienDo',
-    title: 'Biểu 14. T_TienDo — Theo dõi tiến độ kê khai và thẩm định',
+    title: 'Theo dõi tiến độ kê khai và thẩm định',
     guideDesc: 'Biểu 14: Nhật ký xác nhận tiến độ kê khai qua từng bước theo đúng lịch trình triển khai của Trường.',
     ruleHint: 'Cập nhật trạng thái từng bước: Đang thực hiện / Hoàn thành / Chờ thẩm định.',
     columns: [
@@ -177,7 +177,7 @@ export const EVAL_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '15',
     sheetName: '15. S_NhatKy',
     shortLabel: '15. S_NhatKy',
-    title: 'Biểu 15. S_NhatKy — Lịch sử chỉnh sửa và thẩm định dữ liệu',
+    title: 'Lịch sử chỉnh sửa và thẩm định dữ liệu',
     guideDesc: 'Biểu 15: Tự động ghi lại nhật ký mọi thao tác thêm, sửa, xóa hoặc thẩm định trên toàn bộ 15 trang tính.',
     ruleHint: 'Bảo đảm tính toàn vẹn và minh bạch của hồ sơ VTVL đơn vị.',
     columns: [

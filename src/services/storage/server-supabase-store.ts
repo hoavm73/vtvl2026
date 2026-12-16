@@ -170,7 +170,7 @@ export async function fetchWorkbooksFromSupabase(forceRefresh = false): Promise<
 export async function persistWorkbookToSupabase(
   wb: ServerWorkbook,
   userToken?: string,
-  options?: { simulateTxError?: boolean; requireAtomicRpc?: boolean }
+  options?: { simulateTxError?: boolean; requireAtomicRpc?: boolean; throwOnError?: boolean }
 ): Promise<boolean> {
   if (options?.simulateTxError && process.env.VTVL_ISOLATED_LOCAL_STORE === 'true') {
     throw new Error('TX_ABORTED_MIDWAY: Lỗi giả lập giữa giao dịch đồng bộ bảng tính.');
@@ -238,10 +238,13 @@ export async function persistWorkbookToSupabase(
     const syncRes = await syncWorkbookAtomicOrFallback(wb, payload, userToken, options);
     if (syncRes.ok) upsertWorkbookInSupabaseCache(wb);
     else cachedByUnit.delete((wb.unitId || '').trim().toUpperCase());
+    if (!syncRes.ok && options?.throwOnError) {
+      throw new Error('Không thể ghi nhận thay đổi bảng tính xuống cơ sở dữ liệu máy chủ.');
+    }
     return syncRes.ok;
   } catch (err) {
     cachedByUnit.delete((wb.unitId || '').trim().toUpperCase());
-    if (options?.simulateTxError || options?.requireAtomicRpc) throw err;
+    if (options?.simulateTxError || options?.requireAtomicRpc || options?.throwOnError) throw err;
     return false;
   }
 }

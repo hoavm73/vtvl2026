@@ -119,9 +119,6 @@ export function UnitOverviewDashboard({ unitCode, role = 'staff', workbookData, 
                 <span>Tổng quan đơn vị — {unit.nameVi}</span>
               </h2>
             </div>
-            <p className="text-xs text-[#476885]">
-              Chỉ số trực tiếp từ bộ biểu Vị trí việc làm của đơn vị (cập nhật tự động cho Lãnh đạo và toàn bộ thành viên đơn vị).
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link href={`/bang-tinh?unit=${encodeURIComponent(unit.code)}`} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776]">

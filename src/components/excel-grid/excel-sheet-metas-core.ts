@@ -11,7 +11,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '1',
     sheetName: '1. A1_NhiemVu',
     shortLabel: '1. A1_NhiemVu',
-    title: 'Biểu A1_ Nhiệm vụ (Rà soát nhiệm vụ theo Quyết định 2266/QĐ-ĐHCNKT)',
+    title: 'Rà soát nhiệm vụ theo Quyết định 2266/QĐ-ĐHCNKT',
     guideDesc: 'Biểu 1 (Bước 1 nghiệp vụ): Rà soát chức năng, nhiệm vụ được giao theo QĐ chức năng nhiệm vụ (QĐ 2266, Phụ lục 18) và phân loại tiếp tục thực hiện.',
     ruleHint: 'Mã nhiệm vụ chuẩn: [MÃ_ĐV].NV[01..99] (ví dụ: TCNS.NV01). Mỗi nhiệm vụ có một mã riêng, tự động tăng dần khi thêm mới.',
     columns: [
@@ -30,7 +30,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '2',
     sheetName: '2. A2_CongViec',
     shortLabel: '2. A2_CongViec',
-    title: 'Biểu A2_ Công việc (Phân rã công việc gắn Mã nhiệm vụ & Mã VTVL)',
+    title: 'Phân rã công việc gắn Mã nhiệm vụ & Mã VTVL',
     guideDesc: 'Biểu 2 (Bước 2 nghiệp vụ): Dữ liệu được nhận và tổng hợp tự động từ Phiếu kê khai công việc cá nhân của đơn vị (hoặc nút Nhập Excel A2). Đơn vị rà soát danh mục công việc, sản phẩm đầu ra, đơn vị tính và Mã VTVL chịu trách nhiệm.',
     ruleHint: 'Dữ liệu nhận từ phiếu khai của đơn vị (không thêm dòng thủ công). Mã công việc chuẩn: [Mã nhiệm vụ].CV[01..99]. Tự động kế thừa mã nhiệm vụ A1.',
     columns: [
@@ -52,7 +52,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '3',
     sheetName: '3. C1_VTVL',
     shortLabel: '3. C1_VTVL',
-    title: 'Biểu C1_ Vị trí việc làm (Khai danh mục VTVL & Quỹ giờ chuẩn PP2)',
+    title: 'Khai danh mục VTVL & Quỹ giờ chuẩn PP2',
     guideDesc: 'Biểu 3 (Bước 3 nghiệp vụ): Khai danh mục VTVL của đơn vị, chọn chế độ làm việc và xác định quỹ giờ chuẩn PP2 (1.904h hoặc 1.760h).',
     ruleHint: 'Áp dụng mã Phụ lục I (QL10–QL60, CM63–CM113, HT26–HT62) theo quy định HCM-UTE.',
     columns: [
@@ -77,7 +77,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '4',
     sheetName: '4. B1_KhoiLuong',
     shortLabel: '4. B1_KhoiLuong',
-    title: 'Biểu B1_ Khối lượng (Khối lượng sản phẩm & thời gian thực tế kỳ 2025–2026)',
+    title: 'Khối lượng sản phẩm & thời gian thực tế kỳ 2025–2026',
     guideDesc: 'Biểu 4 (Bước 4 nghiệp vụ): Kê khai sản lượng thực tế trong 12 tháng (Cột C), số phút đo thực tế (Cột D), công thức tự tính Giờ SP và Giờ tổng.',
     ruleHint: 'Mã VTVL (Cột B) tự lấy từ A2; Giờ SP (Cột F) = Cột C × Cột P / 60; Giờ tổng (Cột G) = F + E.',
     columns: [
@@ -102,7 +102,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '5',
     sheetName: '5. B2_CT_TacDong',
     shortLabel: '5. B2_CT_TacDong',
-    title: 'Biểu B2_CT_ Chi tiết tác động (Chuyển đổi số, tự chủ, thuê dịch vụ)',
+    title: 'Chuyển đổi số, tự chủ, thuê dịch vụ',
     guideDesc: 'Biểu 5 (Bước 5 nghiệp vụ): Kê khai các công đoạn được số hóa (phần mềm quản trị, ERP...), ứng dụng AI hoặc chuyển giao giúp tăng năng suất/giảm thời gian.',
     ruleHint: 'Giờ biến động (Cột F) âm khi giảm thời gian nhờ CĐS, dương khi phát sinh nhiệm vụ mới.',
     columns: [
@@ -121,7 +121,7 @@ export const CORE_EXCEL_SHEET_METAS: Record<
     sheetNumberPrefix: '6',
     sheetName: '6. B2_ThayDoi',
     shortLabel: '6. B2_ThayDoi',
-    title: 'Biểu B2_ Thay đổi (Tổng hợp giờ tăng/giảm tự động từ Biểu 5. B2_CT)',
+    title: 'Tổng hợp giờ tăng/giảm tự động từ Biểu 5. B2_CT',
     guideDesc: 'Biểu 6: Bảng tổng hợp tự động giờ tăng/giảm bằng công thức SUMIFS từ Biểu 5. B2_CT theo từng Mã công việc và Mã VTVL.',
     ruleHint: 'Giờ tổng sau tác động (Cột F) = Giờ B1 (Cột C) + Giờ biến động (Cột D) + Giờ mới (Cột E).',
     columns: [

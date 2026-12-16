@@ -18,6 +18,7 @@ import {
   A1ImportCandidateRow,
   A1ImportConflictRow,
   A1ImportDuplicateContentRow,
+  A1ImportFillBlankRow,
   A1ImportParsedRow,
   A1ImportParsedRowStatus,
   A1ImportPreviewResult,
@@ -29,6 +30,7 @@ export type {
   A1ImportCandidateRow,
   A1ImportConflictRow,
   A1ImportDuplicateContentRow,
+  A1ImportFillBlankRow,
   A1ImportParsedRow,
   A1ImportParsedRowStatus,
   A1ImportPreviewResult,
@@ -54,14 +56,14 @@ export function parseAndPreviewA1Import(params: {
   unitCode: string;
   existingA1: GenericGridRow[];
 }): A1ImportPreviewResult {
-  const emptySummary = { totalRead: 0, newCount: 0, unchangedCount: 0, duplicateContentCount: 0, conflictCount: 0, errorCount: 0 };
+  const emptySummary = { totalRead: 0, newCount: 0, fillBlankCount: 0, unchangedCount: 0, duplicateContentCount: 0, conflictCount: 0, errorCount: 0 };
   let wb: XLSX.WorkBook;
   try {
     wb = XLSX.read(params.buffer, { type: 'array' });
   } catch {
     return {
       ok: false, sheetFound: false, fatalError: 'Không thể đọc tệp Excel (.xlsx). Vui lòng kiểm tra định dạng tệp.',
-      summary: emptySummary, parsedRows: [], newRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
+      summary: emptySummary, parsedRows: [], newRows: [], fillBlankRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
     };
   }
 
@@ -70,7 +72,7 @@ export function parseAndPreviewA1Import(params: {
     return {
       ok: false, sheetFound: false,
       fatalError: `Không tìm thấy sheet "${A1_SHEET_NAME}" trong tệp tải lên.`,
-      summary: emptySummary, parsedRows: [], newRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
+      summary: emptySummary, parsedRows: [], newRows: [], fillBlankRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
     };
   }
 
@@ -82,7 +84,7 @@ export function parseAndPreviewA1Import(params: {
     return {
       ok: false, sheetFound: true,
       fatalError: `Dòng tiêu đề (dòng 2) của sheet "${A1_SHEET_NAME}" không khớp 7 cột chuẩn: ${A1_HEADERS.join(' | ')}.`,
-      summary: emptySummary, parsedRows: [], newRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
+      summary: emptySummary, parsedRows: [], newRows: [], fillBlankRows: [], duplicateContentRows: [], unchangedRows: [], conflictRows: [], errorRows: []
     };
   }
 
@@ -103,6 +105,7 @@ export function parseAndPreviewA1Import(params: {
   const seenInFile = new Map<string, number>();
   const parsedRows: A1ImportParsedRow[] = [];
   const newRows: A1ImportCandidateRow[] = [];
+  const fillBlankRows: A1ImportFillBlankRow[] = [];
   const duplicateContentRows: A1ImportDuplicateContentRow[] = [];
   const unchangedRows: { excelRow: number; maNhiemVu: string }[] = [];
   const conflictRows: A1ImportConflictRow[] = [];
@@ -147,13 +150,40 @@ export function parseAndPreviewA1Import(params: {
             tenNhiemVu, coQuan, canCu, ky, trangThai, nguon, existingCode: matchedCode
           });
         } else {
-          const differingFields = diffA1ContentFields(existingMatch, rowObj);
-          conflictRows.push({ excelRow, maNhiemVu: matchedCode, differingFields });
-          parsedRows.push({
-            excelRow, status: 'conflict', maNhiemVu, assignedCode: matchedCode,
-            tenNhiemVu, coQuan, canCu, ky, trangThai, nguon, existingCode: matchedCode,
-            messages: [`Khác với dữ liệu trên bảng ở: ${differingFields.join(', ')}`]
-          });
+          const contentKeys = ['tenNhiemVu', 'coQuan', 'canCu', 'ky', 'trangThai', 'nguon'] as const;
+          const patch: A1ImportFillBlankRow['patch'] = {};
+          const filledLabels: string[] = [];
+          let hasNonBlankDiff = false;
+          for (const fk of contentKeys) {
+            const exVal = fk === 'coQuan' ? normalizeA1AgencyValue(existingMatch[fk], unitUpper) : trimA1Value(existingMatch[fk]);
+            const inVal = fk === 'coQuan' ? coQuan : trimA1Value(rowObj[fk]);
+            if (exVal === inVal) continue;
+            if (!exVal && inVal) {
+              patch[fk] = inVal;
+              filledLabels.push(A1_FIELD_META[fk].label);
+            } else {
+              hasNonBlankDiff = true;
+            }
+          }
+          const mergedCandidate = { ...existingMatch, ...patch };
+          if (!hasNonBlankDiff && filledLabels.length > 0 && validateA1Row(mergedCandidate).valid) {
+            fillBlankRows.push({ excelRow, maNhiemVu: matchedCode, filledFields: filledLabels, patch });
+            parsedRows.push({
+              excelRow, status: 'fill_blank', maNhiemVu, assignedCode: matchedCode,
+              tenNhiemVu: trimA1Value(mergedCandidate.tenNhiemVu), coQuan: trimA1Value(mergedCandidate.coQuan),
+              canCu: trimA1Value(mergedCandidate.canCu), ky: trimA1Value(mergedCandidate.ky),
+              trangThai: trimA1Value(mergedCandidate.trangThai), nguon: trimA1Value(mergedCandidate.nguon),
+              existingCode: matchedCode, messages: [`Điền bù ${filledLabels.length} cột trống: ${filledLabels.join(', ')}`]
+            });
+          } else {
+            const differingFields = diffA1ContentFields(existingMatch, rowObj);
+            conflictRows.push({ excelRow, maNhiemVu: matchedCode, differingFields });
+            parsedRows.push({
+              excelRow, status: 'conflict', maNhiemVu, assignedCode: matchedCode,
+              tenNhiemVu, coQuan, canCu, ky, trangThai, nguon, existingCode: matchedCode,
+              messages: [`Khác với dữ liệu trên bảng ở: ${differingFields.join(', ')}`]
+            });
+          }
         }
         continue;
       }
@@ -236,6 +266,7 @@ export function parseAndPreviewA1Import(params: {
     summary: {
       totalRead,
       newCount: newRows.length,
+      fillBlankCount: fillBlankRows.length,
       unchangedCount: unchangedRows.length,
       duplicateContentCount: duplicateContentRows.length,
       conflictCount: conflictRows.length,
@@ -243,6 +274,7 @@ export function parseAndPreviewA1Import(params: {
     },
     parsedRows,
     newRows,
+    fillBlankRows,
     duplicateContentRows,
     unchangedRows,
     conflictRows,

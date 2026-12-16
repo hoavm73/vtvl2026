@@ -10,7 +10,7 @@ export function applyA1ImportPreview(params: {
   existingA1: GenericGridRow[];
   unitCode: string;
   duplicateDecisions?: Record<number, 'skip' | 'add_new'>;
-}): { ok: boolean; error?: string; nextA1: GenericGridRow[]; addedCount: number; skippedDuplicateCount: number } {
+}): { ok: boolean; error?: string; nextA1: GenericGridRow[]; addedCount: number; updatedBlankCount: number; skippedDuplicateCount: number } {
   const { preview, existingA1, unitCode, duplicateDecisions = {} } = params;
   if (!preview.ok || preview.summary.errorCount > 0 || preview.summary.conflictCount > 0) {
     return {
@@ -18,14 +18,25 @@ export function applyA1ImportPreview(params: {
       error: 'Tệp nhập còn dòng lỗi hoặc xung đột mã nhiệm vụ. Hệ thống không ghi một phần lô.',
       nextA1: existingA1,
       addedCount: 0,
+      updatedBlankCount: 0,
       skippedDuplicateCount: 0
     };
   }
 
-  const nextA1: GenericGridRow[] = [...(existingA1 || [])];
+  const nextA1: GenericGridRow[] = (existingA1 || []).map((r) => ({ ...r }));
   const unitUpper = unitCode.trim().toUpperCase();
   const ts = Date.now().toString(36);
   let skippedDuplicateCount = 0;
+  let updatedBlankCount = 0;
+
+  for (const fb of preview.fillBlankRows || []) {
+    const targetCode = fb.maNhiemVu.trim().toUpperCase();
+    const idx = nextA1.findIndex((r) => String(r.maNhiemVu || '').trim().toUpperCase() === targetCode);
+    if (idx >= 0) {
+      nextA1[idx] = { ...nextA1[idx], ...fb.patch };
+      updatedBlankCount += 1;
+    }
+  }
 
   const approvedDuplicates: A1ImportCandidateRow[] = [];
   for (const dup of preview.duplicateContentRows || []) {
@@ -53,5 +64,5 @@ export function applyA1ImportPreview(params: {
     });
   });
 
-  return { ok: true, nextA1, addedCount: allToAdd.length, skippedDuplicateCount };
+  return { ok: true, nextA1, addedCount: allToAdd.length, updatedBlankCount, skippedDuplicateCount };
 }

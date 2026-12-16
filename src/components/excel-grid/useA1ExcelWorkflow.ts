@@ -135,7 +135,7 @@ export function useA1ExcelWorkflow({
       return false;
     }
     const totalSkipped = preview.summary.unchangedCount + applied.skippedDuplicateCount;
-    if (applied.addedCount === 0) {
+    if (applied.addedCount === 0 && applied.updatedBlankCount === 0) {
       showToast({ kind: 'info', title: 'Không có dòng mới cần thêm', detail: `Đã bỏ qua ${totalSkipped} dòng trùng với dữ liệu đã có trên bảng.` });
       return true;
     }
@@ -150,16 +150,20 @@ export function useA1ExcelWorkflow({
       }
       restoreWorkbookData(nextWorkbook, unitCode);
       syncWorkbookBaseline(nextWorkbook);
+      const changeDesc = [
+        applied.addedCount > 0 ? `thêm mới ${applied.addedCount} nhiệm vụ` : '',
+        applied.updatedBlankCount > 0 ? `điền bù ô trống ${applied.updatedBlankCount} dòng đã có mã` : ''
+      ].filter(Boolean).join(', ');
       void syncActivityToSupabase(
         unitCode,
         unitNameVi,
         'NHẬP_EXCEL_BIỂU_A1',
-        `Nhập Excel Biểu A1: thêm mới ${applied.addedCount} nhiệm vụ${totalSkipped > 0 ? ` (bỏ qua ${totalSkipped} dòng trùng)` : ''}.`
+        `Nhập Excel Biểu A1: ${changeDesc}${totalSkipped > 0 ? ` (bỏ qua ${totalSkipped} dòng trùng)` : ''}.`
       );
       showToast({
         kind: 'success',
-        title: `Nhập Excel thành công (+${applied.addedCount} nhiệm vụ)`,
-        detail: totalSkipped > 0 ? `Đã bỏ qua ${totalSkipped} dòng trùng dữ liệu và giữ nguyên liên kết A2.` : 'Toàn bộ nhiệm vụ mới đã được lưu vào hồ sơ đơn vị.'
+        title: `Nhập Excel thành công (${changeDesc})`,
+        detail: totalSkipped > 0 ? `Đã bỏ qua ${totalSkipped} dòng trùng dữ liệu và giữ nguyên liên kết A2.` : 'Toàn bộ dữ liệu Biểu A1 đã được lưu và giữ nguyên liên kết A2.'
       });
       return true;
     } finally {

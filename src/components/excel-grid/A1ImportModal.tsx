@@ -78,7 +78,9 @@ export function A1ImportModal({
   };
 
   const approvedDupCount = (preview?.duplicateContentRows || []).filter((d) => duplicateDecisions[d.excelRow] === 'add_new').length;
+  const fillBlankCount = preview?.summary.fillBlankCount || 0;
   const totalWillAdd = (preview?.summary.newCount || 0) + approvedDupCount;
+  const totalWillApply = totalWillAdd + fillBlankCount;
   const issueCount = (preview?.summary.errorCount || 0) + (preview?.summary.conflictCount || 0);
 
   const handleConfirm = async () => {
@@ -93,7 +95,7 @@ export function A1ImportModal({
     preview &&
     preview.ok &&
     !isSaving &&
-    (totalWillAdd > 0 || preview.summary.unchangedCount > 0 || preview.summary.duplicateContentCount > 0)
+    (totalWillApply > 0 || preview.summary.unchangedCount > 0 || preview.summary.duplicateContentCount > 0)
   );
 
   return (
@@ -174,8 +176,8 @@ export function A1ImportModal({
                     <div className="text-lg font-bold text-[#004776] tabular-nums">{preview.summary.totalRead}</div>
                   </div>
                   <div className="p-2.5 rounded-xl border border-[#cbd5e1] bg-[#f8fbff]">
-                    <div className="text-[11px] text-[#476885]">Mới hợp lệ</div>
-                    <div className="text-lg font-bold text-[#0072BC] tabular-nums">{preview.summary.newCount}</div>
+                    <div className="text-[11px] text-[#476885]">Mới / Điền bù trống</div>
+                    <div className="text-lg font-bold text-[#0072BC] tabular-nums">{preview.summary.newCount + fillBlankCount}</div>
                   </div>
                   <div className={`p-2.5 rounded-xl border ${preview.summary.duplicateContentCount > 0 ? 'border-amber-300 bg-amber-50' : 'border-[#cbd5e1] bg-[#f8fafc]'}`}>
                     <div className="text-[11px] text-[#476885]">Trùng cần xác nhận</div>
@@ -203,8 +205,8 @@ export function A1ImportModal({
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-emerald-900 flex items-center gap-2 font-medium">
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                     <span>
-                      {totalWillAdd > 0
-                        ? `Sẵn sàng nạp ${totalWillAdd} nhiệm vụ mới vào Biểu A1 (bỏ qua ${preview.summary.unchangedCount + (preview.summary.duplicateContentCount - approvedDupCount)} dòng đã tồn tại).`
+                      {totalWillApply > 0
+                        ? `Sẵn sàng áp dụng Biểu A1 (${totalWillAdd > 0 ? `thêm ${totalWillAdd} dòng mới` : ''}${totalWillAdd > 0 && fillBlankCount > 0 ? ', ' : ''}${fillBlankCount > 0 ? `điền bù ô trống ${fillBlankCount} dòng đã có mã — giữ nguyên toàn bộ liên kết A2` : ''}).`
                         : `Tất cả dòng trong tệp đều đã tồn tại hoặc đang chọn bỏ qua — bấm Xác nhận nạp để hoàn tất.`}
                     </span>
                   </div>
@@ -223,7 +225,7 @@ export function A1ImportModal({
               onClick={handleConfirm}
               className="h-9 px-4 rounded-lg bg-[#006cee] hover:bg-[#0058c4] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold text-white cursor-pointer"
             >
-              {isSaving ? 'Đang nạp…' : totalWillAdd > 0 ? `Xác nhận nạp (${totalWillAdd} dòng)` : 'Xác nhận nạp'}
+              {isSaving ? 'Đang nạp…' : totalWillApply > 0 ? `Xác nhận nạp (${totalWillApply} dòng)` : 'Xác nhận nạp'}
             </button>
           </div>
         </div>

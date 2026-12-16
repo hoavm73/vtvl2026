@@ -1,4 +1,4 @@
-export type A1ImportParsedRowStatus = 'new' | 'duplicate' | 'unchanged' | 'conflict' | 'error';
+export type A1ImportParsedRowStatus = 'new' | 'fill_blank' | 'duplicate' | 'unchanged' | 'conflict' | 'error';
 
 export interface A1ImportRowError {
   excelRow: number;
@@ -57,6 +57,13 @@ export interface A1ImportParsedRow {
   messages?: string[];
 }
 
+export interface A1ImportFillBlankRow {
+  excelRow: number;
+  maNhiemVu: string;
+  filledFields: string[];
+  patch: Partial<Pick<A1ImportCandidateRow, 'tenNhiemVu' | 'coQuan' | 'canCu' | 'ky' | 'trangThai' | 'nguon'>>;
+}
+
 export interface A1ImportPreviewResult {
   ok: boolean;
   sheetFound: boolean;
@@ -64,6 +71,7 @@ export interface A1ImportPreviewResult {
   summary: {
     totalRead: number;
     newCount: number;
+    fillBlankCount: number;
     unchangedCount: number;
     duplicateContentCount: number;
     conflictCount: number;
@@ -71,6 +79,7 @@ export interface A1ImportPreviewResult {
   };
   parsedRows: A1ImportParsedRow[];
   newRows: A1ImportCandidateRow[];
+  fillBlankRows: A1ImportFillBlankRow[];
   duplicateContentRows: A1ImportDuplicateContentRow[];
   unchangedRows: { excelRow: number; maNhiemVu: string }[];
   conflictRows: A1ImportConflictRow[];

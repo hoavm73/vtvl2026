@@ -15,6 +15,7 @@ interface A1ImportPreviewTableProps {
 
 const ROW_BG: Record<A1ImportParsedRow['status'], string> = {
   new: 'bg-white hover:bg-[#f8fbff]',
+  fill_blank: 'bg-[#eef5ff]/55 hover:bg-[#e3efff]/70',
   duplicate: 'bg-amber-50/45',
   unchanged: 'bg-[#f8fafc]/80',
   conflict: 'bg-amber-50/65',
@@ -94,7 +95,7 @@ export function A1ImportPreviewTable({
                       </div>
                     )}
                     {r.messages && r.messages.length > 0 && (
-                      <ul className={`text-[11px] list-disc pl-4 space-y-0.5 ${r.status === 'conflict' ? 'text-amber-900' : 'text-[#b42318]'}`}>
+                      <ul className={`text-[11px] list-disc pl-4 space-y-0.5 ${r.status === 'fill_blank' ? 'text-[#0058a3]' : r.status === 'conflict' ? 'text-amber-900' : 'text-[#b42318]'}`}>
                         {r.messages.map((m, idx) => (
                           <li key={`msg-${r.excelRow}-${idx}`}>{m}</li>
                         ))}
@@ -123,6 +124,12 @@ export function A1ImportPreviewTable({
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         <span>Hợp lệ · Sẽ nạp mới</span>
+                      </span>
+                    )}
+                    {r.status === 'fill_blank' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef5ff] text-[#0058a3] border border-[#bcdcff]">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Điền bù ô trống</span>
                       </span>
                     )}
                     {r.status === 'unchanged' && (

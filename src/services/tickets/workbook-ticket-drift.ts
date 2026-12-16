@@ -4,6 +4,8 @@ import { cacheGetOrSet } from '@/services/storage/runtime-cache';
 import { isIsolatedLocalMode } from '@/services/storage/server-ticket-db';
 import { loadTickets } from '@/services/storage/server-ticket-store';
 import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
+import { normStr, normCode, normNum, type RawWb, type RawTk, type DriftReason } from './workbook-drift-types';
+import { explainWorkbookDrift } from './workbook-drift-reasons';
 
 export interface DriftFieldDiff {
   sheet: 'A2' | 'B1';
@@ -36,6 +38,7 @@ export interface UnitDriftRowDetail {
   type: 'value_diff' | 'wb_only_a2' | 'missing_a2' | 'missing_b1';
   diffs: DriftFieldDiff[];
   wbPayload?: WorkbookRowPrefill;
+  reason?: DriftReason;
 }
 
 export interface UnitDriftSummary {
@@ -66,35 +69,6 @@ export interface SyncDriftOverviewResult {
   units: UnitDriftSummary[];
 }
 
-interface RawWb {
-  unitCode: string;
-  revision: number;
-  status: string;
-  updatedAt: string;
-  a2: Record<string, unknown>[];
-  b1: Record<string, unknown>[];
-}
-
-interface RawTk {
-  unitCode: string;
-  maCongViec: string;
-  maNhiemVu: string;
-  tenCongViec: string;
-  maVtvl: string;
-  sanPham: string; donViTinh: string;
-  soSpNam: number;
-  phutThucTe: number;
-  gioBoSung: number;
-  ownerName: string;
-}
-
-const normStr = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ');
-const normCode = (v: unknown) => String(v ?? '').trim().toUpperCase();
-const normNum = (v: unknown) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
-};
-
 async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ wbs: RawWb[]; tks: RawTk[] }> {
   const scope = targetUnit ? normCode(targetUnit) : '';
   if (!isIsolatedLocalMode() && isDatabaseConfigured()) {
@@ -114,7 +88,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         select: {
           unit_code: true, ma_cong_viec: true, ma_nhiem_vu: true, ten_cong_viec: true,
           ma_vtvl: true, san_pham: true, don_vi_tinh: true, so_sp_nam: true, phut_thuc_te: true, gio_bo_sung: true, owner_name: true,
-          leader_adjustments: true
+          id: true, status: true, current_version_no: true, is_merged_to_b1_b2: true, leader_adjustments: true
         }
       })
     ]);
@@ -132,8 +106,11 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
       });
     }
     const tks: RawTk[] = tkRows.map((t) => {
-      const adj = ((t.leader_adjustments as { fields?: Record<string, unknown> } | null)?.fields) || {};
+      const adjustment = t.leader_adjustments as { fields?: Record<string, unknown>; reason?: string; adjustedBy?: string; adjustedAt?: string } | null;
+      const adj = adjustment?.fields || {};
       return {
+        id: t.id, status: t.status || '', currentVersionNo: t.current_version_no || 0, isMergedToB1B2: Boolean(t.is_merged_to_b1_b2),
+        adjustedFields: Object.keys(adj), adjustmentReason: normStr(adjustment?.reason), adjustedBy: normStr(adjustment?.adjustedBy), adjustedAt: normStr(adjustment?.adjustedAt),
         unitCode: normCode(t.unit_code), maCongViec: normCode(t.ma_cong_viec),
         maNhiemVu: normCode(adj.maNhiemVu ?? t.ma_nhiem_vu),
         tenCongViec: normStr(adj.tenCongViec ?? t.ten_cong_viec),
@@ -166,6 +143,8 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
     if (!(['approved', 'Đã duyệt', 'Đã gộp'].includes(String(t.status)) || t.isMergedToB1B2)) continue;
     const adj = t.leaderAdjustments?.fields || {};
     tks.push({
+      id: t.id, status: t.status, currentVersionNo: t.currentVersionNo, isMergedToB1B2: t.isMergedToB1B2,
+      adjustedFields: Object.keys(adj), adjustmentReason: normStr(t.leaderAdjustments?.reason), adjustedBy: normStr(t.leaderAdjustments?.adjustedBy), adjustedAt: normStr(t.leaderAdjustments?.adjustedAt),
       unitCode: uc, maCongViec: normCode(t.maCongViec), maNhiemVu: normCode(adj.maNhiemVu ?? t.maNhiemVu),
       tenCongViec: normStr(adj.tenCongViec ?? t.tenCongViec), maVtvl: normCode(adj.maVtvl ?? t.maVtvl), sanPham: normStr(adj.sanPham ?? t.sanPham), donViTinh: normStr(adj.donViTinh ?? t.donViTinh),
       soSpNam: normNum(adj.soSpNam ?? t.soSpNam), phutThucTe: normNum(adj.phutThucTe ?? t.phutThucTe), gioBoSung: normNum(adj.gioBoSung ?? t.gioBoSung),
@@ -181,6 +160,8 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
   const b1Map = new Map<string, Record<string, unknown>>();
   for (const r of wb.b1) { const c = normCode(r.maCongViec); if (c) b1Map.set(c, r); }
   const tkMap = new Map<string, RawTk>();
+  const codeCounts = new Map<string, number>();
+  for (const t of tickets) codeCounts.set(t.maCongViec, (codeCounts.get(t.maCongViec) || 0) + 1);
   for (const t of tickets) { if (t.maCongViec) tkMap.set(t.maCongViec, t); }
 
   let diffValueCount = 0, diffA2Count = 0, diffB1Count = 0, missingA2Count = 0, missingB1Count = 0, wbOnlyA2Count = 0;
@@ -195,7 +176,7 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
     }
     if (!rB1) {
       missingB1Count++;
-      if (includeDetails && rA2) rows.push({ maCongViec: code, tenCongViec: t.tenCongViec, ownerName: t.ownerName, type: 'missing_b1', diffs: [] });
+      if (includeDetails) rows.push({ maCongViec: code, tenCongViec: t.tenCongViec, ownerName: t.ownerName, type: 'missing_b1', diffs: [] });
     }
     const diffs: DriftFieldDiff[] = [];
     if (rA2) {
@@ -229,7 +210,7 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
         rows.push({
           maCongViec: code,
           tenCongViec: normStr(rA2.tenCongViec),
-          ownerName: '— (Nhập trên bảng tính)',
+          ownerName: '— (Chưa khớp phiếu đã duyệt)',
           type: 'wb_only_a2',
           diffs: [],
           wbPayload: {
@@ -252,6 +233,19 @@ function compareUnit(wb: RawWb, tickets: RawTk[], includeDetails: boolean): { su
     }
   }
 
+  if (includeDetails) {
+    const sourceKey = (r: Record<string, unknown>, prefix: string) => String(r.sourceTicketId || (String(r.id || '').startsWith(prefix) ? String(r.id).slice(prefix.length) : ''));
+    const bySource = (rs: Record<string, unknown>[], prefix: string) => new Map(rs.map((r) => [sourceKey(r, prefix), r]));
+    const a2Sources = bySource(wb.a2, 'a2-'), b1Sources = bySource(wb.b1, 'b1-');
+    const ticketsById = new Map(tickets.filter((t) => t.id).map((t) => [t.id!, t]));
+    for (const row of rows) {
+      const a2 = a2Map.get(row.maCongViec);
+      const ticket = tkMap.get(row.maCongViec) || (a2 ? ticketsById.get(sourceKey(a2, 'a2-')) : undefined);
+      row.reason = explainWorkbookDrift({ row, ticket,
+        a2: a2Map.get(row.maCongViec) || a2Sources.get(ticket?.id || ''), b1: b1Map.get(row.maCongViec) || b1Sources.get(ticket?.id || ''),
+        ambiguous: (codeCounts.get(row.maCongViec) || 0) > 1 });
+    }
+  }
   return {
     summary: {
       unitCode: wb.unitCode, unitNameVi: findHcmuteUnit(wb.unitCode).nameVi, revision: wb.revision,

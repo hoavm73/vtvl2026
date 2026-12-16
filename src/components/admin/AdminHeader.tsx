@@ -7,14 +7,15 @@ import { PageHeaderActions } from '@/components/layout/PageHeaderContext';
 import { AdminReadOnlySwitch } from './AdminReadOnlySwitch';
 
 interface AdminHeaderProps {
+  isLeader?: boolean;
   onLogout: () => void;
   onOpenOrgTree?: () => void;
 }
 
-export function AdminHeader({ onLogout, onOpenOrgTree }: AdminHeaderProps) {
+export function AdminHeader({ isLeader = false, onLogout, onOpenOrgTree }: AdminHeaderProps) {
   const actionButtons = (
     <div className="flex flex-wrap items-center gap-2 min-w-0">
-      <AdminReadOnlySwitch />
+      {!isLeader && <AdminReadOnlySwitch />}
       {onOpenOrgTree && (
         <button
           type="button"
@@ -41,7 +42,7 @@ export function AdminHeader({ onLogout, onOpenOrgTree }: AdminHeaderProps) {
         className="h-9 inline-flex items-center justify-center gap-1.5 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-[9px] transition-colors cursor-pointer whitespace-nowrap"
       >
         <LogOut className="w-4 h-4 shrink-0" />
-        <span>Khóa quản trị</span>
+        <span>Thoát quản trị</span>
       </button>
     </div>
   );
@@ -58,10 +59,10 @@ export function AdminHeader({ onLogout, onOpenOrgTree }: AdminHeaderProps) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg sm:text-xl font-bold text-[#0072BC] tracking-tight leading-snug">
-                Trung tâm quản trị VTVL
+                {isLeader ? 'Quản trị tài khoản đơn vị' : 'Trung tâm quản trị VTVL'}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 shrink-0">
-                Quyền Admin
+                {isLeader ? 'Lãnh đạo đơn vị' : 'Quyền Admin'}
               </span>
             </div>
           </div>

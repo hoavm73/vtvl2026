@@ -227,6 +227,7 @@ export default function AdminPage() {
       <div className="max-w-[1680px] mx-auto w-full min-w-0 space-y-4">
         <header className="space-y-3 min-w-0">
           <AdminHeader
+            isLeader={isLeader}
             onLogout={handleLogout}
             onOpenOrgTree={isLeader ? undefined : () => setIsOrgTreeModalOpen(true)}
           />

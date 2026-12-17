@@ -17,6 +17,7 @@ import { getCurrentOperatorSession } from '@/services/telemetry/operator-session
 import { InlineSkeleton } from '@/components/ui/Skeleton';
 import { WorkbookReviewProgressStepper } from '@/components/workbooks/WorkbookReviewProgressStepper';
 import { WorkbookSubmissionHistoryCard } from '@/components/workbooks/WorkbookSubmissionHistoryCard';
+import { UnitDossierExportCard } from '@/components/workbooks/UnitDossierExportCard';
 
 function buildTcnsAuthHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -243,6 +244,7 @@ export function TcnsReviewDetailPanel({ unitCode, workbookId, activeTab, onSelec
             submissionCount={reviewMeta?.submissionCount}
             onViewFullHistory={() => onSelectTab('history')}
           />
+          <UnitDossierExportCard unitCode={unit.code} unitNameVi={unit.nameVi} />
         </div>
       )}
 

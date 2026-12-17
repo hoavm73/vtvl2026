@@ -8,6 +8,7 @@ import { formatCompactTime } from '@/components/overview/UnitMonitoringTypes';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { TimelineListSkeleton } from '@/components/ui/Skeleton';
 import { WorkbookSubmissionHistoryCard } from '@/components/workbooks/WorkbookSubmissionHistoryCard';
+import { UnitDossierExportCard } from '@/components/workbooks/UnitDossierExportCard';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
 
 function buildHistoryAuthHeaders(includeJson = false): Record<string, string> {
@@ -156,6 +157,7 @@ export function UnitWorkbookHistoryPanel({
           submissionCount={data.reviewMeta.submissionCount}
         />
       )}
+      <UnitDossierExportCard unitCode={unitInfo.code} unitNameVi={data?.unitNameVi || unitInfo.nameVi} />
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e2e8f0] pb-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <label htmlFor="history-source-filter" className="sr-only">Lọc theo nguồn lịch sử</label>

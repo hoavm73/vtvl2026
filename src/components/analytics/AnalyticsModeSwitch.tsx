@@ -32,7 +32,7 @@ export function AnalyticsModeSwitch({ mode, sheetKey, onModeChange, onSheetChang
         <div role="tablist" aria-label="Chọn biểu" className="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5">
           {SHEET_ANALYTICS_CONFIG.map((s) => {
             const active = s.key === sheetKey;
-            const [num, name] = s.label.split('. ');
+            const [num] = s.label.split('. ');
             return (
               <button
                 key={s.key}
@@ -45,7 +45,7 @@ export function AnalyticsModeSwitch({ mode, sheetKey, onModeChange, onSheetChang
                   active ? 'bg-[#006cee] border-[#006cee] text-white' : 'bg-white border-[#d8e3ef] text-[#20446c] hover:bg-[#eef5ff]'
                 }`}
               >
-                <span className={active ? 'text-white/80' : 'text-[#476885]'}>{num}.</span> {name.split('_')[0]}
+                <span className={active ? 'text-white/80' : 'text-[#476885]'}>{num}.</span> {s.key}
               </button>
             );
           })}

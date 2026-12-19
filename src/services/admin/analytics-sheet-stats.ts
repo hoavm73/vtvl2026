@@ -6,17 +6,11 @@ import {
 import type { AnalyticsColumnStat, AnalyticsSheetStat } from '@/types/bgh-analytics';
 
 type Row = Record<string, unknown>;
-const MAX_CAT_TOP = 18;
-const MAX_TEXT_DUP_TOP = 12;
-const MAX_TEXT_SAMPLE = 6;
-const MAX_VAL_LEN = 64;
+const MAX_CAT_TOP = 25;
+const MAX_TEXT_DUP_TOP = 15;
+const MAX_TEXT_SAMPLE = 10;
 
 const isBlank = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
-
-function cleanLabel(raw: unknown): string {
-  const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  return s.length > MAX_VAL_LEN ? `${s.slice(0, MAX_VAL_LEN - 1)}…` : s;
-}
 
 function parseFiniteNum(v: unknown): number | null {
   if (isBlank(v)) return null;
@@ -43,8 +37,9 @@ function buildColumnStat(rows: Row[], col: SheetColumnAnalyticsMeta): AnalyticsC
     const raw = r[col.field];
     if (isBlank(raw)) continue;
     filled += 1;
-    const rawTrim = String(raw).replace(/\s+/g, ' ').trim();
-    exactSet.add(rawTrim);
+    // Giữ nguyên văn nội dung chuỗi trong CSDL (chỉ bỏ khoảng trắng thừa ở 2 đầu, tuyệt đối không cắt ngắn hay biến đổi từ ngữ).
+    const verbatim = String(raw).trim();
+    exactSet.add(verbatim);
 
     if (col.kind === 'number') {
       const n = parseFiniteNum(raw);
@@ -61,13 +56,12 @@ function buildColumnStat(rows: Row[], col: SheetColumnAnalyticsMeta): AnalyticsC
     }
 
     if (col.kind === 'text') {
-      if (rawTrim.length > 100) lenBuckets['Chi tiết (>100 ký tự)'] += 1;
-      else if (rawTrim.length >= 30) lenBuckets['Đầy đủ (30–100 ký tự)'] += 1;
+      if (verbatim.length > 100) lenBuckets['Chi tiết (>100 ký tự)'] += 1;
+      else if (verbatim.length >= 30) lenBuckets['Đầy đủ (30–100 ký tự)'] += 1;
       else lenBuckets['Ngắn (<30 ký tự)'] += 1;
     }
 
-    const label = cleanLabel(rawTrim);
-    freq.set(label, (freq.get(label) || 0) + 1);
+    freq.set(verbatim, (freq.get(verbatim) || 0) + 1);
   }
 
   const empty = rows.length - filled;
@@ -103,7 +97,7 @@ function buildColumnStat(rows: Row[], col: SheetColumnAnalyticsMeta): AnalyticsC
   return base;
 }
 
-/** Thống kê chỉ-đọc theo từng biểu & toàn bộ tiêu đề cột của 1 đơn vị (không ghi CSDL). */
+/** Thống kê chỉ-đọc nguyên văn theo từng biểu & toàn bộ tiêu đề cột của 1 đơn vị (không ghi CSDL). */
 export function buildSheetStats(data: Record<string, Row[]> | undefined): Record<string, AnalyticsSheetStat> {
   const out: Record<string, AnalyticsSheetStat> = {};
   for (const cfg of SHEET_ANALYTICS_CONFIG) {

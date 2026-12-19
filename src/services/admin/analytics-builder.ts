@@ -1,9 +1,10 @@
 import { HCMUTE_UNITS, UNIT_GROUPS } from '@/configs/hcmute-units';
 import { findPl1Item } from '@/configs/hcmute-pl1-builder';
+import type { HcmuteUnit } from '@/types/vtvl';
 import { getTicketsByUnit } from '@/services/storage/server-ticket-store';
-import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
+import { getAllActiveServerWorkbooks, type ServerWorkbook } from '@/services/storage/server-workbook-store';
 import { getAuditLogs } from '@/services/storage/server-audit-store';
-import { toCanonicalStatus } from '@/types/staff-ticket';
+import { toCanonicalStatus, type StaffWorkTicket } from '@/types/staff-ticket';
 import {
   computeUnitProgressStage,
   deriveReviewMetaFromWorkbook,
@@ -21,26 +22,16 @@ const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const round = (n: number, d = 1): number => Math.round(n * 10 ** d) / 10 ** d;
+const r2 = (n: number): number => Math.round(n * 100) / 100;
 const str = (v: unknown): string => String(v ?? '').trim();
 
 function classifyVtvl(code: string, group4: string): AnalyticsVtvlRow['group'] {
   const u = code.toUpperCase();
   const g = group4.toLowerCase();
-  if (u.includes('.QL') || g.includes('quản lý')) return 'ql';
-  if (u.includes('.PV') || g.includes('phục vụ')) return 'pv';
-  if (u.includes('.HT') || g.includes('hỗ trợ')) return 'ht';
+  if (u.includes('.QL') || /^QL\d/i.test(u) || g.includes('quản lý')) return 'ql';
+  if (u.includes('.PV') || /^PV\d/i.test(u) || g.includes('phục vụ')) return 'pv';
+  if (u.includes('.HT') || /^HT\d/i.test(u) || g.includes('hỗ trợ')) return 'ht';
   return 'cm';
-}
-
-function normalizePersonnelType(raw: string): string {
-  const t = raw.trim();
-  if (!t) return 'Chưa phân loại';
-  if (/^hđlđ$/i.test(t) || /hợp đồng lao động/i.test(t)) return 'Hợp đồng lao động';
-  if (/khoán/i.test(t)) return 'Hợp đồng khoán việc';
-  if (/thuê/i.test(t)) return 'Thuê dịch vụ';
-  if (/viên chức/i.test(t)) return 'Viên chức';
-  return t;
 }
 
 function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
@@ -49,6 +40,7 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   const c3 = sheet('C3');
   const d1 = sheet('D1');
   const b1 = sheet('B1');
+  const b2 = sheet('B2');
   const a2 = sheet('A2');
 
   const vtvlMap = new Map<string, AnalyticsVtvlRow>();
@@ -59,9 +51,9 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     const code = str(r.maVtvl);
     if (!code) continue;
     const pl1 = findPl1Item(code);
+    // Giữ nguyên văn tên VTVL và nhóm VTVL lưu trong C1 (nếu ô trống mới tra danh mục chuẩn PL1).
     vtvlMap.set(code.toUpperCase(), makeRow(code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true));
   }
-  // VTVL xuất hiện ở A2/B1/C3/D1 nhưng chưa khai tại C1 vẫn được thống kê (đánh dấu ngoài C1) để lộ sai lệch dữ liệu.
   const ensure = (rawCode: unknown): AnalyticsVtvlRow | null => {
     const code = str(rawCode);
     if (!code) return null;
@@ -69,18 +61,18 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     let v = vtvlMap.get(key);
     if (!v) {
       const pl1 = findPl1Item(code);
-      v = makeRow(code, `${pl1?.positionName || code} (chưa có tại C1)`, pl1?.vtvlGroup4 || '', false);
+      v = makeRow(code, pl1?.positionName || code, pl1?.vtvlGroup4 || '', false);
       vtvlMap.set(key, v);
     }
     return v;
   };
   for (const r of c3) {
     const v = ensure(r.maVtvl);
-    if (v) v.needed = round(v.needed + num(r.nguoiCanBoTri), 2);
+    if (v) v.needed = r2(v.needed + num(r.nguoiCanBoTri));
   }
   for (const r of b1) {
     const v = ensure(r.maVtvl);
-    if (v) v.b1Hours = round(v.b1Hours + num(r.gioTong));
+    if (v) v.b1Hours = r2(v.b1Hours + num(r.gioTong));
   }
   for (const r of a2) {
     const v = ensure(r.maVtvl);
@@ -100,8 +92,9 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     }
     if (staffKeys.has(key)) return;
     staffKeys.add(key);
-    const t = normalizePersonnelType(str(r.loaiNhanLuc));
-    personnelTypes[t] = (personnelTypes[t] || 0) + 1;
+    // Giữ nguyên văn 100% giá trị cột Loại nhân lực lưu trong CSDL (không chuẩn hóa/đổi từ ngữ).
+    const rawType = str(r.loaiNhanLuc) || '(Trống)';
+    personnelTypes[rawType] = (personnelTypes[rawType] || 0) + 1;
   });
   for (const [vt, set] of staffPerVtvl) {
     const v = ensure(vt);
@@ -117,22 +110,32 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     const rows = d2.filter((r) => str(r.nam) === year);
     return {
       year,
-      need: round(rows.reduce((s, r) => s + num(r.soNguoiCanBoTri), 0), 2),
-      available: round(rows.reduce((s, r) => s + num(r.soNguoiCoTheBoTri), 0), 2)
+      need: r2(rows.reduce((s, r) => s + num(r.soNguoiCanBoTri), 0)),
+      available: r2(rows.reduce((s, r) => s + num(r.soNguoiCoTheBoTri), 0))
     };
   });
 
-  const b2NetHours = round(sheet('B2').reduce((s, r) => s + num(r.gioTacDongRong ?? r.gioGiam), 0));
-  const staffNeeded = round(c3.reduce((s, r) => s + num(r.nguoiCanBoTri), 0), 2);
+  const b1Hours = r2(b1.reduce((s, r) => s + num(r.gioTong), 0));
+  const b2ReducedHours = r2(b2.reduce((s, r) => {
+    const hasSplit = r.gioGiamSoHoa !== undefined || r.gioGiamThue !== undefined;
+    return s + (hasSplit ? num(r.gioGiamSoHoa) + num(r.gioGiamThue) : Math.max(0, -num(r.gioGiam)));
+  }, 0));
+  const b2NewWorkHours = r2(b2.reduce((s, r) => s + num(r.gioViecMoi ?? r.gioMoi), 0));
+  const b2NetHours = r2(b2.reduce((s, r) => s + num(r.gioTacDongRong ?? r.gioGiam), 0));
+  const staffCurrent = staffKeys.size;
+  const staffNeeded = r2(c3.reduce((s, r) => s + num(r.nguoiCanBoTri), 0));
 
   return {
     missionCount: sheet('A1').length,
     taskCount: a2.length,
     vtvlCount: c1.filter((r) => str(r.maVtvl)).length,
     vtvlByGroup,
-    staffCurrent: staffKeys.size,
+    staffCurrent,
     staffNeeded,
-    b1Hours: round(b1.reduce((s, r) => s + num(r.gioTong), 0)),
+    b1Hours,
+    b1HoursPerStaff: staffCurrent > 0 ? r2(b1Hours / staffCurrent) : 0,
+    b2ReducedHours,
+    b2NewWorkHours,
     b2NetHours,
     personnelTypes,
     forecast,
@@ -140,9 +143,35 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   };
 }
 
-/** Tổng hợp chỉ-đọc toàn bộ 39 đơn vị từ bộ nhớ đệm workbook + phiếu (không ghi CSDL). */
-export function buildBghAnalyticsPayload(): AnalyticsPayload {
-  const wbByUnit = new Map(getAllActiveServerWorkbooks().map((w) => [w.unitId.toUpperCase(), w]));
+/** Tổng hợp chỉ-đọc nguyên văn từ danh sách đơn vị & bảng tính PostgreSQL (không ghi CSDL). */
+export function buildBghAnalyticsPayload(opts?: {
+  units?: HcmuteUnit[];
+  workbooks?: ServerWorkbook[];
+  tickets?: StaffWorkTicket[] | null;
+  source?: 'postgresql' | 'local';
+}): AnalyticsPayload {
+  const unitCatalog = opts?.units?.length ? opts.units : HCMUTE_UNITS;
+  const activeWorkbooks = opts?.workbooks ?? getAllActiveServerWorkbooks();
+  const ticketsByUnitMap = opts?.tickets
+    ? (() => {
+        const map = new Map<string, StaffWorkTicket[]>();
+        for (const t of opts.tickets) {
+          const uc = (t.unitCode || '').trim().toUpperCase();
+          const list = map.get(uc) || [];
+          list.push(t);
+          map.set(uc, list);
+        }
+        return map;
+      })()
+    : null;
+  const wbByUnit = new Map<string, ServerWorkbook>();
+  for (const w of activeWorkbooks) {
+    if (w.isDeleted) continue;
+    const uc = w.unitId.toUpperCase();
+    const prev = wbByUnit.get(uc);
+    if (!prev || (w.currentRevision || 0) >= (prev.currentRevision || 0)) wbByUnit.set(uc, w);
+  }
+
   const reviewLogs = getAuditLogs({ actions: REVIEW_ACTION_SET, limit: 3000 });
   const logsByUnit = new Map<string, typeof reviewLogs>();
   for (const log of reviewLogs) {
@@ -152,10 +181,11 @@ export function buildBghAnalyticsPayload(): AnalyticsPayload {
     logsByUnit.set(uc, list);
   }
 
-  const units: AnalyticsUnitRow[] = HCMUTE_UNITS.map((unit) => {
+  const units: AnalyticsUnitRow[] = unitCatalog.map((unit) => {
     const uc = unit.code.toUpperCase();
     const wb = wbByUnit.get(uc);
-    const tickets = getTicketsByUnit(unit.code, true).filter((t) => !t.isTestData && !t.isArchived);
+    const rawUnitTickets = ticketsByUnitMap ? (ticketsByUnitMap.get(uc) || []) : getTicketsByUnit(unit.code, true);
+    const tickets = rawUnitTickets.filter((t) => !t.isTestData && !t.isArchived);
     const tk = { total: tickets.length, draft: 0, pending: 0, changes: 0, approved: 0 };
     let merged = 0;
     for (const t of tickets) {
@@ -170,11 +200,11 @@ export function buildBghAnalyticsPayload(): AnalyticsPayload {
     const m = buildWorkbookMetrics(wb?.data as Record<string, Row[]> | undefined);
     const sm = buildSheetMetrics(wb?.data as Record<string, Row[]> | undefined);
     const tm = buildTicketMetrics(tickets);
-    const populated = wb?.data
+    const corePopulated = wb?.data
       ? ['A1', 'A2', 'B1', 'B2_CT', 'B2', 'C1', 'C2', 'C3', 'D1', 'D2'].filter((k) => ((wb.data as Record<string, unknown[]>)[k] || []).length > 0).length
       : 0;
     const { progressPercent } = computeUnitProgressStage({
-      mergedCount: merged, populatedSheetsCount: populated, approvedCount: tk.approved,
+      mergedCount: merged, populatedSheetsCount: corePopulated, approvedCount: tk.approved,
       submittedCount: tk.pending, changesRequestedCount: tk.changes, draftCount: tk.draft
     });
     const meta = deriveReviewMetaFromWorkbook(wb, logsByUnit.get(uc) || []);
@@ -191,12 +221,12 @@ export function buildBghAnalyticsPayload(): AnalyticsPayload {
       ...sm,
       ...tm,
       sheetStats: buildSheetStats(wb?.data as Record<string, Row[]> | undefined),
-      gap: round(m.staffCurrent - m.staffNeeded, 2),
+      gap: r2(m.staffCurrent - m.staffNeeded),
       tickets: tk,
       errorCount: wb ? summarizeErrorCountFromWorkbookData(wb.data) : 0,
       lastUpdatedAt: wb?.updatedAt || null
     };
   });
 
-  return { generatedAt: new Date().toISOString(), units };
+  return { generatedAt: new Date().toISOString(), source: opts?.source || 'local', units };
 }

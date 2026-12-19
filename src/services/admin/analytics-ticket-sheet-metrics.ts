@@ -7,13 +7,13 @@ const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const r1 = (n: number) => Math.round(n * 10) / 10;
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export const ANALYTICS_SHEET_KEYS = ['A1', 'A2', 'B1', 'B2_CT', 'B2', 'C1', 'C2', 'C3', 'D1', 'DU_BAO', 'D2'] as const;
+export const ANALYTICS_SHEET_KEYS = ['A1', 'A2', 'C1', 'B1', 'B2_CT', 'B2', 'C2', 'C3', 'D1', 'DU_BAO', 'D2', 'DM_SP'] as const;
 
 const K_DEFAULT_LABELS = ['A2 ↔ A1', 'B1 ↔ C1', 'B1 cảnh báo', 'B2_CT ↔ B1', 'D1 ↔ C1', 'C3 ↔ D2'];
 
-/** Phân tích chỉ-đọc phiếu công việc của 1 đơn vị: người kê khai, nhiệm vụ, giờ khai, phiên bản. */
+/** Phân tích chỉ-đọc phiếu công việc của 1 đơn vị (giữ nguyên văn tên người kê khai, mã nhiệm vụ, số lẻ giờ). */
 export function buildTicketMetrics(tickets: StaffWorkTicket[]) {
   const owners = new Map<string, AnalyticsOwnerRow>();
   const byMission = new Map<string, number>();
@@ -30,29 +30,30 @@ export function buildTicketMetrics(tickets: StaffWorkTicket[]) {
     if (t.isMergedToB1B2) merged++;
     if ((t.currentVersionNo || 1) > 1) revised++;
 
-    const key = String(t.ownerEmail || t.ownerName || 'Chưa rõ').trim().toLowerCase();
-    const o = owners.get(key) || { name: String(t.ownerName || t.ownerEmail || 'Chưa rõ').trim(), count: 0, approved: 0, hours: 0 };
+    const rawOwner = String(t.ownerName || t.ownerEmail || '(Trống)').trim();
+    const key = String(t.ownerEmail || rawOwner).trim().toLowerCase();
+    const o = owners.get(key) || { name: rawOwner, count: 0, approved: 0, hours: 0 };
     o.count += 1;
     if (canon === 'approved') o.approved += 1;
-    o.hours = r1(o.hours + h);
+    o.hours = r2(o.hours + h);
     owners.set(key, o);
 
-    const nv = String(t.maNhiemVu || '').trim() || 'Chưa gắn NV';
+    const nv = String(t.maNhiemVu || '').trim() || '(Trống)';
     byMission.set(nv, (byMission.get(nv) || 0) + 1);
   }
 
   return {
     ticketOwners: owners.size,
-    topOwners: Array.from(owners.values()).sort((a, b) => b.count - a.count).slice(0, 15),
+    topOwners: Array.from(owners.values()).sort((a, b) => b.count - a.count).slice(0, 20),
     ticketsByMission: Array.from(byMission.entries()).map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
-    ticketHours: Math.round(hours),
-    approvedTicketHours: Math.round(approvedHours),
+    ticketHours: r2(hours),
+    approvedTicketHours: r2(approvedHours),
     mergedCount: merged,
     revisedCount: revised
   };
 }
 
-/** Phân tích chỉ-đọc bảng biểu: số dòng từng biểu và 6 chỉ tiêu kiểm tra chéo K_KiemTra. */
+/** Phân tích chỉ-đọc 12 bảng biểu và 6 chỉ tiêu kiểm tra chéo K_KiemTra nguyên văn từ CSDL. */
 export function buildSheetMetrics(data: Record<string, Row[]> | undefined) {
   const sheetRows: Record<string, number> = {};
   for (const k of ANALYTICS_SHEET_KEYS) sheetRows[k] = Array.isArray(data?.[k]) ? data![k].length : 0;

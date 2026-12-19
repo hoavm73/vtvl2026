@@ -67,6 +67,9 @@ export interface AnalyticsUnitRow {
   staffNeeded: number;
   gap: number;
   b1Hours: number;
+  b1HoursPerStaff: number;
+  b2ReducedHours: number;
+  b2NewWorkHours: number;
   b2NetHours: number;
   personnelTypes: Record<string, number>;
   tickets: { total: number; draft: number; pending: number; changes: number; approved: number };
@@ -89,6 +92,7 @@ export interface AnalyticsUnitRow {
 
 export interface AnalyticsPayload {
   generatedAt: string;
+  source: 'postgresql' | 'local';
   units: AnalyticsUnitRow[];
 }
 

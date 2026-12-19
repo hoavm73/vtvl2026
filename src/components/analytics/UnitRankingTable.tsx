@@ -1,53 +1,191 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpDown, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { REVIEW_STATUS_ORDER } from '@/types/bgh-analytics';
 import { formatNumber } from './charts/ChartCard';
+import type { HotspotFilter } from './analytics-aggregate';
 
-/** Bảng tổng hợp gọn theo đơn vị — nhấp tên đơn vị để chuyển sang phân tích chi tiết. */
-export function UnitRankingTable({ units, onSelect }: { units: AnalyticsUnitRow[]; onSelect: (code: string) => void }) {
-  const rows = [...units].sort((a, b) => b.progressPercent - a.progressPercent);
+type SortKey = 'unitCode' | 'progressPercent' | 'vtvlCount' | 'staffCurrent' | 'staffNeeded' | 'gap' | 'b1Hours' | 'b1HoursPerStaff' | 'b2NetHours' | 'errorCount';
+
+const HOTSPOT_TABS: Array<{ key: HotspotFilter; label: string }> = [
+  { key: 'all', label: 'Tất cả đơn vị' },
+  { key: 'not_submitted', label: 'Chưa gửi hồ sơ' },
+  { key: 'shortage', label: 'Thiếu nhân lực' },
+  { key: 'errors', label: 'Còn cảnh báo / lỗi K' },
+  { key: 'backlog', label: 'Tồn đọng phiếu' }
+];
+
+function matchesHotspot(u: AnalyticsUnitRow, h: HotspotFilter): boolean {
+  if (h === 'not_submitted') return u.reviewStatus === 'chua_gui';
+  if (h === 'shortage') return u.gap < 0;
+  if (h === 'errors') return u.errorCount > 0 || u.kChecks.some((k) => k.hasData && !k.pass);
+  if (h === 'backlog') return u.tickets.pending + u.tickets.changes > 0;
+  return true;
+}
+
+/** Bảng tổng hợp toàn chiều ngang cho BGH — lọc điểm nóng, sắp xếp đa cột và mở thẳng dữ liệu gốc. */
+export function UnitRankingTable({
+  units,
+  hotspot = 'all',
+  onHotspotChange,
+  onSelect
+}: {
+  units: AnalyticsUnitRow[];
+  hotspot?: HotspotFilter;
+  onHotspotChange?: (h: HotspotFilter) => void;
+  onSelect: (code: string) => void;
+}) {
+  const [sortKey, setSortKey] = useState<SortKey>('progressPercent');
+  const [asc, setAsc] = useState(false);
+
+  const toggleSort = (k: SortKey) => {
+    if (sortKey === k) setAsc((p) => !p);
+    else {
+      setSortKey(k);
+      setAsc(k === 'unitCode' || k === 'gap');
+    }
+  };
+
+  const rows = useMemo(() => {
+    const filtered = units.filter((u) => matchesHotspot(u, hotspot));
+    return [...filtered].sort((a, b) => {
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      const cmp = typeof av === 'string' && typeof bv === 'string' ? av.localeCompare(bv, 'vi') : Number(av) - Number(bv);
+      return asc ? cmp : -cmp;
+    });
+  }, [units, hotspot, sortKey, asc]);
+
+  const thBtn = (k: SortKey, label: string, align: 'left' | 'right' = 'right') => (
+    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-2 whitespace-nowrap`}>
+      <button
+        type="button"
+        onClick={() => toggleSort(k)}
+        className={`inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#476885]'}`}
+      >
+        <span>{label}</span>
+        <ArrowUpDown className="w-3 h-3 opacity-70" />
+      </button>
+    </th>
+  );
+
   return (
-    <div className="max-h-[360px] overflow-auto -mx-1">
-      <table className="w-full text-[11.5px] border-collapse">
-        <thead className="sticky top-0 bg-white z-[1]">
-          <tr className="text-[#476885] border-b border-[#e2e8f0]">
-            <th className="text-left font-semibold py-1.5 px-1.5">Đơn vị</th>
-            <th className="text-left font-semibold py-1.5 px-1.5">Thẩm định</th>
-            <th className="text-right font-semibold py-1.5 px-1.5">VTVL</th>
-            <th className="text-right font-semibold py-1.5 px-1.5">Hiện có</th>
-            <th className="text-right font-semibold py-1.5 px-1.5">Nhu cầu</th>
-            <th className="text-right font-semibold py-1.5 px-1.5">Chênh</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#eef2f7]">
-          {rows.map((u) => {
-            const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
-            return (
-              <tr key={u.unitCode} className="hover:bg-[#f5f9ff]">
-                <td className="py-1.5 px-1.5">
-                  <button type="button" onClick={() => onSelect(u.unitCode)} title={u.unitNameVi} className="font-bold text-[#006cee] hover:underline cursor-pointer">
-                    {u.unitCode}
-                  </button>
-                </td>
-                <td className="py-1.5 px-1.5 whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1.5 text-[#20446c]">
-                    <span className="w-2 h-2 rounded-full" style={{ background: st?.color || '#cbd5e1' }} />
-                    {u.reviewStatusLabel}
-                  </span>
-                </td>
-                <td className="py-1.5 px-1.5 text-right tabular-nums text-[#004776]">{u.vtvlCount}</td>
-                <td className="py-1.5 px-1.5 text-right tabular-nums text-[#004776]">{u.staffCurrent}</td>
-                <td className="py-1.5 px-1.5 text-right tabular-nums text-[#004776]">{formatNumber(u.staffNeeded)}</td>
-                <td className={`py-1.5 px-1.5 text-right tabular-nums font-bold ${u.gap < 0 ? 'text-[#b42318]' : u.gap > 0 ? 'text-[#13653f]' : 'text-[#476885]'}`}>
-                  {u.gap > 0 ? '+' : ''}{formatNumber(u.gap)}
-                </td>
+    <div className="space-y-2.5">
+      {onHotspotChange && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+            {HOTSPOT_TABS.map((t) => {
+              const count = units.filter((u) => matchesHotspot(u, t.key)).length;
+              const active = hotspot === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => onHotspotChange(t.key)}
+                  className={`h-7 px-2.5 rounded-full border font-semibold cursor-pointer transition-colors ${
+                    active ? 'bg-[#006cee] border-[#006cee] text-white' : 'bg-white border-[#d8e3ef] text-[#20446c] hover:bg-[#eef5ff]'
+                  }`}
+                >
+                  {t.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] text-[#476885]">Bấm mã đơn vị để lọc Dashboard · bấm biểu tượng cuối dòng để mở dữ liệu gốc</span>
+        </div>
+      )}
+
+      <div className="max-h-[460px] overflow-auto border border-[#eef2f7] rounded-[10px]">
+        <table className="w-full text-[12px] border-collapse">
+          <thead className="sticky top-0 bg-[#f8fafc] z-[1] border-b border-[#e2e8f0]">
+            <tr>
+              {thBtn('unitCode', 'Đơn vị', 'left')}
+              <th className="text-left font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Thẩm định</th>
+              {thBtn('progressPercent', 'Tiến độ')}
+              {thBtn('vtvlCount', 'VTVL (C1)')}
+              {thBtn('staffCurrent', 'Hiện có (D1)')}
+              {thBtn('staffNeeded', 'Nhu cầu (C3)')}
+              {thBtn('gap', 'Chênh lệch')}
+              {thBtn('b1Hours', 'Giờ B1')}
+              {thBtn('b1HoursPerStaff', 'Giờ B1/người')}
+              {thBtn('b2NetHours', 'Tác động B2')}
+              <th className="text-right font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Phiếu duyệt</th>
+              {thBtn('errorCount', 'Cảnh báo')}
+              <th className="text-center font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Gốc</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#eef2f7] bg-white">
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={13} className="py-8 text-center text-[#476885]">Không có đơn vị nào thuộc nhóm lọc này.</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ) : (
+              rows.map((u) => {
+                const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
+                return (
+                  <tr key={u.unitCode} className="hover:bg-[#f5f9ff]">
+                    <td className="py-2 px-2 max-w-[240px]">
+                      <button type="button" onClick={() => onSelect(u.unitCode)} title={u.unitNameVi} className="text-left group cursor-pointer">
+                        <span className="font-bold text-[#006cee] group-hover:underline">[{u.unitCode}]</span>{' '}
+                        <span className="text-[#004776] font-medium">{u.unitNameVi}</span>
+                      </button>
+                    </td>
+                    <td className="py-2 px-2 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 text-[#20446c]">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: st?.color || '#cbd5e1' }} />
+                        {u.reviewStatusLabel}
+                      </span>
+                    </td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776] whitespace-nowrap">
+                      <strong>{u.progressPercent}%</strong> <span className="text-[#476885] text-[11px]">({u.populatedSheets}/12)</span>
+                    </td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.vtvlCount)}</td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.staffCurrent)}</td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.staffNeeded)}</td>
+                    <td className={`py-2 px-2 text-right tabular-nums font-bold ${u.gap < 0 ? 'text-[#b42318]' : u.gap > 0 ? 'text-[#13653f]' : 'text-[#476885]'}`}>
+                      {u.gap > 0 ? '+' : ''}{formatNumber(u.gap)}
+                    </td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.b1Hours)}</td>
+                    <td className={`py-2 px-2 text-right tabular-nums font-semibold ${u.b1HoursPerStaff > 1904 ? 'text-[#b42318]' : u.b1HoursPerStaff > 0 && u.b1HoursPerStaff < 1200 ? 'text-[#8f4f00]' : 'text-[#004776]'}`}>
+                      {u.staffCurrent > 0 ? formatNumber(u.b1HoursPerStaff) : '—'}
+                    </td>
+                    <td className={`py-2 px-2 text-right tabular-nums font-semibold ${u.b2NetHours < 0 ? 'text-[#13653f]' : u.b2NetHours > 0 ? 'text-[#8f4f00]' : 'text-[#476885]'}`}>
+                      {u.b2NetHours > 0 ? '+' : ''}{formatNumber(u.b2NetHours)}
+                    </td>
+                    <td className="py-2 px-2 text-right tabular-nums text-[#004776] whitespace-nowrap">
+                      {formatNumber(u.tickets.approved)}/{formatNumber(u.tickets.total)}
+                    </td>
+                    <td className={`py-2 px-2 text-right tabular-nums font-bold ${u.errorCount > 0 ? 'text-[#b42318]' : 'text-[#13653f]'}`}>
+                      {formatNumber(u.errorCount)}
+                    </td>
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`}
+                          title={`Mở bảng tính gốc đơn vị ${u.unitCode}`}
+                          className="p-1 rounded-md text-[#0072BC] hover:bg-[#e8f2ff]"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                        </Link>
+                        <Link
+                          href={`/admin/tham-dinh?unit=${encodeURIComponent(u.unitCode)}`}
+                          title={`Mở hồ sơ thẩm định đơn vị ${u.unitCode}`}
+                          className="p-1 rounded-md text-[#004776] hover:bg-[#e8f2ff]"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

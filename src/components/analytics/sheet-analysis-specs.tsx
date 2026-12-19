@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { findSheetAnalyticsConfig, getSheetColumnsMeta } from '@/configs/analytics-sheet-config';
+import { findSheetAnalyticsConfig, getSheetColumnsMeta, type SheetColumnAnalyticsMeta } from '@/configs/analytics-sheet-config';
 import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { DonutChart } from './charts/DonutChart';
 import { HorizontalBarChart } from './charts/HorizontalBarChart';
@@ -16,10 +16,11 @@ export function buildSheetAnalysis(params: {
   selectedUnit: AnalyticsUnitRow | null;
   sheetKey: string;
   colFilter: string;
+  showEmptyCols: boolean;
   onSelect: (code: string) => void;
   onSelectColumn: (field: string) => void;
-}): { kpis: KpiTile[]; charts: ChartSpec[] } {
-  const { units, selectedUnit, sheetKey, colFilter, onSelect, onSelectColumn } = params;
+}): { kpis: KpiTile[]; charts: ChartSpec[]; emptyCols: SheetColumnAnalyticsMeta[] } {
+  const { units, selectedUnit, sheetKey, colFilter, showEmptyCols, onSelect, onSelectColumn } = params;
   const cfg = findSheetAnalyticsConfig(sheetKey);
   const columns = getSheetColumnsMeta(sheetKey);
   const statOf = (u: AnalyticsUnitRow) => u.sheetStats?.[sheetKey] || EMPTY_SHEET_STAT;
@@ -28,7 +29,7 @@ export function buildSheetAnalysis(params: {
 
   const focusedCol = colFilter !== 'ALL' ? columns.find((c) => c.field === colFilter) : undefined;
   if (focusedCol) {
-    return buildSingleColumnFocus({
+    const res = buildSingleColumnFocus({
       sheetKey,
       sheetLabel: cfg.label,
       col: focusedCol,
@@ -37,6 +38,7 @@ export function buildSheetAnalysis(params: {
       selectedUnit,
       onSelectUnit: onSelect
     });
+    return { ...res, emptyCols: [] };
   }
 
   const withData = units.filter((u) => statOf(u).rows > 0).length;
@@ -58,7 +60,7 @@ export function buildSheetAnalysis(params: {
     if (!cm) continue;
     const sum = st.cols[f]?.sum || 0;
     const val = cm.discreteNumber
-      ? formatNumber(st.cols[f]?.filled ? Math.round((sum / st.cols[f].filled) * 10) / 10 : 0)
+      ? formatNumber(st.cols[f]?.filled ? Math.round((sum / st.cols[f].filled) * 100) / 100 : 0)
       : formatNumber(sum);
     kpis.push({
       key: `num-${f}`,
@@ -140,11 +142,15 @@ export function buildSheetAnalysis(params: {
     });
   }
 
+  const populatedCols = columns.filter((c) => (st.cols[c.field]?.filled || 0) > 0);
+  const emptyCols = columns.filter((c) => (st.cols[c.field]?.filled || 0) === 0);
+  const visibleColumns = showEmptyCols || populatedCols.length === 0 ? columns : populatedCols;
+
   charts.push(
     ...buildAllColumnCards({
       sheetKey,
       sheetLabel: cfg.label,
-      columns,
+      columns: visibleColumns,
       merged: st,
       units,
       selectedUnit,
@@ -152,5 +158,5 @@ export function buildSheetAnalysis(params: {
     })
   );
 
-  return { kpis: kpis.slice(0, 6), charts };
+  return { kpis: kpis.slice(0, 6), charts, emptyCols: populatedCols.length > 0 ? emptyCols : [] };
 }

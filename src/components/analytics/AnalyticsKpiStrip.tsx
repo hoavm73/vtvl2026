@@ -12,6 +12,8 @@ export interface KpiTile {
   tone: 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'navy';
   icon: 'unit' | 'vtvl' | 'staff' | 'need' | 'gap' | 'ticket';
   progress?: number;
+  onClick?: () => void;
+  active?: boolean;
 }
 
 const TONE: Record<KpiTile['tone'], { wash: string; icon: string; bar: string }> = {
@@ -31,8 +33,15 @@ export function AnalyticsKpiStrip({ tiles, loading }: { tiles: KpiTile[]; loadin
       {tiles.map((t) => {
         const Icon = ICONS[t.icon];
         const tone = TONE[t.tone];
+        const Tag = t.onClick ? 'button' : 'div';
         return (
-          <div key={t.key} className={`p-3.5 sm:p-4 bg-gradient-to-br ${tone.wash} min-w-0`}>
+          <Tag
+            key={t.key}
+            {...(t.onClick ? { type: 'button' as const, onClick: t.onClick } : {})}
+            className={`p-3.5 sm:p-4 bg-gradient-to-br ${tone.wash} min-w-0 text-left transition-shadow ${
+              t.onClick ? 'cursor-pointer hover:brightness-[0.985]' : ''
+            } ${t.active ? 'ring-2 ring-inset ring-[#006cee]' : ''}`}
+          >
             <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#476885]">
               <Icon className={`w-3.5 h-3.5 shrink-0 ${tone.icon}`} />
               <span className="truncate">{t.label}</span>
@@ -48,7 +57,7 @@ export function AnalyticsKpiStrip({ tiles, loading }: { tiles: KpiTile[]; loadin
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(Math.max(t.progress, 0), 100)}%`, background: tone.bar }} />
               </div>
             )}
-          </div>
+          </Tag>
         );
       })}
     </div>

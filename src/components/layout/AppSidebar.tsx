@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Building2, ClipboardCheck, FileSpreadsheet, FileText, ShieldCheck,
-  BookOpen, Home, ChevronLeft, ChevronRight, ChevronDown, BarChart3, Network, Settings, Package
+  BookOpen, Home, ChevronLeft, ChevronRight, ChevronDown, BarChart3, Network, Settings, Package, PieChart
 } from 'lucide-react';
 import { OperatorSession } from '@/services/telemetry/operator-session';
 import { SidebarTechDocTree } from './SidebarTechDocTree';
@@ -32,6 +32,7 @@ const SIDEBAR_GROUPS: NavGroupDef[] = [
     groupTitle: 'Tổng quan',
     items: [
       { href: '/', label: 'Trang chủ tổng quan', icon: Home },
+      { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart, roles: ['admin'] },
       { href: '/?tab=unit-monitor', label: 'Theo dõi đơn vị', icon: BarChart3, roles: ['admin'] }
     ]
   },

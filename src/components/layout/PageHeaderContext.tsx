@@ -98,6 +98,9 @@ export function getDefaultBreadcrumbs(pathname: string): BreadcrumbItem[] {
   if (pathname.startsWith('/admin')) {
     return [{ label: 'Tổng quan', href: '/' }, { label: 'Quản trị hệ thống', icon: 'settings' }];
   }
+  if (pathname.startsWith('/thong-ke-dieu-hanh')) {
+    return [{ label: 'Tổng quan', href: '/' }, { label: 'Thống kê điều hành', icon: 'chart' }];
+  }
   if (pathname.startsWith('/huong-dan')) {
     return [{ label: 'Tổng quan', href: '/' }, { label: 'Hướng dẫn nghiệp vụ', icon: 'book' }];
   }

@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Building2, CheckCircle2, History, Clock, AlertTriangle, FileText, ArrowRight, BarChart3, LayoutDashboard
+  Building2, CheckCircle2, History, Clock, AlertTriangle, FileText, ArrowRight
 } from 'lucide-react';
+import { OverviewModeTabs } from '@/components/overview/OverviewModeTabs';
 import { OverviewWelcomeBanner } from '@/components/overview/OverviewWelcomeBanner';
 import { SchoolOverviewDashboard } from '@/components/overview/SchoolOverviewDashboard';
 import { UnitOverviewDashboard } from '@/components/overview/UnitOverviewDashboard';
@@ -135,43 +136,7 @@ export default function HomePage() {
       <OverviewWelcomeBanner session={operator} />
 
       {/* Thanh chuyển đổi Tab phẳng (Segmented control) dành riêng cho Phòng TCNS & Admin */}
-      {isTcnsOrAdmin && (
-        <div
-          role="tablist"
-          aria-label="Chế độ xem tổng quan"
-          className="inline-flex flex-wrap items-center gap-1 bg-[#e9f0f8] p-1 rounded-[10px]"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'overview'}
-            onClick={() => handleSwitchTab('overview')}
-            className={`h-9 px-3.5 sm:px-4 rounded-[8px] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006cee] focus-visible:ring-offset-1 ${
-              activeTab === 'overview'
-                ? 'bg-white text-[#004776]'
-                : 'text-[#20446c] hover:text-[#004776]'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4 stroke-[2] shrink-0" />
-            <span>Tổng quan toàn trường</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'unit-monitor'}
-            onClick={() => handleSwitchTab('unit-monitor')}
-            className={`h-9 px-3.5 sm:px-4 rounded-[8px] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006cee] focus-visible:ring-offset-1 ${
-              activeTab === 'unit-monitor'
-                ? 'bg-white text-[#004776]'
-                : 'text-[#20446c] hover:text-[#004776]'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4 stroke-[2] shrink-0" />
-            <span>Theo dõi đơn vị</span>
-          </button>
-        </div>
-      )}
+      {isTcnsOrAdmin && <OverviewModeTabs activeTab={activeTab} onSwitch={handleSwitchTab} />}
 
       {isTcnsOrAdmin && activeTab === 'unit-monitor' ? (
         <UnitMonitoringDashboard />

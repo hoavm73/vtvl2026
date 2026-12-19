@@ -1,0 +1,202 @@
+import { HCMUTE_UNITS, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { findPl1Item } from '@/configs/hcmute-pl1-builder';
+import { getTicketsByUnit } from '@/services/storage/server-ticket-store';
+import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
+import { getAuditLogs } from '@/services/storage/server-audit-store';
+import { toCanonicalStatus } from '@/types/staff-ticket';
+import {
+  computeUnitProgressStage,
+  deriveReviewMetaFromWorkbook,
+  REVIEW_ACTION_SET,
+  REVIEW_STATUS_LABELS,
+  summarizeErrorCountFromWorkbookData
+} from '@/services/workbooks/workbook-history-service';
+import type { AnalyticsPayload, AnalyticsUnitRow, AnalyticsVtvlRow } from '@/types/bgh-analytics';
+import { buildSheetMetrics, buildTicketMetrics } from './analytics-ticket-sheet-metrics';
+import { buildSheetStats } from './analytics-sheet-stats';
+
+type Row = Record<string, unknown>;
+const YEARS = ['2027', '2028', '2029', '2030', '2031'];
+const num = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+const round = (n: number, d = 1): number => Math.round(n * 10 ** d) / 10 ** d;
+const str = (v: unknown): string => String(v ?? '').trim();
+
+function classifyVtvl(code: string, group4: string): AnalyticsVtvlRow['group'] {
+  const u = code.toUpperCase();
+  const g = group4.toLowerCase();
+  if (u.includes('.QL') || g.includes('quản lý')) return 'ql';
+  if (u.includes('.PV') || g.includes('phục vụ')) return 'pv';
+  if (u.includes('.HT') || g.includes('hỗ trợ')) return 'ht';
+  return 'cm';
+}
+
+function normalizePersonnelType(raw: string): string {
+  const t = raw.trim();
+  if (!t) return 'Chưa phân loại';
+  if (/^hđlđ$/i.test(t) || /hợp đồng lao động/i.test(t)) return 'Hợp đồng lao động';
+  if (/khoán/i.test(t)) return 'Hợp đồng khoán việc';
+  if (/thuê/i.test(t)) return 'Thuê dịch vụ';
+  if (/viên chức/i.test(t)) return 'Viên chức';
+  return t;
+}
+
+function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
+  const sheet = (k: string): Row[] => (Array.isArray(data?.[k]) ? (data![k] as Row[]) : []);
+  const c1 = sheet('C1');
+  const c3 = sheet('C3');
+  const d1 = sheet('D1');
+  const b1 = sheet('B1');
+  const a2 = sheet('A2');
+
+  const vtvlMap = new Map<string, AnalyticsVtvlRow>();
+  const makeRow = (code: string, name: string, group4: string, inC1: boolean): AnalyticsVtvlRow => ({
+    code, name, group: classifyVtvl(code, group4), needed: 0, current: 0, b1Hours: 0, taskCount: 0, inC1
+  });
+  for (const r of c1) {
+    const code = str(r.maVtvl);
+    if (!code) continue;
+    const pl1 = findPl1Item(code);
+    vtvlMap.set(code.toUpperCase(), makeRow(code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true));
+  }
+  // VTVL xuất hiện ở A2/B1/C3/D1 nhưng chưa khai tại C1 vẫn được thống kê (đánh dấu ngoài C1) để lộ sai lệch dữ liệu.
+  const ensure = (rawCode: unknown): AnalyticsVtvlRow | null => {
+    const code = str(rawCode);
+    if (!code) return null;
+    const key = code.toUpperCase();
+    let v = vtvlMap.get(key);
+    if (!v) {
+      const pl1 = findPl1Item(code);
+      v = makeRow(code, `${pl1?.positionName || code} (chưa có tại C1)`, pl1?.vtvlGroup4 || '', false);
+      vtvlMap.set(key, v);
+    }
+    return v;
+  };
+  for (const r of c3) {
+    const v = ensure(r.maVtvl);
+    if (v) v.needed = round(v.needed + num(r.nguoiCanBoTri), 2);
+  }
+  for (const r of b1) {
+    const v = ensure(r.maVtvl);
+    if (v) v.b1Hours = round(v.b1Hours + num(r.gioTong));
+  }
+  for (const r of a2) {
+    const v = ensure(r.maVtvl);
+    if (v) v.taskCount += 1;
+  }
+
+  const staffKeys = new Set<string>();
+  const personnelTypes: Record<string, number> = {};
+  const staffPerVtvl = new Map<string, Set<string>>();
+  d1.forEach((r, idx) => {
+    const key = (str(r.maNguonLuc) || str(r.hoVaTen) || `row-${idx}`).toUpperCase();
+    const vt = str(r.maVtvl).toUpperCase();
+    if (vt) {
+      const set = staffPerVtvl.get(vt) || new Set<string>();
+      set.add(key);
+      staffPerVtvl.set(vt, set);
+    }
+    if (staffKeys.has(key)) return;
+    staffKeys.add(key);
+    const t = normalizePersonnelType(str(r.loaiNhanLuc));
+    personnelTypes[t] = (personnelTypes[t] || 0) + 1;
+  });
+  for (const [vt, set] of staffPerVtvl) {
+    const v = ensure(vt);
+    if (v) v.current = set.size;
+  }
+
+  const vtvlRows = Array.from(vtvlMap.values());
+  const vtvlByGroup = { ql: 0, cm: 0, ht: 0, pv: 0 };
+  vtvlRows.filter((v) => v.inC1).forEach((v) => { vtvlByGroup[v.group] += 1; });
+
+  const d2 = sheet('D2');
+  const forecast = YEARS.map((year) => {
+    const rows = d2.filter((r) => str(r.nam) === year);
+    return {
+      year,
+      need: round(rows.reduce((s, r) => s + num(r.soNguoiCanBoTri), 0), 2),
+      available: round(rows.reduce((s, r) => s + num(r.soNguoiCoTheBoTri), 0), 2)
+    };
+  });
+
+  const b2NetHours = round(sheet('B2').reduce((s, r) => s + num(r.gioTacDongRong ?? r.gioGiam), 0));
+  const staffNeeded = round(c3.reduce((s, r) => s + num(r.nguoiCanBoTri), 0), 2);
+
+  return {
+    missionCount: sheet('A1').length,
+    taskCount: a2.length,
+    vtvlCount: c1.filter((r) => str(r.maVtvl)).length,
+    vtvlByGroup,
+    staffCurrent: staffKeys.size,
+    staffNeeded,
+    b1Hours: round(b1.reduce((s, r) => s + num(r.gioTong), 0)),
+    b2NetHours,
+    personnelTypes,
+    forecast,
+    vtvlRows
+  };
+}
+
+/** Tổng hợp chỉ-đọc toàn bộ 39 đơn vị từ bộ nhớ đệm workbook + phiếu (không ghi CSDL). */
+export function buildBghAnalyticsPayload(): AnalyticsPayload {
+  const wbByUnit = new Map(getAllActiveServerWorkbooks().map((w) => [w.unitId.toUpperCase(), w]));
+  const reviewLogs = getAuditLogs({ actions: REVIEW_ACTION_SET, limit: 3000 });
+  const logsByUnit = new Map<string, typeof reviewLogs>();
+  for (const log of reviewLogs) {
+    const uc = (log.unitCode || '').toUpperCase();
+    const list = logsByUnit.get(uc) || [];
+    list.push(log);
+    logsByUnit.set(uc, list);
+  }
+
+  const units: AnalyticsUnitRow[] = HCMUTE_UNITS.map((unit) => {
+    const uc = unit.code.toUpperCase();
+    const wb = wbByUnit.get(uc);
+    const tickets = getTicketsByUnit(unit.code, true).filter((t) => !t.isTestData && !t.isArchived);
+    const tk = { total: tickets.length, draft: 0, pending: 0, changes: 0, approved: 0 };
+    let merged = 0;
+    for (const t of tickets) {
+      const c = toCanonicalStatus(t.status);
+      if (c === 'draft') tk.draft++;
+      else if (c === 'submitted' || c === 'resubmitted') tk.pending++;
+      else if (c === 'changes_requested') tk.changes++;
+      else if (c === 'approved') tk.approved++;
+      if (t.isMergedToB1B2) merged++;
+    }
+
+    const m = buildWorkbookMetrics(wb?.data as Record<string, Row[]> | undefined);
+    const sm = buildSheetMetrics(wb?.data as Record<string, Row[]> | undefined);
+    const tm = buildTicketMetrics(tickets);
+    const populated = wb?.data
+      ? ['A1', 'A2', 'B1', 'B2_CT', 'B2', 'C1', 'C2', 'C3', 'D1', 'D2'].filter((k) => ((wb.data as Record<string, unknown[]>)[k] || []).length > 0).length
+      : 0;
+    const { progressPercent } = computeUnitProgressStage({
+      mergedCount: merged, populatedSheetsCount: populated, approvedCount: tk.approved,
+      submittedCount: tk.pending, changesRequestedCount: tk.changes, draftCount: tk.draft
+    });
+    const meta = deriveReviewMetaFromWorkbook(wb, logsByUnit.get(uc) || []);
+
+    return {
+      unitCode: unit.code,
+      unitNameVi: unit.nameVi,
+      group: unit.group,
+      groupLabel: UNIT_GROUPS.find((g) => g.id === unit.group)?.label || unit.group,
+      reviewStatus: meta.status,
+      reviewStatusLabel: REVIEW_STATUS_LABELS[meta.status],
+      progressPercent,
+      ...m,
+      ...sm,
+      ...tm,
+      sheetStats: buildSheetStats(wb?.data as Record<string, Row[]> | undefined),
+      gap: round(m.staffCurrent - m.staffNeeded, 2),
+      tickets: tk,
+      errorCount: wb ? summarizeErrorCountFromWorkbookData(wb.data) : 0,
+      lastUpdatedAt: wb?.updatedAt || null
+    };
+  });
+
+  return { generatedAt: new Date().toISOString(), units };
+}

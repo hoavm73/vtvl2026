@@ -59,12 +59,11 @@ export function toSegments(m: Record<string, number> | undefined, maxSlices = 6)
   return top.map(([label, value], i) => ({ label, value, color: label === 'Khác' ? '#a7c7e7' : valueColor(label, i) }));
 }
 
-function toTopRows(m: Record<string, number> | undefined, limit = 12) {
+function toTopRows(m: Record<string, number> | undefined) {
   return Object.entries(m || {})
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([label, value], i) => ({ key: `${i}-${label}`, label, value, hint: `${label}: ${formatNumber(value)} dòng` }));
+    .map(([label, value], i) => ({ key: `${i}-${label}`, label, value, hint: `${formatNumber(value)} dòng` }));
 }
 
 /** Sinh danh sách thẻ biểu đồ cho TẤT CẢ tiêu đề cột của biểu đang chọn. */
@@ -100,7 +99,7 @@ export function buildAllColumnCards(params: {
       const node = useDist
         ? (Object.keys(cs.top).length <= 5
             ? <DonutChart segments={toSegments(cs.top, 5)} centerLabel="Dòng" />
-            : <HorizontalBarChart color="#0072BC" rows={toTopRows(cs.top, 10)} />)
+            : <HorizontalBarChart color="#0072BC" maxRows={10} rows={toTopRows(cs.top)} />)
         : (
             <HorizontalBarChart
               color="#004776"
@@ -149,7 +148,7 @@ export function buildAllColumnCards(params: {
       if (repeated.length >= 2) {
         return {
           id: `col-${sheetKey}-${col.field}`, zone: 'bottom', span: 'half', title, keywords: `${kw} noi dung`, meta,
-          node: <HorizontalBarChart color="#0072BC" rows={toTopRows(cs.top, 10)} />
+          node: <HorizontalBarChart color="#0072BC" maxRows={10} rows={toTopRows(cs.top)} />
         };
       }
       return {
@@ -170,7 +169,7 @@ export function buildAllColumnCards(params: {
       meta,
       node: useDonut
         ? <DonutChart segments={toSegments(cs.top, 6)} centerLabel="Dòng" />
-        : <HorizontalBarChart color="#0072BC" rows={toTopRows(cs.top, 10)} />
+        : <HorizontalBarChart color="#0072BC" maxRows={10} rows={toTopRows(cs.top)} />
     };
   });
 }

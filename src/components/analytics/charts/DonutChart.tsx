@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChartEmpty, formatNumber } from './ChartCard';
+import { ChartEmpty, formatNumber, useChartExpanded } from './ChartCard';
 
 export interface DonutSegment {
   label: string;
@@ -16,13 +16,15 @@ interface DonutChartProps {
   size?: number;
 }
 
-/** Biểu đồ vành khuyên SVG thuần, hover làm nổi bật từng phần. */
+/** Biểu đồ vành khuyên SVG thuần, tự động mở rộng kích thước & hiện trọn vẹn nhãn trong popup toàn màn hình. */
 export function DonutChart({ segments, centerValue, centerLabel, size = 180 }: DonutChartProps) {
+  const expanded = useChartExpanded();
   const [active, setActive] = useState<number | null>(null);
   const data = segments.filter((s) => s.value > 0);
   const total = data.reduce((s, d) => s + d.value, 0);
   if (total <= 0) return <ChartEmpty />;
 
+  const renderSize = expanded ? 260 : size;
   const r = 70;
   const stroke = 22;
   const c = 2 * Math.PI * r;
@@ -30,8 +32,8 @@ export function DonutChart({ segments, centerValue, centerLabel, size = 180 }: D
   const shown = active !== null ? data[active] : null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-4">
-      <svg viewBox="0 0 180 180" width={size} height={size} className="shrink-0" role="img" aria-label={centerLabel || 'Biểu đồ cơ cấu'}>
+    <div className={`flex flex-col sm:flex-row items-center ${expanded ? 'gap-8 justify-center py-2' : 'gap-4'}`}>
+      <svg viewBox="0 0 180 180" width={renderSize} height={renderSize} className="shrink-0" role="img" aria-label={centerLabel || 'Biểu đồ cơ cấu'}>
         <circle cx="90" cy="90" r={r} fill="none" stroke="#eef2f7" strokeWidth={stroke} />
         {data.map((s, i) => {
           const len = (s.value / total) * c;
@@ -61,17 +63,17 @@ export function DonutChart({ segments, centerValue, centerLabel, size = 180 }: D
           {shown ? `${Math.round((shown.value / total) * 100)}%` : centerLabel || 'Tổng'}
         </text>
       </svg>
-      <ul className="w-full space-y-1.5 text-[12px] min-w-0">
+      <ul className={`w-full min-w-0 ${expanded ? 'max-w-[540px] space-y-2 text-[13.5px]' : 'space-y-1.5 text-[12px]'}`}>
         {data.map((s, i) => (
           <li
             key={s.label}
             onMouseEnter={() => setActive(i)}
             onMouseLeave={() => setActive(null)}
-            className={`flex items-center justify-between gap-2 px-2 py-1 rounded-md cursor-default ${active === i ? 'bg-[#eef6ff]' : ''}`}
+            className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-md cursor-default ${active === i ? 'bg-[#eef6ff]' : ''}`}
           >
             <span className="inline-flex items-center gap-2 min-w-0 text-[#20446c]">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }} />
-              <span className="truncate">{s.label}</span>
+              <span className={expanded ? 'break-words' : 'truncate'}>{s.label}</span>
             </span>
             <span className="shrink-0 font-bold text-[#004776] tabular-nums">
               {formatNumber(s.value)} <span className="font-medium text-[#476885]">· {Math.round((s.value / total) * 100)}%</span>

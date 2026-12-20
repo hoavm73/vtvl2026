@@ -12,6 +12,7 @@ import { AnalyticsKpiStrip } from './AnalyticsKpiStrip';
 import { ExecutiveHotspotsStrip } from './ExecutiveHotspotsStrip';
 import { OverviewSubTabsBar } from './OverviewSubTabsBar';
 import { ChartCard } from './charts/ChartCard';
+import { ChartFullscreenModal } from './charts/ChartFullscreenModal';
 import { aggregateUnits, HotspotFilter, normalizeSearchText, OverviewSubTab } from './analytics-aggregate';
 import { buildSchoolCharts, buildSchoolKpis, ChartSpec } from './school-chart-specs';
 import { buildUnitCharts, buildUnitKpis } from './unit-chart-specs';
@@ -59,6 +60,7 @@ export function BghAnalyticsDashboard() {
   const [subTab, setSubTab] = useState<OverviewSubTab>('staff');
   const [hotspot, setHotspot] = useState<HotspotFilter>('all');
   const [showEmptyCols, setShowEmptyCols] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [urlReady, setUrlReady] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
 
@@ -110,13 +112,13 @@ export function BghAnalyticsDashboard() {
   const totals = useMemo(() => aggregateUnits(scopedUnits), [scopedUnits]);
 
   const selectUnit = useCallback((code: string) => {
-    setUnitFilter(code); setQuery('');
+    setUnitFilter(code); setQuery(''); setExpandedId(null);
     if (code !== 'ALL' && subTab === 'ranking') setSubTab('staff');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [subTab]);
 
   const selectCol = useCallback((field: string) => {
-    setColFilter(field); setQuery('');
+    setColFilter(field); setQuery(''); setExpandedId(null);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -161,7 +163,7 @@ export function BghAnalyticsDashboard() {
   const renderCards = (list: ChartSpec[]) => (
     <div className="grid grid-cols-1 lg:grid-cols-6 gap-3.5">
       {list.map((c) => (
-        <ChartCard key={c.id} id={c.id} title={c.title} meta={c.meta} legend={c.legend} highlighted={highlightId === c.id} className={SPAN_CLASS[c.span]}>
+        <ChartCard key={c.id} id={c.id} title={c.title} meta={c.meta} legend={c.legend} highlighted={highlightId === c.id} onExpand={() => setExpandedId(c.id)} className={SPAN_CLASS[c.span]}>
           {c.node}
         </ChartCard>
       ))}
@@ -170,6 +172,7 @@ export function BghAnalyticsDashboard() {
 
   const topCharts = visible.filter((c) => c.zone === 'top');
   const bottomCharts = visible.filter((c) => c.zone === 'bottom');
+  const scopeLabel = `${selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : 'Toàn trường'}${mode === 'sheets' ? ` · ${findSheetAnalyticsConfig(sheetKey).label}` : ''}`;
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
@@ -271,6 +274,7 @@ export function BghAnalyticsDashboard() {
           )}
         </>
       )}
+      <ChartFullscreenModal charts={visible} activeId={expandedId} scopeLabel={scopeLabel} onSelectChart={setExpandedId} onClose={() => setExpandedId(null)} />
     </div>
   );
 }

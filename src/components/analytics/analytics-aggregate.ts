@@ -44,7 +44,7 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
     b1Hours: 0, b1HoursPerStaff: 0, b2ReducedHours: 0, b2NewWorkHours: 0, b2NetHours: 0,
     ticketHours: 0, approvedTicketHours: 0,
     personnelTypes: {}, tickets: { total: 0, draft: 0, pending: 0, changes: 0, approved: 0 }, statusCounts: {},
-    forecast: ['2027', '2028', '2029', '2030', '2031'].map((year) => ({ year, need: 0, available: 0 })), errorCount: 0
+    forecast: ['2027', '2028', '2029', '2030', '2031'].map((year) => ({ year, need: 0, available: 0, assigned: 0, adjust: 0 })), errorCount: 0
   };
   for (const u of units) {
     if (u.reviewStatus !== 'chua_gui') t.submittedUnits++;
@@ -74,6 +74,8 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
       if (!t.forecast[i]) return;
       t.forecast[i].need += f.need;
       t.forecast[i].available += f.available;
+      t.forecast[i].assigned += f.assigned || 0;
+      t.forecast[i].adjust += f.adjust || 0;
     });
   }
   t.staffNeeded = r2(t.staffNeeded);
@@ -85,7 +87,13 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
   t.b2NetHours = r2(t.b2NetHours);
   t.ticketHours = r2(t.ticketHours);
   t.approvedTicketHours = r2(t.approvedTicketHours);
-  t.forecast = t.forecast.map((f) => ({ ...f, need: r2(f.need), available: r2(f.available) }));
+  t.forecast = t.forecast.map((f) => ({
+    ...f,
+    need: r2(f.need),
+    available: r2(f.available),
+    assigned: r2(f.assigned),
+    adjust: r2(f.adjust)
+  }));
   return t;
 }
 

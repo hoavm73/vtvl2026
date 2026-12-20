@@ -10,6 +10,7 @@ import { formatNumber } from './charts/ChartCard';
 import { OverviewSubTab, personnelColorOf, TICKET_PARTS } from './analytics-aggregate';
 import type { KpiTile } from './AnalyticsKpiStrip';
 import type { ChartSpec } from './school-chart-specs';
+import { AnalyticsYearlyPersonnelPanel } from './AnalyticsYearlyPersonnelPanel';
 
 const NEED_COLOR = '#0072BC';
 const CUR_COLOR = '#8fb8de';
@@ -54,6 +55,13 @@ export function buildUnitCharts(u: AnalyticsUnitRow): ChartSpec[] {
       keywords: 'du bao nhu cau nhan luc 2027 2031 phuong an d2 5 nam',
       legend: [{ label: 'Nhu cầu', color: NEED_COLOR }, { label: 'Có thể bố trí', color: AVAIL_COLOR }],
       node: <ColumnChart categories={u.forecast.map((f) => f.year)} series={[{ name: 'Nhu cầu', color: NEED_COLOR, values: u.forecast.map((f) => f.need) }, { name: 'Có thể bố trí', color: AVAIL_COLOR, values: u.forecast.map((f) => f.available) }]} lineSeriesIndex={1} />
+    },
+    {
+      id: 'chart-unit-yearly-personnel', zone: 'top', span: 'full',
+      title: 'Thống kê số người cần bố trí theo từng năm (2027–2031)',
+      keywords: 'thong ke nhan su hang nam tung nam 2027 2028 2029 2030 2031 can bo tri co the bo tri d1 bien che duoc giao de nghi dieu chinh d2',
+      meta: 'Biểu D2 ↔ D1',
+      node: <AnalyticsYearlyPersonnelPanel units={[u]} selectedUnit={u} />
     },
     {
       id: 'chart-unit-gap-vtvl', zone: 'bottom', subTab: 'staff', span: 'half', title: 'Chênh lệch nhân lực theo Mã VTVL (D1 − C3)',

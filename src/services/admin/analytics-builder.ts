@@ -12,7 +12,7 @@ import {
   REVIEW_STATUS_LABELS,
   summarizeErrorCountFromWorkbookData
 } from '@/services/workbooks/workbook-history-service';
-import type { AnalyticsPayload, AnalyticsUnitRow, AnalyticsVtvlRow } from '@/types/bgh-analytics';
+import type { AnalyticsD2Row, AnalyticsPayload, AnalyticsUnitRow, AnalyticsVtvlRow } from '@/types/bgh-analytics';
 import { buildSheetMetrics, buildTicketMetrics } from './analytics-ticket-sheet-metrics';
 import { buildSheetStats } from './analytics-sheet-stats';
 
@@ -106,12 +106,32 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   vtvlRows.filter((v) => v.inC1).forEach((v) => { vtvlByGroup[v.group] += 1; });
 
   const d2 = sheet('D2');
+  const d2Rows: AnalyticsD2Row[] = d2
+    .filter((r) => str(r.nam))
+    .map((r) => {
+      const maVtvl = str(r.maVtvl);
+      const vRow = maVtvl ? vtvlMap.get(maVtvl.toUpperCase()) : undefined;
+      const pl1 = maVtvl ? findPl1Item(maVtvl) : undefined;
+      return {
+        maVtvl,
+        tenVtvl: vRow?.name || pl1?.positionName || '',
+        pl1Code: pl1?.pl1Code || maVtvl,
+        year: str(r.nam),
+        need: r2(num(r.soNguoiCanBoTri)),
+        available: r2(num(r.soNguoiCoTheBoTri)),
+        assigned: r2(num(r.bienCheGiao)),
+        adjust: r2(num(r.deNghiDieuChinh))
+      };
+    });
+
   const forecast = YEARS.map((year) => {
     const rows = d2.filter((r) => str(r.nam) === year);
     return {
       year,
       need: r2(rows.reduce((s, r) => s + num(r.soNguoiCanBoTri), 0)),
-      available: r2(rows.reduce((s, r) => s + num(r.soNguoiCoTheBoTri), 0))
+      available: r2(rows.reduce((s, r) => s + num(r.soNguoiCoTheBoTri), 0)),
+      assigned: r2(rows.reduce((s, r) => s + num(r.bienCheGiao), 0)),
+      adjust: r2(rows.reduce((s, r) => s + num(r.deNghiDieuChinh), 0))
     };
   });
 
@@ -139,6 +159,7 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     b2NetHours,
     personnelTypes,
     forecast,
+    d2Rows,
     vtvlRows
   };
 }

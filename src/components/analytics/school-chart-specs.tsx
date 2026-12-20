@@ -11,6 +11,7 @@ import { AnalyticsTotals, GROUP_SHORT_LABEL, HotspotFilter, OverviewSubTab, pers
 import type { KpiTile } from './AnalyticsKpiStrip';
 import { formatNumber } from './charts/ChartCard';
 import { UnitRankingTable } from './UnitRankingTable';
+import { AnalyticsYearlyPersonnelPanel } from './AnalyticsYearlyPersonnelPanel';
 
 export interface ChartSpec {
   id: string;
@@ -83,6 +84,13 @@ export function buildSchoolCharts(params: {
       keywords: 'du bao nhu cau nhan luc 2027 2031 phuong an d2 5 nam',
       legend: [{ label: 'Nhu cầu', color: NEED_COLOR }, { label: 'Có thể bố trí', color: AVAIL_COLOR }],
       node: <ColumnChart categories={t.forecast.map((f) => f.year)} series={[{ name: 'Nhu cầu', color: NEED_COLOR, values: t.forecast.map((f) => f.need) }, { name: 'Có thể bố trí', color: AVAIL_COLOR, values: t.forecast.map((f) => f.available) }]} lineSeriesIndex={1} />
+    },
+    {
+      id: 'chart-yearly-personnel', zone: 'top', span: 'full',
+      title: 'Thống kê số người cần bố trí theo từng năm (2027–2031)',
+      keywords: 'thong ke nhan su hang nam tung nam 2027 2028 2029 2030 2031 can bo tri co the bo tri d1 bien che duoc giao de nghi dieu chinh d2',
+      meta: 'Biểu D2 ↔ D1',
+      node: <AnalyticsYearlyPersonnelPanel units={units} selectedUnit={null} />
     },
     {
       id: 'chart-gap-units', zone: 'bottom', subTab: 'staff', span: 'half', title: 'Chênh lệch nhân lực theo đơn vị (D1 − C3)',

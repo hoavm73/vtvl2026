@@ -15,6 +15,19 @@ export interface AnalyticsYearRow {
   year: string;
   need: number;
   available: number;
+  assigned: number;
+  adjust: number;
+}
+
+export interface AnalyticsD2Row {
+  maVtvl: string;
+  tenVtvl: string;
+  pl1Code: string;
+  year: string;
+  need: number;
+  available: number;
+  assigned: number;
+  adjust: number;
 }
 
 export interface AnalyticsOwnerRow {
@@ -75,6 +88,7 @@ export interface AnalyticsUnitRow {
   tickets: { total: number; draft: number; pending: number; changes: number; approved: number };
   errorCount: number;
   forecast: AnalyticsYearRow[];
+  d2Rows: AnalyticsD2Row[];
   vtvlRows: AnalyticsVtvlRow[];
   ticketOwners: number;
   topOwners: AnalyticsOwnerRow[];

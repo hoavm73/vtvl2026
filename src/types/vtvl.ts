@@ -1,4 +1,4 @@
-export type UnitGroupKind = 'khoa-vien' | 'phong-ban' | 'trung-tam' | 'dang-doanthe';
+export type UnitGroupKind = 'khoa-vien' | 'dao-tao-dac-thu' | 'trung-tam-dao-tao' | 'phong-ban' | 'trung-tam' | 'khoi-khac';
 
 export type HcmuteVtvlGroup4 =
   | 'I. Nhóm VTVL Quản lý'

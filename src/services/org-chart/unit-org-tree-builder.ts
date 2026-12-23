@@ -4,19 +4,13 @@
  * Tuyệt đối không tự sinh mã giả (QL-TK, QL-PTK) hoặc VTVL mẫu khi đơn vị chưa khai tại C1.
  */
 
-import { findHcmuteUnit } from '@/configs/hcmute-units';
-import { UnitGroupKind } from '@/types/vtvl';
+import { findHcmuteUnit, UNIT_GROUP_LABELS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { buildDefaultGridWorkbook } from '@/components/excel-grid/excel-grid-defaults';
 import { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 import { findPl1Item } from '@/configs/hcmute-pl1-builder';
 import { ExpectedTaskItem, UnitOrgNode, UnitOrgTreeData } from './unit-org-tree-types';
 
-const GROUP_LABELS: Record<UnitGroupKind, string> = {
-  'khoa-vien': 'Khối Đơn vị đào tạo (Khoa & Viện)',
-  'phong-ban': 'Khối Đơn vị quản lý hành chính (Phòng ban)',
-  'trung-tam': 'Khối Trung tâm chức năng & Phân hiệu',
-  'dang-doanthe': 'Khối Quản trị & Đảng – Đoàn thể'
-};
+const GROUP_LABELS = UNIT_GROUP_LABELS;
 
 function getUnitWorkbookData(unitCode: string): Record<string, GenericGridRow[]> {
   if (typeof window !== 'undefined') {
@@ -59,7 +53,7 @@ function isDeputyPosition(name: string, code: string): boolean {
 
 export function buildUnitOrgTree(unitCode: string, customWorkbookData?: Record<string, GenericGridRow[]>): UnitOrgTreeData {
   const unitDef = findHcmuteUnit(unitCode);
-  const group = (unitDef.group || 'khoa-vien') as UnitGroupKind;
+  const group = normalizeUnitGroup(unitDef.group || 'khoa-vien');
   const wb = customWorkbookData || getUnitWorkbookData(unitCode);
 
   const c1Rows = (wb.C1 || []).filter((r) => String(r.maVtvl || '').trim() !== '');

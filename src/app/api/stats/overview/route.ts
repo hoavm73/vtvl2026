@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { HCMUTE_UNITS, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { getActiveHcmuteUnits, UNIT_GROUPS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { ND232_2026_VTVL_CATALOG } from '@/configs/hcmute-nd232-catalog';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { getTicketCounts, loadTickets, syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
 import { getAllActiveServerWorkbooks, syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { getAuditLogs, syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
@@ -18,9 +19,10 @@ export async function GET(req: Request) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  const payload = await cacheGetOrSet('api:stats:overview', ['tickets', 'workbooks', 'overview-stats'], 4000, async () => {
+  const payload = await cacheGetOrSet('api:stats:overview', ['units', 'tickets', 'workbooks', 'overview-stats'], 4000, async () => {
     try {
       await Promise.all([
+        syncUnitsFromSupabase().catch(() => {}),
         syncTicketsFromSupabase().catch(() => {}),
         syncServerWorkbooksFromSupabase(false).catch(() => {}),
         syncAuditLogsFromSupabase(500).catch(() => {})
@@ -29,6 +31,7 @@ export async function GET(req: Request) {
       // ignore
     }
 
+    const activeUnits = getActiveHcmuteUnits();
     const ticketCounts = getTicketCounts();
     const appliedVtvlSet = new Set<string>();
     for (const t of loadTickets().values()) {
@@ -37,7 +40,7 @@ export async function GET(req: Request) {
       if (code) appliedVtvlSet.add(`${t.unitCode.toUpperCase()}__${code}`);
     }
     const appliedPositions = appliedVtvlSet.size;
-    const totalUnits = HCMUTE_UNITS.length;
+    const totalUnits = activeUnits.length;
 
     const workbooks = getAllActiveServerWorkbooks();
     const wbByUnit = new Map(workbooks.map((w) => [w.unitId.toUpperCase(), w]));
@@ -49,7 +52,7 @@ export async function GET(req: Request) {
     let canBoSung = 0;
     let datVaKhoa = 0;
     const allLogs = getAuditLogs({ actions: REVIEW_ACTION_SET, limit: 2000 });
-    for (const u of HCMUTE_UNITS) {
+    for (const u of activeUnits) {
       const codeUpper = u.code.toUpperCase();
       const wb = wbByUnit.get(codeUpper);
       const c1Rows = Array.isArray(wb?.data?.C1) ? wb.data.C1 : [];
@@ -78,7 +81,7 @@ export async function GET(req: Request) {
     const unitGroups = UNIT_GROUPS.map((g) => ({
       id: g.id,
       label: g.label,
-      count: HCMUTE_UNITS.filter((u) => u.group === g.id).length,
+      count: activeUnits.filter((u) => normalizeUnitGroup(u.group) === g.id).length,
       shortDesc: g.shortDesc
     }));
 

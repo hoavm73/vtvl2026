@@ -1,5 +1,43 @@
 @import "tailwindcss";
 
+/* Chuẩn hóa độ bo góc toàn hệ thống = 40% so với mặc định (khối 16px -> 6.4px, nút 9-12px -> 3.6-4.8px) */
+@theme {
+  --radius-xs: 0.05rem;
+  --radius-sm: 0.1rem;
+  --radius-md: 0.15rem;
+  --radius-lg: 0.2rem;
+  --radius-xl: 0.3rem;
+  --radius-2xl: 0.4rem;
+  --radius-3xl: 0.6rem;
+  --radius-4xl: 0.8rem;
+}
+
+@layer utilities {
+  .rounded { border-radius: 0.1rem; }
+  .rounded-\[2px\] { border-radius: 0.8px; }
+  .rounded-\[3px\] { border-radius: 1.2px; }
+  .rounded-l-\[3px\] { border-top-left-radius: 1.2px; border-bottom-left-radius: 1.2px; }
+  .rounded-r-\[3px\] { border-top-right-radius: 1.2px; border-bottom-right-radius: 1.2px; }
+  .rounded-\[4px\] { border-radius: 1.6px; }
+  .rounded-\[6px\] { border-radius: 2.4px; }
+  .rounded-\[7px\] { border-radius: 2.8px; }
+  .rounded-\[8px\] { border-radius: 3.2px; }
+  .rounded-r-\[8px\] { border-top-right-radius: 3.2px; border-bottom-right-radius: 3.2px; }
+  .rounded-\[9px\] { border-radius: 3.6px; }
+  .rounded-\[10px\] { border-radius: 4px; }
+  .rounded-\[12px\] { border-radius: 4.8px; }
+  .rounded-\[14px\] { border-radius: 5.6px; }
+  .rounded-\[16px\] { border-radius: 6.4px; }
+  .rounded-t-\[16px\] { border-top-left-radius: 6.4px; border-top-right-radius: 6.4px; }
+  .rounded-\[20px\] { border-radius: 8px; }
+  .rounded-\[24px\] { border-radius: 9.6px; }
+  :is(button, a, [role="button"]):not([role="switch"]).rounded-full { border-radius: 0.375rem; }
+  @media (min-width: 40rem) {
+    .sm\:rounded-\[14px\] { border-radius: 5.6px; }
+    .sm\:rounded-\[16px\] { border-radius: 6.4px; }
+  }
+}
+
 :root {
   --font-weight-black: 700;
   --font-weight-extrabold: 600;
@@ -159,7 +197,7 @@ h3,
 .vtvl-card {
   background-color: var(--card);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
+  border-radius: 0.4rem;
   padding: 1rem;
 }
 
@@ -173,7 +211,7 @@ h3,
   background-color: #006cee;
   color: #ffffff;
   font-weight: 600;
-  border-radius: 0.75rem;
+  border-radius: 0.3rem;
 }
 .vtvl-btn-primary:hover:not(:disabled) {
   background-color: #005ecc;
@@ -182,27 +220,27 @@ h3,
   background-color: #e1edf8;
   color: var(--foreground);
   font-weight: 600;
-  border-radius: 0.75rem;
+  border-radius: 0.3rem;
 }
 .vtvl-btn-outline {
   background-color: #ffffff;
   color: var(--foreground);
   border: 1px solid var(--border);
   font-weight: 600;
-  border-radius: 0.75rem;
+  border-radius: 0.3rem;
 }
 .vtvl-btn-ghost {
   background-color: transparent;
   color: var(--foreground);
   font-weight: 500;
-  border-radius: 0.75rem;
+  border-radius: 0.3rem;
 }
 .vtvl-btn-destructive {
   background-color: var(--fix-soft);
   color: var(--fix);
   border: 1px solid rgba(180, 35, 24, 0.25);
   font-weight: 600;
-  border-radius: 0.75rem;
+  border-radius: 0.3rem;
 }
 
 label,
@@ -246,7 +284,7 @@ select {
   font-size: 14px;
   line-height: 1.4 !important;
   font-weight: 400;
-  border-radius: 0.5rem;
+  border-radius: 0.2rem;
   overflow: visible !important;
 }
 
@@ -272,7 +310,7 @@ textarea::placeholder {
 .vtvl-control {
   background-color: var(--sheet);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: 0.2rem;
   color: var(--foreground);
   min-height: 40px;
   padding-left: 0.75rem;

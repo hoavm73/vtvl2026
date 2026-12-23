@@ -2,14 +2,8 @@
 
 import React from 'react';
 import { Edit2, Trash2 } from 'lucide-react';
-import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
-
-const GROUP_LABELS: Record<UnitGroupKind, string> = {
-  'khoa-vien': 'Khoa - Viện đào tạo',
-  'phong-ban': 'Phòng ban quản lý',
-  'trung-tam': 'Trung tâm - Phân hiệu',
-  'dang-doanthe': 'Quản trị - Đoàn thể'
-};
+import { HcmuteUnit } from '@/types/vtvl';
+import { UNIT_GROUP_LABELS, normalizeUnitGroup } from '@/configs/hcmute-units';
 
 interface AdminUnitMobileCardsProps {
   units: HcmuteUnit[];
@@ -67,7 +61,7 @@ export function AdminUnitMobileCards({
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#476885]">
               <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span className="px-2 py-0.5 rounded-full bg-[#f1f5f9] text-[#004776] font-medium">
-                  {GROUP_LABELS[u.group] || u.group}
+                  {UNIT_GROUP_LABELS[normalizeUnitGroup(u.group)] || u.group}
                 </span>
                 <span className="truncate">{u.headTitleVi || 'Trưởng đơn vị'}</span>
               </div>

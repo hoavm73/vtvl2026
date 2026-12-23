@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FileSpreadsheet, ExternalLink, ArrowUpDown, FlaskConical, SlidersHorizontal, ChevronDown } from 'lucide-react';
-import { HCMUTE_UNITS, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { getActiveHcmuteUnits, UNIT_GROUPS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { SHORT_UNIT_GROUP_LABELS, StageFilterKey, UnitSummaryRow } from './UnitMonitoringTypes';
 import { MonitorSearchInput } from './MonitorSearchInput';
 import { UnitMonitoringMobileCards } from './UnitMonitoringMobileCards';
@@ -25,11 +25,6 @@ interface UnitMonitoringTableProps {
 }
 
 type ActivityMode = 'all' | 'active' | 'empty';
-
-const GROUP_COUNTS: Record<string, number> = UNIT_GROUPS.reduce(
-  (acc, g) => ({ ...acc, [g.id]: HCMUTE_UNITS.filter((u) => u.group === g.id).length }),
-  {}
-);
 
 function renderCountPill(value: number, activeClass: string) {
   if (value <= 0) return <span className="text-[#20446c]/30 font-normal select-none tabular-nums">—</span>;
@@ -83,6 +78,16 @@ export function UnitMonitoringTable({
     });
   }, [filteredUnitRows, activityMode, sortByActivity]);
 
+  const activeUnits = getActiveHcmuteUnits();
+  const groupCounts = useMemo(
+    () =>
+      UNIT_GROUPS.reduce<Record<string, number>>(
+        (acc, g) => ({ ...acc, [g.id]: activeUnits.filter((u) => normalizeUnitGroup(u.group) === g.id).length }),
+        {}
+      ),
+    [activeUnits]
+  );
+
   const visibleRows = useMemo(() => displayRows.slice(0, state.limit), [displayRows, state.limit]);
 
   return (
@@ -120,7 +125,7 @@ export function UnitMonitoringTable({
       {/* Thanh công cụ lọc nhóm & tìm kiếm */}
       <div className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex px-4 py-3 border-b border-[#e2e8f0] bg-[#f8fafc] flex-col xl:flex-row xl:items-center justify-between gap-2.5 min-w-0`}>
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          {[{ id: 'ALL', label: `Tất cả (${HCMUTE_UNITS.length})` }, ...UNIT_GROUPS.map((g) => ({ id: g.id, label: `${SHORT_UNIT_GROUP_LABELS[g.id] || g.label} (${GROUP_COUNTS[g.id] || 0})` }))].map((g) => (
+          {[{ id: 'ALL', label: `Tất cả (${activeUnits.length})` }, ...UNIT_GROUPS.map((g) => ({ id: g.id, label: `${SHORT_UNIT_GROUP_LABELS[g.id] || g.label} (${groupCounts[g.id] || 0})` }))].map((g) => (
             <button
               key={g.id}
               type="button"

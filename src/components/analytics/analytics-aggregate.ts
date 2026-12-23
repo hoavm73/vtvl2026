@@ -119,8 +119,11 @@ export const TICKET_PARTS = [
 ] as const;
 
 export const GROUP_SHORT_LABEL: Record<string, string> = {
-  'khoa-vien': 'Khoa & Viện',
-  'phong-ban': 'Phòng & Ban',
-  'trung-tam': 'Trung tâm',
-  'dang-doanthe': 'Đảng – Đoàn thể'
+  'khoa-vien': 'Khoa/Viện ĐT',
+  'dao-tao-dac-thu': 'ĐT đặc thù',
+  'trung-tam-dao-tao': 'TT đào tạo',
+  'phong-ban': 'ĐV chức năng',
+  'trung-tam': 'TT chức năng',
+  'khoi-khac': 'Khối khác',
+  'dang-doanthe': 'ĐV chức năng'
 };

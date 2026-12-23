@@ -1,50 +1,40 @@
 import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
 
+export const UNIT_GROUP_LABELS: Record<UnitGroupKind, string> = {
+  'khoa-vien': 'Khối Khoa/Viện đào tạo',
+  'dao-tao-dac-thu': 'Khối Đào tạo đặc thù',
+  'trung-tam-dao-tao': 'Khối Trung tâm đào tạo',
+  'phong-ban': 'Khối Đơn vị chức năng',
+  'trung-tam': 'Khối Trung tâm chức năng',
+  'khoi-khac': 'Khối khác'
+};
+
+export const UNIT_GROUP_SHORT_LABELS: Record<UnitGroupKind, string> = {
+  'khoa-vien': 'Khoa/Viện đào tạo',
+  'dao-tao-dac-thu': 'Đào tạo đặc thù',
+  'trung-tam-dao-tao': 'Trung tâm đào tạo',
+  'phong-ban': 'Đơn vị chức năng',
+  'trung-tam': 'Trung tâm chức năng',
+  'khoi-khac': 'Khối khác'
+};
+
+const VALID_GROUP_SET = new Set<string>(Object.keys(UNIT_GROUP_LABELS));
+
+export function normalizeUnitGroup(raw?: string | null): UnitGroupKind {
+  const clean = String(raw || '').trim();
+  if (clean === 'dang-doanthe') return 'phong-ban';
+  return VALID_GROUP_SET.has(clean) ? (clean as UnitGroupKind) : 'phong-ban';
+}
+
 export const UNIT_GROUPS: {
-  id: UnitGroupKind;
-  label: string;
-  shortDesc: string;
-  sampleFrom: string;
-  sampleTo: string;
-  factsText: string;
-  sourceRule: string;
+  id: UnitGroupKind; label: string; shortDesc: string; sampleFrom: string; sampleTo: string; factsText: string; sourceRule: string;
 }[] = [
-  {
-    id: 'khoa-vien',
-    label: 'Khối Đơn vị đào tạo (Khoa & Viện)',
-    shortDesc: '15 Khoa, Viện chuyên ngành và các đơn vị đào tạo trực thuộc HCM-UTE',
-    sampleFrom: 'XXX-DT-GV-01',
-    sampleTo: 'CK-DT-GV-01',
-    factsText: '18 nhiệm vụ · 52 công việc · 14 VTVL chuẩn giảng dạy & nghiên cứu',
-    sourceRule: 'Quy chế Tổ chức và Hoạt động Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)'
-  },
-  {
-    id: 'phong-ban',
-    label: 'Khối Đơn vị quản lý HC (Phòng & Ban)',
-    shortDesc: '15 Phòng, Ban chức năng, Ban quản lý Ký túc xá, Ban An ninh trật tự và Trạm Y tế',
-    sampleFrom: 'XXX-HC-CV-01',
-    sampleTo: 'QTTHTT-TT-CV-01',
-    factsText: '15 nhiệm vụ · 44 công việc · 12 VTVL tham mưu & quản trị đại học',
-    sourceRule: 'Đề án Vị trí việc làm khối hành chính – quản trị HCM-UTE'
-  },
-  {
-    id: 'trung-tam',
-    label: 'Khối Trung tâm, Phân hiệu & Tạp chí',
-    shortDesc: '06 Trung tâm chức năng, Phân hiệu tại Bình Phước và Tạp chí Khoa học giáo dục kỹ thuật (08 đơn vị)',
-    sampleFrom: 'XXX-DV-KT-01',
-    sampleTo: 'STKNCCCN-KN-CV-01',
-    factsText: '14 nhiệm vụ · 38 công việc · 10 VTVL chuyển giao công nghệ & dịch vụ',
-    sourceRule: 'Quy định chức năng nhiệm vụ các Trung tâm, Phân hiệu & Tạp chí trực thuộc HCM-UTE'
-  },
-  {
-    id: 'dang-doanthe',
-    label: 'Khối Quản trị & Đảng – Đoàn thể',
-    shortDesc: 'Văn phòng Đảng ủy trực thuộc Trường Đại học Công nghệ Kỹ thuật TP.HCM (01 đơn vị)',
-    sampleFrom: 'XXX-CT-CV-01',
-    sampleTo: 'VPDU-TC-CV-01',
-    factsText: '12 nhiệm vụ · 32 công việc · 9 VTVL công tác Đảng & quản trị',
-    sourceRule: 'Quy định tổ chức bộ máy Đảng ủy Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)'
-  }
+  { id: 'khoa-vien', label: 'Khối Khoa/Viện đào tạo', shortDesc: 'Các Khoa, Viện đào tạo chuyên ngành trực thuộc HCM-UTE', sampleFrom: 'XXX-DT-GV-01', sampleTo: 'CK-DT-GV-01', factsText: '18 nhiệm vụ · 52 công việc · 14 VTVL chuẩn giảng dạy & nghiên cứu', sourceRule: 'Quy chế Tổ chức và Hoạt động Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)' },
+  { id: 'dao-tao-dac-thu', label: 'Khối Đào tạo đặc thù', shortDesc: 'Các đơn vị đào tạo chương trình tiên tiến và quốc tế trực thuộc HCM-UTE', sampleFrom: 'XXX-DT-GV-01', sampleTo: 'DTTT-DT-GV-01', factsText: '16 nhiệm vụ · 46 công việc · 12 VTVL đào tạo tiên tiến & quốc tế', sourceRule: 'Quy chế Tổ chức và Hoạt động Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)' },
+  { id: 'trung-tam-dao-tao', label: 'Khối Trung tâm đào tạo', shortDesc: 'Các Trung tâm đào tạo trực thuộc HCM-UTE', sampleFrom: 'XXX-DT-GV-01', sampleTo: 'GDTC-DT-GV-01', factsText: '14 nhiệm vụ · 38 công việc · 10 VTVL giảng dạy & huấn luyện', sourceRule: 'Quy định chức năng nhiệm vụ các Trung tâm đào tạo trực thuộc HCM-UTE' },
+  { id: 'phong-ban', label: 'Khối Đơn vị chức năng', shortDesc: 'Các Phòng, Ban, Văn phòng, Trạm và đơn vị chức năng trực thuộc HCM-UTE', sampleFrom: 'XXX-HC-CV-01', sampleTo: 'QTTHTT-TT-CV-01', factsText: '15 nhiệm vụ · 44 công việc · 12 VTVL tham mưu & quản trị đại học', sourceRule: 'Đề án Vị trí việc làm khối đơn vị chức năng HCM-UTE' },
+  { id: 'trung-tam', label: 'Khối Trung tâm chức năng', shortDesc: 'Các Trung tâm công nghệ, học liệu số, khởi nghiệp và hạ tầng số HCM-UTE', sampleFrom: 'XXX-DV-KT-01', sampleTo: 'STKNCCCN-KN-CV-01', factsText: '14 nhiệm vụ · 38 công việc · 10 VTVL chuyển giao công nghệ & dịch vụ', sourceRule: 'Quy định chức năng nhiệm vụ các Trung tâm chức năng trực thuộc HCM-UTE' },
+  { id: 'khoi-khac', label: 'Khối khác', shortDesc: 'Phân hiệu và Tạp chí khoa học trực thuộc HCM-UTE', sampleFrom: 'XXX-DV-CV-01', sampleTo: 'PHBP-HC-CV-01', factsText: '12 nhiệm vụ · 34 công việc · 10 VTVL chuyên môn & quản trị', sourceRule: 'Quy chế Tổ chức và Hoạt động Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)' }
 ];
 
 /**
@@ -86,7 +76,7 @@ export const HCMUTE_UNITS: HcmuteUnit[] = [
   { code: 'QTTHTT', nameVi: 'Phòng Quản trị thương hiệu và Truyền thông', nameEn: 'Office of Brand Management and Communications', group: 'phong-ban', domain: 'bmc.hcmute.edu.vn', headTitleVi: 'Trưởng phòng', headTitleEn: 'Director of the Office of Brand Management and Communications', defaultStaffCount: 18 },
   { code: 'TCNS', nameVi: 'Phòng Tổ chức - Nhân sự', nameEn: 'Office of Organization and Personnel', group: 'phong-ban', domain: 'tcns.hcmute.edu.vn', headTitleVi: 'Trưởng phòng', headTitleEn: 'Director of the Office of Organization and Personnel', defaultStaffCount: 16 },
   { code: 'TYT', nameVi: 'Trạm Y tế', nameEn: 'Health Care Office', group: 'phong-ban', domain: 'hd.hcmute.edu.vn', headTitleVi: 'Trưởng trạm', headTitleEn: 'Director of the Health Care Office', defaultStaffCount: 10 },
-  { code: 'VPDU', nameVi: 'Văn phòng Đảng ủy', nameEn: 'Office of University Party Committee', group: 'dang-doanthe', domain: 'danguy.hcmute.edu.vn', headTitleVi: 'Bí thư Đảng ủy', headTitleEn: 'Secretary of the Party Committee', defaultStaffCount: 8 },
+  { code: 'VPDU', nameVi: 'Văn phòng Đảng ủy', nameEn: 'Office of University Party Committee', group: 'phong-ban', domain: 'danguy.hcmute.edu.vn', headTitleVi: 'Bí thư Đảng ủy', headTitleEn: 'Secretary of the Party Committee', defaultStaffCount: 8 },
 
   // 3. Khối Trung tâm, Phân hiệu & Tạp chí (8 đơn vị)
   { code: 'CNPM', nameVi: 'Trung tâm Công nghệ phần mềm', nameEn: 'Software Technology Center', group: 'trung-tam', subType: 'NGHIEN_CUU_CG', domain: 'stc.hcmute.edu.vn', headTitleVi: 'Giám đốc trung tâm', headTitleEn: 'Director of the Software Technology Center', defaultStaffCount: 12 },
@@ -219,7 +209,7 @@ function readActiveHcmuteUnits(): HcmuteUnit[] {
     return canonicalSet.has(code) || !UNIT_CODE_ALIASES[code];
   });
   if (filtered.length === 0) return HCMUTE_UNITS;
-  return filtered.map((u) => ({ ...u, code: u.code.trim().toUpperCase() }));
+  return filtered.map((u) => ({ ...u, code: u.code.trim().toUpperCase(), group: normalizeUnitGroup(u.group) }));
 }
 
 export function findHcmuteUnit(codeOrName?: string): HcmuteUnit {
@@ -246,16 +236,10 @@ export interface GroupedUnitCategory {
 
 export function getGroupedHcmuteUnits(): GroupedUnitCategory[] {
   const units = getActiveHcmuteUnits();
-  const groupMeta: { id: UnitGroupKind; label: string }[] = [
-    { id: 'khoa-vien', label: 'Khối Đơn vị đào tạo (15 Khoa & Viện)' },
-    { id: 'phong-ban', label: 'Khối Đơn vị quản lý hành chính (15 Phòng & Ban)' },
-    { id: 'trung-tam', label: 'Khối Trung tâm, Phân hiệu & Tạp chí (08 đơn vị)' },
-    { id: 'dang-doanthe', label: 'Khối Quản trị & Đảng – Đoàn thể (01 đơn vị)' }
-  ];
-  return groupMeta.map((g) => ({
+  return UNIT_GROUPS.map((g) => ({
     groupLabel: g.label,
-    units: units.filter((u) => u.group === g.id)
-  }));
+    units: units.filter((u) => normalizeUnitGroup(u.group) === g.id)
+  })).filter((g) => g.units.length > 0);
 }
 
 export function getFlatHcmuteUnitOptions(): { value: string; label: string; description?: string }[] {

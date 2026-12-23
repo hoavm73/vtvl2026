@@ -27,7 +27,7 @@ interface ChartCardProps {
 const fmt = new Intl.NumberFormat('vi-VN');
 export const formatNumber = (n: number): string => fmt.format(Math.round(n * 100) / 100);
 
-const INTERACTIVE_SELECTOR = 'button, a, select, input, textarea, label, [role="tab"], th, td';
+const INTERACTIVE_SELECTOR = 'button, a, select, input, textarea, label, [role="button"], [role="tab"], [data-no-expand], th, td';
 
 /** Khung biểu đồ hỗ trợ 2 chế độ: 'cell' (ô phẳng liền mạch không viền hộp lặp) và 'card' (thẻ độc lập). */
 export function ChartCard({

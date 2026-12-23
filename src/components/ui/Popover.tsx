@@ -98,7 +98,10 @@ export function PopoverContent({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') ctx.setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        ctx.setOpen(false);
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -124,7 +127,7 @@ export function PopoverContent({
     <div
       ref={contentRef}
       style={posStyle}
-      className={`absolute z-50 ${sideCls} ${alignStyles} min-w-[220px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#d8e3ef] bg-white p-2 text-[#004776] shadow-[0_12px_32px_-4px_rgba(0,71,118,0.14)] outline-none ${className}`}
+      className={`absolute z-[70] ${sideCls} ${alignStyles} min-w-[220px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#d8e3ef] bg-white p-2 text-[#004776] shadow-[0_12px_32px_-4px_rgba(0,71,118,0.14)] outline-none ${className}`}
       {...props}
     >
       {children}

@@ -29,9 +29,11 @@ export function ChartFullscreenModal({
   useEffect(() => {
     if (!chart) return;
     const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft' && hasPrev) onSelectChart(charts[idx - 1].id);
-      else if (e.key === 'ArrowRight' && hasNext) onSelectChart(charts[idx + 1].id);
+      else if (!inField && e.key === 'ArrowLeft' && hasPrev) onSelectChart(charts[idx - 1].id);
+      else if (!inField && e.key === 'ArrowRight' && hasNext) onSelectChart(charts[idx + 1].id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

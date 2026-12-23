@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Prisma } from '@prisma/client';
 import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
-import { HCMUTE_UNITS, invalidateActiveHcmuteUnitsCache } from '@/configs/hcmute-units';
+import { HCMUTE_UNITS, invalidateActiveHcmuteUnitsCache, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { getDbTestHook, isDatabaseConfigured, prisma } from './prisma';
 import { pgUpsertRows } from './postgres-rest-compat';
 import { invalidateCacheTags } from './runtime-cache';
@@ -12,7 +12,7 @@ const DATA_DIR = process.env.VERCEL ? '/tmp/vtvl_data' : path.join(process.cwd()
 const UNITS_FILE = path.join(DATA_DIR, 'custom_units.json');
 const getDbUrl = () => (process.env.DATABASE_URL || '').trim();
 
-const VALID_UNIT_GROUPS = new Set<UnitGroupKind>(['khoa-vien', 'phong-ban', 'trung-tam', 'dang-doanthe']);
+const VALID_UNIT_GROUPS = new Set<UnitGroupKind>(['khoa-vien', 'dao-tao-dac-thu', 'trung-tam-dao-tao', 'phong-ban', 'trung-tam', 'khoi-khac']);
 
 export function assertUnitDbConfigured(operation: string): void {
   if (!getDbUrl() && !isDatabaseConfigured()) {
@@ -68,7 +68,7 @@ export function normalizeRemoteUnits(remoteUnits: HcmuteUnit[]): HcmuteUnit[] {
 function mapDmDonViRowToUnit(r: Record<string, unknown>): HcmuteUnit {
   const code = String(r.ma_don_vi || '').trim().toUpperCase();
   const base = HCMUTE_UNITS.find((u) => u.code.toUpperCase() === code);
-  const rawGroup = String(r.khoi_don_vi || base?.group || 'phong-ban') as UnitGroupKind;
+  const rawGroup = normalizeUnitGroup(String(r.khoi_don_vi || base?.group || 'phong-ban'));
   return {
     code,
     nameVi: String(r.ten_don_vi_vi || base?.nameVi || code).trim(),
@@ -83,7 +83,7 @@ function mapDmDonViRowToUnit(r: Record<string, unknown>): HcmuteUnit {
 
 function mapUnitToDmDonViRow(u: HcmuteUnit) {
   const code = u.code.trim().toUpperCase();
-  const group: UnitGroupKind = VALID_UNIT_GROUPS.has(u.group) ? u.group : 'phong-ban';
+  const group: UnitGroupKind = normalizeUnitGroup(u.group);
   return {
     ma_don_vi: code,
     ten_don_vi_vi: (u.nameVi || code).trim(),
@@ -221,14 +221,17 @@ export async function syncUnitsFromSupabase(force = false): Promise<HcmuteUnit[]
 }
 
 export async function saveServerUnitsList(units: HcmuteUnit[]): Promise<HcmuteUnit[]> {
-  await persistUnitsToSupabase(units);
-  memoryUnits = [...units];
+  const cleanList = units.map((u) => ({ ...u, group: normalizeUnitGroup(u.group) }));
+  await persistUnitsToSupabase(cleanList);
+  memoryUnits = [...cleanList];
+  lastSupabaseSyncAt = Date.now();
   persistLocalUnits();
-  invalidateCacheTags(['units', 'overview-stats', 'unit-monitor']);
+  invalidateCacheTags(['units', 'overview-stats', 'unit-monitor', 'workbooks', 'tickets']);
   return memoryUnits;
 }
 
 export async function upsertServerUnit(unit: HcmuteUnit, originalCode?: string): Promise<{ units: HcmuteUnit[]; oldUnit: HcmuteUnit | null }> {
+  await syncUnitsFromSupabase().catch(() => {});
   const current = [...getServerUnits()];
   const normCode = unit.code.trim().toUpperCase();
   const lookupCode = (originalCode || normCode).trim().toUpperCase();
@@ -264,6 +267,7 @@ export async function upsertServerUnit(unit: HcmuteUnit, originalCode?: string):
 }
 
 export async function deleteServerUnit(code: string): Promise<HcmuteUnit[]> {
+  await syncUnitsFromSupabase().catch(() => {});
   const norm = code.trim().toUpperCase();
   const filtered = getServerUnits().filter((u) => u.code.toUpperCase() !== norm);
   await deactivateUnitInDmDonVi(norm).catch(() => {});

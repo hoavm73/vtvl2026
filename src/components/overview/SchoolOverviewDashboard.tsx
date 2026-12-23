@@ -6,9 +6,16 @@ import {
   Building2, Briefcase, CheckCircle2, Clock,
   ShieldCheck, Layers, Landmark, GraduationCap, Building, ArrowRight, FileText
 } from 'lucide-react';
-import { HCMUTE_UNITS, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { HCMUTE_UNITS, UNIT_GROUPS, getActiveHcmuteUnits, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { buildRecommendedC1Rows } from '@/configs/hcmute-pl1-builder';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
+import { UNITS_UPDATED_EVENT } from '@/services/units/unit-management';
+
+interface OverviewUnitGroupStat {
+  id: string;
+  label: string;
+  count: number;
+}
 
 interface OverviewStats {
   totalUnits: number;
@@ -19,6 +26,7 @@ interface OverviewStats {
   draftPositions: number;
   totalTickets: number;
   reviewProgress: SchoolReviewProgressStats;
+  unitGroups?: OverviewUnitGroupStat[];
 }
 
 const DEFAULT_C1_TOTAL = HCMUTE_UNITS.reduce(
@@ -68,7 +76,8 @@ export function SchoolOverviewDashboard() {
             canBoSung: 0,
             datVaKhoa: 0,
             approvedPercent: 0
-          }
+          },
+          unitGroups: Array.isArray(data.unitGroups) ? data.unitGroups : undefined
         });
       }
     } catch {
@@ -88,6 +97,7 @@ export function SchoolOverviewDashboard() {
     window.addEventListener('focus', onRefresh);
     window.addEventListener('vtvl-activity-updated', onRefresh);
     window.addEventListener('vtvl-operator-changed', onRefresh);
+    window.addEventListener(UNITS_UPDATED_EVENT, onRefresh);
     window.addEventListener('storage', onRefresh);
 
     let bc: BroadcastChannel | null = null;
@@ -101,19 +111,24 @@ export function SchoolOverviewDashboard() {
       window.removeEventListener('focus', onRefresh);
       window.removeEventListener('vtvl-activity-updated', onRefresh);
       window.removeEventListener('vtvl-operator-changed', onRefresh);
+      window.removeEventListener(UNITS_UPDATED_EVENT, onRefresh);
       window.removeEventListener('storage', onRefresh);
       bc?.close();
     };
   }, [fetchRealtimeStats]);
 
-  const unitGroupStats = UNIT_GROUPS.map((g) => ({
-    ...g,
-    count: HCMUTE_UNITS.filter((u) => u.group === g.id).length
+  const fallbackUnits = getActiveHcmuteUnits();
+  const unitGroupStats = stats.unitGroups || UNIT_GROUPS.map((g) => ({
+    id: g.id,
+    label: g.label,
+    count: fallbackUnits.filter((u) => normalizeUnitGroup(u.group) === g.id).length
   }));
 
   const getGroupIcon = (id: string) => {
     switch (id) {
       case 'khoa-vien':
+      case 'dao-tao-dac-thu':
+      case 'trung-tam-dao-tao':
         return GraduationCap;
       case 'phong-ban':
         return Landmark;
@@ -146,7 +161,7 @@ export function SchoolOverviewDashboard() {
             <span className="text-2xl sm:text-3xl font-extrabold text-[#004776] tracking-tight tabular-nums">{stats.totalUnits}</span>
             <span className="text-xs font-semibold text-[#006cee]">đơn vị trực thuộc</span>
           </div>
-          <p className="text-[11px] text-[#476885]">39 đơn vị hoạt động thuộc Trường</p>
+          <p className="text-[11px] text-[#476885]">{stats.totalUnits} đơn vị hoạt động thuộc Trường</p>
         </div>
 
         <div className="p-3.5 sm:p-4 space-y-1.5 bg-gradient-to-br from-[#ecfeff]/85 via-[#f2f9ff] to-white">
@@ -158,7 +173,7 @@ export function SchoolOverviewDashboard() {
             <span className="text-2xl sm:text-3xl font-extrabold text-[#004776] tracking-tight tabular-nums">{stats.totalPositions}</span>
             <span className="text-xs font-semibold text-[#006cee]">vị trí cụ thể</span>
           </div>
-          <p className="text-[11px] text-[#476885]">Tổng hợp từ Biểu C1 của 39 đơn vị</p>
+          <p className="text-[11px] text-[#476885]">Tổng hợp từ Biểu C1 của {stats.totalUnits} đơn vị</p>
         </div>
 
         <div className="p-3.5 sm:p-4 space-y-1.5 bg-gradient-to-br from-[#e8fbf2] via-[#f3fcf8] to-white">
@@ -218,7 +233,7 @@ export function SchoolOverviewDashboard() {
           </h3>
         </div>
 
-        <div className="border-y border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#e2e8f0]">
+        <div className="border-y border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-x divide-[#e2e8f0]">
           {unitGroupStats.map((group) => {
             const IconComponent = getGroupIcon(group.id);
             return (

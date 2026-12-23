@@ -239,7 +239,7 @@ export function BghAnalyticsDashboard() {
 
       {/* KHỐI 2: MẶT PHẲNG PHÂN TÍCH CHI TIẾT HỢP NHẤT (5 Tab chuyên đề hoặc Phân tích từng tiêu đề cột) */}
       {!(loading && !payload) && (mode === 'overview' || bottomCharts.length > 0 || emptyCols.length > 0) && (
-        <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden">
+        <section className={`bg-white rounded-[16px] border border-[#e2e8f0] ${mode === 'overview' && effectiveSubTab === 'roadmap' && !normQ ? 'overflow-visible' : 'overflow-hidden'}`}>
           {mode === 'overview' && !normQ && (
             <OverviewSubTabsBar activeTab={effectiveSubTab} isSingleUnit={Boolean(selectedUnit)} onSelectTab={setSubTab} />
           )}

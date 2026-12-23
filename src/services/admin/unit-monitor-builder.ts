@@ -1,4 +1,4 @@
-import { HCMUTE_UNITS, UNIT_GROUPS, findHcmuteUnit } from '@/configs/hcmute-units';
+import { getActiveHcmuteUnits, UNIT_GROUPS, findHcmuteUnit, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { getTicketsByUnit } from '@/services/storage/server-ticket-store';
 import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
 import { getAllUserAccounts } from '@/services/storage/server-account-store';
@@ -43,12 +43,13 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
     auditsByUnit.set(uc, list);
   }
 
+  const activeUnits = getActiveHcmuteUnits();
   const allTicketsRaw: StaffWorkTicket[] = [];
-  for (const u of HCMUTE_UNITS) {
+  for (const u of activeUnits) {
     allTicketsRaw.push(...getTicketsByUnit(u.code, true));
   }
 
-  const unitSummaries = HCMUTE_UNITS.map((unit) => {
+  const unitSummaries = activeUnits.map((unit) => {
     const uc = unit.code.toUpperCase();
     const rawUnitTickets = allTicketsRaw.filter((t) => t.unitCode.toUpperCase() === uc);
     const activeTickets = includeTest
@@ -109,15 +110,16 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
       draftCount
     });
 
-    const groupInfo = UNIT_GROUPS.find((g) => g.id === unit.group);
+    const normGroup = normalizeUnitGroup(unit.group);
+    const groupInfo = UNIT_GROUPS.find((g) => g.id === normGroup);
     const reviewMeta = deriveReviewMetaFromWorkbook(wb, auditsByUnit.get(uc) || [], resolveName);
     const errorCount = wb ? summarizeErrorCountFromWorkbookData(wb.data) : 0;
 
     return {
       unitCode: unit.code,
       unitNameVi: unit.nameVi,
-      group: unit.group,
-      groupLabel: groupInfo?.label || unit.group,
+      group: normGroup,
+      groupLabel: groupInfo?.label || normGroup,
       totalTickets: activeTickets.length,
       draftCount,
       submittedCount,

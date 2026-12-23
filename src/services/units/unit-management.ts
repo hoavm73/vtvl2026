@@ -1,5 +1,5 @@
 import { HcmuteUnit } from '@/types/vtvl';
-import { HCMUTE_UNITS } from '@/configs/hcmute-units';
+import { HCMUTE_UNITS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { syncUnitCodeAndNameInBrowser } from './unit-synchronizer';
 
 export const CUSTOM_UNITS_STORAGE_KEY = 'hcmute_vtvl_custom_units_v1';
@@ -16,7 +16,7 @@ export function getAdminUnits(): HcmuteUnit[] {
     if (!raw) return [...HCMUTE_UNITS];
     const parsed: HcmuteUnit[] = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed.map((u) => ({ ...u, group: normalizeUnitGroup(u.group) }));
     }
     return [...HCMUTE_UNITS];
   } catch {

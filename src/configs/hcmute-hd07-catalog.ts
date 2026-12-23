@@ -211,26 +211,28 @@ export const STANDARD_PRODUCTS_CATALOG: StandardProductItem[] = [
   }
 ];
 
+const KHOA_MISSIONS: MissionTemplate[] = [
+  { missionSuffix: 'NV01', missionName: 'Quản lý, điều hành chiến lược phát triển học thuật và rà soát VTVL nhà giáo theo Điều 16 TT 31/2026/TT-BGDĐT', legalBasis: 'Luật Nhà giáo 73/2025/QH15, TT 31/2026/TT-BGDĐT & Quy chế HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định chức năng nhiệm vụ Khoa/Viện thuộc HCM-UTE' },
+  { missionSuffix: 'NV02', missionName: 'Tổ chức giảng dạy đại học, sau đại học, phát triển chương trình và nghiên cứu khoa học', legalBasis: 'Luật Giáo dục đại học, NĐ 93/2026/NĐ-CP & TT 31/2026/TT-BGDĐT', status: 'Tiếp tục thực hiện', source: 'Kế hoạch đào tạo và KHCN năm học 2025–2026' },
+  { missionSuffix: 'NV03', missionName: 'Quản lý, vận hành hệ thống phòng thí nghiệm, xưởng thực hành và an toàn thiết bị', legalBasis: 'Quy chế quản lý phòng thí nghiệm & xưởng thực hành HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Danh mục phòng thí nghiệm được giao quản lý' },
+  { missionSuffix: 'NV04', missionName: 'Thực hiện công tác giáo vụ, hỗ trợ người học, văn thư lưu trữ và truyền thông học thuật', legalBasis: 'Quy định công tác giáo vụ và hành chính đơn vị HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quy trình E-Office và cổng thông tin đơn vị' }
+];
+const PHONG_MISSIONS: MissionTemplate[] = [
+  { missionSuffix: 'NV01', missionName: 'Tham mưu chiến lược, xây dựng quy chế, đề án VTVL và điều phối hoạt động quản trị toàn trường', legalBasis: 'Hướng dẫn 07-HD/BTCTW, TT 31/2026/TT-BGDĐT & Quy chế HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định quy định chức năng, nhiệm vụ của Phòng/Ban' },
+  { missionSuffix: 'NV02', missionName: 'Tổ chức thực hiện nghiệp vụ chuyên môn, bổ nhiệm chức danh và xếp lương nhà giáo, viên chức', legalBasis: 'Nghị định 93/2026/NĐ-CP, Thông tư 31/2026/TT-BGDĐT & NĐ 106/2020/NĐ-CP', status: 'Tiếp tục thực hiện', source: 'Hệ thống quy trình ISO và phần mềm nghiệp vụ HCM-UTE' },
+  { missionSuffix: 'NV03', missionName: 'Công tác văn thư, số hóa hồ sơ lưu trữ và quản trị hành chính đơn vị', legalBasis: 'Nghị định 30/2020/NĐ-CP về công tác văn thư', status: 'Tiếp tục thực hiện', source: 'Hệ thống quản lý văn bản điều hành E-Office' }
+];
+const TRUNG_TAM_MISSIONS: MissionTemplate[] = [
+  { missionSuffix: 'NV01', missionName: 'Quản lý, điều hành hoạt động dịch vụ đào tạo, nghiên cứu ứng dụng và tự chủ tài chính', legalBasis: 'Quy chế tổ chức và hoạt động các Trung tâm/Phân hiệu HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định thành lập và giao quyền tự chủ đơn vị' },
+  { missionSuffix: 'NV02', missionName: 'Triển khai khóa bồi dưỡng kỹ năng, ươm tạo khởi nghiệp và chuyển giao công nghệ', legalBasis: 'Thông tư 31/2026/TT-BGDĐT & Quy định hoạt động KHCN HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Kế hoạch hoạt động chuyên môn kỳ 2025–2026' },
+  { missionSuffix: 'NV03', missionName: 'Vận hành hạ tầng kỹ thuật, học liệu số và điều phối dịch vụ hỗ trợ người học', legalBasis: 'Quy chế quản trị hạ tầng số và học liệu HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Hệ thống quản trị học liệu và dịch vụ người học' }
+];
+
 export const MISSIONS_BY_GROUP: Record<UnitGroupKind, MissionTemplate[]> = {
-  'khoa-vien': [
-    { missionSuffix: 'NV01', missionName: 'Quản lý, điều hành chiến lược phát triển học thuật và rà soát VTVL nhà giáo theo Điều 16 TT 31/2026/TT-BGDĐT', legalBasis: 'Luật Nhà giáo 73/2025/QH15, TT 31/2026/TT-BGDĐT & Quy chế HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định chức năng nhiệm vụ Khoa/Viện thuộc HCM-UTE' },
-    { missionSuffix: 'NV02', missionName: 'Tổ chức giảng dạy đại học, sau đại học, phát triển chương trình và nghiên cứu khoa học', legalBasis: 'Luật Giáo dục đại học, NĐ 93/2026/NĐ-CP & TT 31/2026/TT-BGDĐT', status: 'Tiếp tục thực hiện', source: 'Kế hoạch đào tạo và KHCN năm học 2025–2026' },
-    { missionSuffix: 'NV03', missionName: 'Quản lý, vận hành hệ thống phòng thí nghiệm, xưởng thực hành và an toàn thiết bị', legalBasis: 'Quy chế quản lý phòng thí nghiệm & xưởng thực hành HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Danh mục phòng thí nghiệm được giao quản lý' },
-    { missionSuffix: 'NV04', missionName: 'Thực hiện công tác giáo vụ, hỗ trợ người học, văn thư lưu trữ và truyền thông học thuật', legalBasis: 'Quy định công tác giáo vụ và hành chính đơn vị HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quy trình E-Office và cổng thông tin đơn vị' }
-  ],
-  'phong-ban': [
-    { missionSuffix: 'NV01', missionName: 'Tham mưu chiến lược, xây dựng quy chế, đề án VTVL và điều phối hoạt động quản trị toàn trường', legalBasis: 'Hướng dẫn 07-HD/BTCTW, TT 31/2026/TT-BGDĐT & Quy chế HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định quy định chức năng, nhiệm vụ của Phòng/Ban' },
-    { missionSuffix: 'NV02', missionName: 'Tổ chức thực hiện nghiệp vụ chuyên môn, bổ nhiệm chức danh và xếp lương nhà giáo, viên chức', legalBasis: 'Nghị định 93/2026/NĐ-CP, Thông tư 31/2026/TT-BGDĐT & NĐ 106/2020/NĐ-CP', status: 'Tiếp tục thực hiện', source: 'Hệ thống quy trình ISO và phần mềm nghiệp vụ HCM-UTE' },
-    { missionSuffix: 'NV03', missionName: 'Công tác văn thư, số hóa hồ sơ lưu trữ và quản trị hành chính đơn vị', legalBasis: 'Nghị định 30/2020/NĐ-CP về công tác văn thư', status: 'Tiếp tục thực hiện', source: 'Hệ thống quản lý văn bản điều hành E-Office' }
-  ],
-  'trung-tam': [
-    { missionSuffix: 'NV01', missionName: 'Quản lý, điều hành hoạt động dịch vụ đào tạo, nghiên cứu ứng dụng và tự chủ tài chính', legalBasis: 'Quy chế tổ chức và hoạt động các Trung tâm/Phân hiệu HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Quyết định thành lập và giao quyền tự chủ đơn vị' },
-    { missionSuffix: 'NV02', missionName: 'Triển khai khóa bồi dưỡng kỹ năng, ươm tạo khởi nghiệp và chuyển giao công nghệ', legalBasis: 'Thông tư 31/2026/TT-BGDĐT & Quy định hoạt động KHCN HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Kế hoạch hoạt động chuyên môn kỳ 2025–2026' },
-    { missionSuffix: 'NV03', missionName: 'Vận hành hạ tầng kỹ thuật, học liệu số và điều phối dịch vụ hỗ trợ người học', legalBasis: 'Quy chế quản trị hạ tầng số và học liệu HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Hệ thống quản trị học liệu và dịch vụ người học' }
-  ],
-  'dang-doanthe': [
-    { missionSuffix: 'NV01', missionName: 'Lãnh đạo, chỉ đạo xây dựng nghị quyết, chương trình công tác và giám sát thực hiện', legalBasis: 'Điều lệ Đảng, Luật Nhà giáo 73/2025/QH15 & Quy chế HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Chương trình công tác năm của Đảng ủy / Hội đồng trường / Đoàn thể' },
-    { missionSuffix: 'NV02', missionName: 'Tham mưu công tác tổ chức, văn phòng cấp ủy, bảo vệ chính trị nội bộ và phục vụ kỳ họp', legalBasis: 'Quy định công tác văn phòng cấp ủy và Hội đồng trường HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Hệ thống hồ sơ nghiệp vụ Đảng – Đoàn thể' },
-    { missionSuffix: 'NV03', missionName: 'Tổ chức phong trào thi đua, chăm lo đời sống viên chức và hoạt động rèn luyện sinh viên', legalBasis: 'Quy chế phối hợp giữa Nhà trường và các tổ chức đoàn thể HCM-UTE', status: 'Tiếp tục thực hiện', source: 'Kế hoạch hoạt động năm học 2025–2026' }
-  ]
+  'khoa-vien': KHOA_MISSIONS,
+  'dao-tao-dac-thu': KHOA_MISSIONS,
+  'trung-tam-dao-tao': TRUNG_TAM_MISSIONS,
+  'phong-ban': PHONG_MISSIONS,
+  'trung-tam': TRUNG_TAM_MISSIONS,
+  'khoi-khac': TRUNG_TAM_MISSIONS
 };

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Building2, Save, AlertCircle } from 'lucide-react';
 import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
+import { UNIT_GROUPS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { getAdminUnits, saveAdminUnit } from '@/services/units/unit-management';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 
@@ -13,12 +14,7 @@ interface AdminUnitEditModalProps {
   onSaved: () => void;
 }
 
-const UNIT_GROUPS_OPTIONS: { id: UnitGroupKind; label: string }[] = [
-  { id: 'khoa-vien', label: 'Khối Đơn vị đào tạo (Khoa & Viện)' },
-  { id: 'phong-ban', label: 'Khối Đơn vị quản lý HC (Phòng ban)' },
-  { id: 'trung-tam', label: 'Khối Trung tâm chức năng & Phân hiệu' },
-  { id: 'dang-doanthe', label: 'Khối Quản trị & Đảng – Đoàn thể' }
-];
+const UNIT_GROUPS_OPTIONS = UNIT_GROUPS;
 
 export function AdminUnitEditModal({
   isOpen, unit, onClose, onSaved
@@ -39,7 +35,7 @@ export function AdminUnitEditModal({
       setCode(unit.code);
       setNameVi(unit.nameVi);
       setNameEn(unit.nameEn || '');
-      setGroup(unit.group);
+      setGroup(normalizeUnitGroup(unit.group));
       setHeadTitleVi(unit.headTitleVi || 'Trưởng phòng');
       setHeadTitleEn(unit.headTitleEn || 'Director');
       setDefaultStaffCount(unit.defaultStaffCount || 15);

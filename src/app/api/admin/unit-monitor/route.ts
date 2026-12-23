@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { getServerAdminAuth } from '@/services/storage/server-admin-auth';
 import { syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { syncAccountsFromSupabase } from '@/services/storage/server-account-store';
 import { syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
@@ -29,8 +30,9 @@ export async function GET(req: NextRequest) {
   const includeTest = req.nextUrl.searchParams.get('includeTest') === 'true';
   const cacheKey = `api:unit-monitor:${filterUnit || 'ALL'}:${includeTest}`;
 
-  const payload = await cacheGetOrSet(cacheKey, ['tickets', 'workbooks', 'accounts', 'unit-monitor'], 3000, async () => {
+  const payload = await cacheGetOrSet(cacheKey, ['units', 'tickets', 'workbooks', 'accounts', 'unit-monitor'], 3000, async () => {
     await Promise.all([
+      syncUnitsFromSupabase().catch(() => {}),
       syncTicketsFromSupabase().catch(() => {}),
       syncServerWorkbooksFromSupabase().catch(() => {}),
       syncAccountsFromSupabase().catch(() => {}),

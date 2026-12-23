@@ -5,7 +5,8 @@ import {
   Building2, Search, PlusCircle, RotateCcw, Edit2, Trash2,
   Filter
 } from 'lucide-react';
-import { HcmuteUnit, UnitGroupKind } from '@/types/vtvl';
+import { HcmuteUnit } from '@/types/vtvl';
+import { UNIT_GROUPS, UNIT_GROUP_LABELS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import {
   getAdminUnits,
   deleteAdminUnit,
@@ -19,13 +20,6 @@ import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { ListPaginationBar } from '@/components/ui/ListPaginationBar';
 import { useQueryFilter } from '@/services/query/use-query-filter';
 import { usePersistedListState } from '@/services/query/use-persisted-list-state';
-
-const GROUP_LABELS: Record<UnitGroupKind, string> = {
-  'khoa-vien': 'Khoa - Viện đào tạo',
-  'phong-ban': 'Phòng ban quản lý',
-  'trung-tam': 'Trung tâm - Phân hiệu',
-  'dang-doanthe': 'Quản trị - Đoàn thể'
-};
 
 export function AdminUnitsTab() {
   const [units, setUnits] = useState<HcmuteUnit[]>([]);
@@ -63,7 +57,7 @@ export function AdminUnitsTab() {
           u.code.toLowerCase().includes(q) ||
           u.nameVi.toLowerCase().includes(q) ||
           (u.nameEn && u.nameEn.toLowerCase().includes(q));
-        const matchGroup = p.ugroup === 'all' || u.group === p.ugroup;
+        const matchGroup = p.ugroup === 'all' || normalizeUnitGroup(u.group) === p.ugroup;
         return matchSearch && matchGroup;
       })
   });
@@ -134,10 +128,10 @@ export function AdminUnitsTab() {
               onValueChange={(v) => { setParam('ugroup', v); setField('limit', 10); }}
               options={[
                 { value: 'all', label: `Tất cả các khối (${units.length})` },
-                { value: 'khoa-vien', label: 'Khoa & Viện đào tạo' },
-                { value: 'phong-ban', label: 'Phòng ban quản lý' },
-                { value: 'trung-tam', label: 'Trung tâm & Phân hiệu' },
-                { value: 'dang-doanthe', label: 'Quản trị & Đảng – Đoàn thể' }
+                ...UNIT_GROUPS.map((g) => ({
+                  value: g.id,
+                  label: `${g.label} (${units.filter((u) => normalizeUnitGroup(u.group) === g.id).length})`
+                }))
               ]}
               size="md"
             />
@@ -217,7 +211,7 @@ export function AdminUnitsTab() {
                   </td>
                   <td className="p-2.5 text-[#64748b] border-r border-[#cbd5e1]">
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-[#004776] border border-slate-200">
-                      {GROUP_LABELS[u.group] || u.group}
+                      {UNIT_GROUP_LABELS[normalizeUnitGroup(u.group)] || u.group}
                     </span>
                   </td>
                   <td className="p-2.5 text-[#004776] border-r border-[#cbd5e1]">

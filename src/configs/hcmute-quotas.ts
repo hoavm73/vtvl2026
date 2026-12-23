@@ -10,8 +10,7 @@ const LVL_3_4 = ['Từ bậc 3 đến bậc 4', 'Bậc 3', 'Bậc 4', 'Bậc 3, 
 const LVL_2_4 = ['Từ bậc 2 đến bậc 4', 'Bậc 2', 'Bậc 3', 'Bậc 4', 'Bậc 2, Bậc 3', 'Bậc 3, Bậc 4'];
 const LVL_1_2 = ['Từ bậc 1 đến bậc 2', 'Bậc 1', 'Bậc 2', 'Bậc 1, Bậc 2'];
 
-export const NGACH_LIST_BY_GROUP: Record<UnitGroupKind, NgachItem[]> = {
-  'khoa-vien': [
+const KHOA_VIEN_NGACH: NgachItem[] = [
     { code: 'QL-TK', name: 'Trưởng khoa / Viện trưởng', frameworkTitle: 'Trưởng khoa', specificNameSuffix: '', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 1, salaryGroup: 'Quản lý Khoa/Viện', salaryRange: 'Phụ cấp CV' },
     { code: 'QL-PTK', name: 'Phó Trưởng khoa / Phó Viện trưởng', frameworkTitle: 'Phó Trưởng khoa', specificNameSuffix: 'phụ trách Đào tạo, NCKH', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 2, salaryGroup: 'Quản lý Khoa/Viện', salaryRange: 'Phụ cấp CV' },
     { code: 'QL-TBM', name: 'Trưởng Bộ môn', frameworkTitle: 'Trưởng Bộ môn', specificNameSuffix: 'chuyên ngành', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 17 Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 4, salaryGroup: 'Quản lý Bộ môn', salaryRange: 'Phụ cấp CV' },
@@ -24,8 +23,8 @@ export const NGACH_LIST_BY_GROUP: Record<UnitGroupKind, NgachItem[]> = {
     { code: '01.003', name: 'Chuyên viên → Thư ký khoa (Từ bậc 3 đến bậc 4)', frameworkTitle: 'Chuyên viên', specificNameSuffix: 'Thư ký khoa', vtvlGroup4: G2, defaultCareerLevel: 'Từ bậc 3 đến bậc 4', allowedCareerLevels: LVL_3_4, group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 27 Phụ lục I & Phụ lục II HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 3, salaryGroup: 'A1 · Bậc 3–4', salaryRange: '2,34 – 4,98' },
     { code: 'V.07.01.23', name: 'Trợ giảng (Bậc 3)', frameworkTitle: 'Trợ giảng', specificNameSuffix: '', vtvlGroup4: G3, defaultCareerLevel: 'Bậc 3', allowedCareerLevels: ['Bậc 3'], group: 'Nhóm III — Hỗ trợ (TT 34 Phụ lục I HD 1907 & K5 Đ15 TT 31)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 2, salaryGroup: 'A1 · Bậc 3', salaryRange: '2,34 – 4,98' },
     { code: 'V.05.02.07', name: 'Nhân sự phụ trách xưởng/phòng thí nghiệm (Bậc 2)', frameworkTitle: 'Nhân sự phụ trách xưởng/phòng thí nghiệm', specificNameSuffix: 'CNC và thực hành chuyên ngành', vtvlGroup4: G3, defaultCareerLevel: 'Bậc 2', allowedCareerLevels: ['Bậc 2'], group: 'Nhóm III — Hỗ trợ (TT 35 Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 5, salaryGroup: 'Bậc 2', salaryRange: '2,06 – 4,98' }
-  ],
-  'phong-ban': [
+];
+const PHONG_BAN_NGACH: NgachItem[] = [
     { code: 'QL-TP', name: 'Trưởng phòng / Trưởng trạm', frameworkTitle: 'Trưởng phòng', specificNameSuffix: '', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 5, 9 Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Quản lý Phòng', salaryRange: 'Phụ cấp CV' },
     { code: 'QL-PTP', name: 'Phó Trưởng phòng / Phó Trưởng trạm', frameworkTitle: 'Phó Trưởng phòng', specificNameSuffix: 'phụ trách nghiệp vụ chuyên môn', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 12, 16 Phụ lục I HD 1907/HD-ĐHCNKT)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 2, salaryGroup: 'Quản lý Phòng', salaryRange: 'Phụ cấp CV' },
     { code: '01.003', name: 'Chuyên viên (Từ bậc 3 đến bậc 4)', frameworkTitle: 'Chuyên viên', specificNameSuffix: 'quản lý nghiệp vụ và hành chính tổng hợp', vtvlGroup4: G2, defaultCareerLevel: 'Từ bậc 3 đến bậc 4', allowedCareerLevels: LVL_3_4, group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 27 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 10, salaryGroup: 'A1 · Bậc 3–4', salaryRange: '2,34 – 4,98' },
@@ -34,8 +33,8 @@ export const NGACH_LIST_BY_GROUP: Record<UnitGroupKind, NgachItem[]> = {
     { code: 'V.08.05.12', name: 'Điều dưỡng (Từ bậc 2 đến bậc 4)', frameworkTitle: 'Điều dưỡng', specificNameSuffix: 'chăm sóc sức khỏe học đường', vtvlGroup4: G2, defaultCareerLevel: 'Từ bậc 2 đến bậc 4', allowedCareerLevels: LVL_2_4, group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 33 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Bậc 2–4', salaryRange: '2,06 – 4,98' },
     { code: '01.005', name: 'Thủ quỹ (Bậc 2)', frameworkTitle: 'Thủ quỹ', specificNameSuffix: 'quản lý quỹ tiền mặt', vtvlGroup4: G3, defaultCareerLevel: 'Bậc 2', allowedCareerLevels: ['Bậc 2'], group: 'Nhóm III — Hỗ trợ (TT 36 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Bậc 2', salaryRange: '2,06 – 4,06' },
     { code: 'NV-KT', name: 'Nhân viên kỹ thuật / lái xe / bảo vệ / lễ tân (Từ bậc 1 đến bậc 2)', frameworkTitle: 'Nhân viên kỹ thuật', specificNameSuffix: 'vận hành điện nước, lái xe, bảo vệ, lễ tân', vtvlGroup4: G4, defaultCareerLevel: 'Từ bậc 1 đến bậc 2', allowedCareerLevels: LVL_1_2, group: 'Nhóm IV — Phục vụ (TT 37–40 Phụ lục I HD 1907)', personnelType: 'Hợp đồng lao động', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 3, salaryGroup: 'Bậc 1–2', salaryRange: '1,86 – 4,06' }
-  ],
-  'trung-tam': [
+];
+const TRUNG_TAM_NGACH: NgachItem[] = [
     { code: 'QL-GD', name: 'Giám đốc / Tổng biên tập', frameworkTitle: 'Giám đốc', specificNameSuffix: '', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 6, 8 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Quản lý Trung tâm', salaryRange: 'Phụ cấp CV' },
     { code: 'QL-PGD', name: 'Phó Giám đốc / Phó Tổng biên tập', frameworkTitle: 'Phó Giám đốc', specificNameSuffix: 'phụ trách đào tạo và dịch vụ KHCN', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 13, 15 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Quản lý Trung tâm', salaryRange: 'Phụ cấp CV' },
     { code: 'V.07.01.02', name: 'Giảng viên chính (Bậc 4)', frameworkTitle: 'Giảng viên chính', specificNameSuffix: '', vtvlGroup4: G2, defaultCareerLevel: 'Bậc 4', allowedCareerLevels: ['Bậc 4'], group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 21 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 2, salaryGroup: 'A2.1 · Bậc 4', salaryRange: '4,40 – 6,78' },
@@ -43,17 +42,18 @@ export const NGACH_LIST_BY_GROUP: Record<UnitGroupKind, NgachItem[]> = {
     { code: 'V.05.01.03', name: 'Nghiên cứu viên (hạng III — Bậc 3)', frameworkTitle: 'Nghiên cứu viên (hạng III)', specificNameSuffix: '', vtvlGroup4: G2, defaultCareerLevel: 'Bậc 3', allowedCareerLevels: ['Bậc 3'], group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 24 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Đặc thù', standardHoursPerYear: 1760, defaultCount: 2, salaryGroup: 'A1 · Bậc 3', salaryRange: '2,34 – 4,98' },
     { code: '01.003', name: 'Chuyên viên (Từ bậc 3 đến bậc 4)', frameworkTitle: 'Chuyên viên', specificNameSuffix: 'điều phối đào tạo, hợp tác và hành chính', vtvlGroup4: G2, defaultCareerLevel: 'Từ bậc 3 đến bậc 4', allowedCareerLevels: LVL_3_4, group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 27 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 4, salaryGroup: 'A1 · Bậc 3–4', salaryRange: '2,34 – 4,98' },
     { code: 'V.05.02.07', name: 'Nhân sự phụ trách xưởng/phòng thí nghiệm (Bậc 2)', frameworkTitle: 'Nhân sự phụ trách xưởng/phòng thí nghiệm', specificNameSuffix: 'vận hành phòng máy và thực hành', vtvlGroup4: G3, defaultCareerLevel: 'Bậc 2', allowedCareerLevels: ['Bậc 2'], group: 'Nhóm III — Hỗ trợ (TT 35 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 3, salaryGroup: 'Bậc 2', salaryRange: '2,06 – 4,98' }
-  ],
-  'dang-doanthe': [
-    { code: 'QL-CVP', name: 'Chánh văn phòng', frameworkTitle: 'Chánh văn phòng', specificNameSuffix: '', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 7 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Quản lý Văn phòng', salaryRange: 'Phụ cấp CV' },
-    { code: 'QL-PCVP', name: 'Phó Chánh văn phòng', frameworkTitle: 'Phó Chánh văn phòng', specificNameSuffix: 'phụ trách tổng hợp', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, group: 'Nhóm I — VTVL Quản lý (TT 14 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Quản lý Văn phòng', salaryRange: 'Phụ cấp CV' },
-    { code: '01.003', name: 'Chuyên viên (Từ bậc 3 đến bậc 4)', frameworkTitle: 'Chuyên viên', specificNameSuffix: 'công tác Đảng, Hội đồng trường và Đoàn thể', vtvlGroup4: G2, defaultCareerLevel: 'Từ bậc 3 đến bậc 4', allowedCareerLevels: LVL_3_4, group: 'Nhóm II — Chuyên môn, nghiệp vụ (TT 27 Phụ lục I HD 1907)', personnelType: 'Viên chức', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 5, salaryGroup: 'A1 · Bậc 3–4', salaryRange: '2,34 – 4,98' },
-    { code: 'NV-PV', name: 'Nhân viên lễ tân, phục vụ, tạp vụ (Từ bậc 1 đến bậc 2)', frameworkTitle: 'Nhân viên lễ tân, phục vụ, tạp vụ', specificNameSuffix: 'phục vụ hội nghị và hành chính', vtvlGroup4: G4, defaultCareerLevel: 'Từ bậc 1 đến bậc 2', allowedCareerLevels: LVL_1_2, group: 'Nhóm IV — Phục vụ (TT 40 Phụ lục I HD 1907)', personnelType: 'Hợp đồng lao động', workingRegime: 'Phổ biến (40 giờ/tuần)', standardHoursPerYear: 1904, defaultCount: 1, salaryGroup: 'Bậc 1–2', salaryRange: '1,86 – 4,06' }
-  ]
+];
+
+export const NGACH_LIST_BY_GROUP: Record<UnitGroupKind, NgachItem[]> = {
+  'khoa-vien': KHOA_VIEN_NGACH,
+  'dao-tao-dac-thu': KHOA_VIEN_NGACH,
+  'trung-tam-dao-tao': TRUNG_TAM_NGACH,
+  'phong-ban': PHONG_BAN_NGACH,
+  'trung-tam': TRUNG_TAM_NGACH,
+  'khoi-khac': TRUNG_TAM_NGACH
 };
 
-export const TASK_TEMPLATES_BY_GROUP: Record<UnitGroupKind, JobTaskTemplate[]> = {
-  'khoa-vien': [
+const KHOA_VIEN_TASKS: JobTaskTemplate[] = [
     {
       stt: 1, vtvlSuffix: 'QL31', vtvlName: 'Trưởng khoa', frameworkTitle: 'Trưởng khoa', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, ngachCode: 'QL-TK', method: 'PP1',
       missionSuffix: 'NV01', taskSuffix: 'NV01-CV01',
@@ -135,8 +135,8 @@ export const TASK_TEMPLATES_BY_GROUP: Record<UnitGroupKind, JobTaskTemplate[]> =
       extraRelatedHoursYear: 120, timeBasisStatus: 'Có định mức',
       legalBasisHint: 'Phụ lục I (HT31) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Bậc 3 (HT31 — Nhân sự hỗ trợ giảng dạy)'
     }
-  ],
-  'phong-ban': [
+];
+const PHONG_BAN_TASKS: JobTaskTemplate[] = [
     {
       stt: 1, vtvlSuffix: 'QL33', vtvlName: 'Trưởng phòng', frameworkTitle: 'Trưởng phòng', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, ngachCode: 'QL-TP', method: 'PP1',
       missionSuffix: 'NV01', taskSuffix: 'NV01-CV01',
@@ -188,8 +188,8 @@ export const TASK_TEMPLATES_BY_GROUP: Record<UnitGroupKind, JobTaskTemplate[]> =
       extraRelatedHoursYear: 160, timeBasisStatus: 'Có định mức',
       legalBasisHint: 'Phụ lục I (HT61, HT50) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Bậc 1, Bậc 2, Bậc 3 (HT61 — Kỹ thuật)'
     }
-  ],
-  'trung-tam': [
+];
+const TRUNG_TAM_TASKS: JobTaskTemplate[] = [
     {
       stt: 1, vtvlSuffix: 'QL36', vtvlName: 'Giám đốc Trung tâm', frameworkTitle: 'Giám đốc', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, ngachCode: 'QL-GD', method: 'PP1',
       missionSuffix: 'NV01', taskSuffix: 'NV01-CV01',
@@ -230,37 +230,13 @@ export const TASK_TEMPLATES_BY_GROUP: Record<UnitGroupKind, JobTaskTemplate[]> =
       extraRelatedHoursYear: 140, timeBasisStatus: 'Có định mức',
       legalBasisHint: 'Phụ lục I (HT46, HT31) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Bậc 2, Bậc 3, Bậc 4 (HT46 — Ứng dụng CNTT và chuyển đổi số)'
     }
-  ],
-  'dang-doanthe': [
-    {
-      stt: 1, vtvlSuffix: 'QL38', vtvlName: 'Chánh văn phòng Đảng ủy', frameworkTitle: 'Chánh văn phòng', vtvlGroup4: G1, defaultCareerLevel: 'Không áp dụng bậc', allowedCareerLevels: NO_LVL, ngachCode: 'QL-CVP', method: 'PP1',
-      missionSuffix: 'NV01', taskSuffix: 'NV01-CV01',
-      taskName: 'Tham mưu, điều phối xây dựng nghị quyết, chương trình công tác năm và giám sát thực hiện dân chủ cơ sở',
-      productName: 'Nghị quyết / Chương trình công tác năm', productCode: 'SP-I-01', romanGroup: 'I', unitName: 'Văn bản',
-      qualityRequirement: 'Đúng quy định của Đảng, pháp luật của Nhà nước',
-      sourceHint: 'Hệ thống văn kiện Đảng ủy – Hội đồng trường – Đoàn thể HCM-UTE', defaultQtyPerYear: 36, defaultMinutesPerProduct: 1800,
-      extraRelatedHoursYear: 140, timeBasisStatus: 'Có định mức',
-      legalBasisHint: 'Phụ lục I (QL38, QL48) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Không áp dụng bậc (QL38 — Chánh văn phòng Đảng ủy)'
-    },
-    {
-      stt: 2, vtvlSuffix: 'HT49', vtvlName: 'Hành chính – Tổng hợp văn phòng Đảng – Đoàn thể', frameworkTitle: 'Chuyên viên', vtvlGroup4: G3, defaultCareerLevel: 'Bậc 2, Bậc 3, Bậc 4', allowedCareerLevels: LVL_2_4, ngachCode: '01.003', method: 'PP2',
-      missionSuffix: 'NV02', taskSuffix: 'NV02-CV01',
-      taskName: 'Tham mưu công tác tổ chức xây dựng Đảng, phục vụ kỳ họp Hội đồng trường và tổ chức phong trào Công đoàn, Đoàn – Hội',
-      productName: 'Hồ sơ đảng viên / Nghị quyết kỳ họp / Chương trình đoàn thể', productCode: 'SP-II-01', romanGroup: 'II', unitName: 'Bộ hồ sơ',
-      qualityRequirement: 'Chặt chẽ, bảo mật, thiết thực, đúng quy định',
-      sourceHint: 'Cơ sở dữ liệu đảng viên & Hồ sơ kỳ họp Hội đồng trường', defaultQtyPerYear: 160, defaultMinutesPerProduct: 960,
-      extraRelatedHoursYear: 160, timeBasisStatus: 'Có định mức',
-      legalBasisHint: 'Phụ lục I (HT45, HT49) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Bậc 2, Bậc 3, Bậc 4 (HT49 — Hành chính – Tổng hợp)'
-    },
-    {
-      stt: 3, vtvlSuffix: 'HT50', vtvlName: 'Quản trị công sở & Lễ tân phục vụ', frameworkTitle: 'Nhân viên lễ tân, phục vụ, tạp vụ', vtvlGroup4: G4, defaultCareerLevel: 'Bậc 2, Bậc 3, Bậc 4', allowedCareerLevels: LVL_2_4, ngachCode: 'NV-PV', method: 'PP2',
-      missionSuffix: 'NV03', taskSuffix: 'NV03-CV01',
-      taskName: 'Phục vụ hậu cần, lễ tân khánh tiết các hội nghị, kỳ họp của Đảng ủy, Hội đồng trường và các đoàn thể',
-      productName: 'Kỳ họp / Hội nghị phục vụ chu đáo', productCode: 'SP-V-02', romanGroup: 'V', unitName: 'Hội nghị / Sự kiện',
-      qualityRequirement: 'Chu đáo, trang trọng, đúng nghi thức',
-      sourceHint: 'Lịch công tác tuần của Đảng ủy – Hội đồng trường', defaultQtyPerYear: 900, defaultMinutesPerProduct: 90,
-      extraRelatedHoursYear: 120, timeBasisStatus: 'Có định mức',
-      legalBasisHint: 'Phụ lục I (HT50) & Nghị định 232/2026/NĐ-CP', competencyLevel: 'Bậc 2, Bậc 3, Bậc 4 (HT50 — Quản trị công sở)'
-    }
-  ]
+];
+
+export const TASK_TEMPLATES_BY_GROUP: Record<UnitGroupKind, JobTaskTemplate[]> = {
+  'khoa-vien': KHOA_VIEN_TASKS,
+  'dao-tao-dac-thu': KHOA_VIEN_TASKS,
+  'trung-tam-dao-tao': TRUNG_TAM_TASKS,
+  'phong-ban': PHONG_BAN_TASKS,
+  'trung-tam': TRUNG_TAM_TASKS,
+  'khoi-khac': TRUNG_TAM_TASKS
 };

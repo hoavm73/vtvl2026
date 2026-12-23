@@ -99,10 +99,13 @@ export type StageFilterKey =
   | 'empty';
 
 export const SHORT_UNIT_GROUP_LABELS: Record<string, string> = {
-  'khoa-vien': 'Khoa & Viện',
-  'phong-ban': 'Phòng & Ban',
-  'trung-tam': 'Trung tâm',
-  'dang-doanthe': 'Đảng ủy'
+  'khoa-vien': 'Khoa/Viện đào tạo',
+  'dao-tao-dac-thu': 'Đào tạo đặc thù',
+  'trung-tam-dao-tao': 'Trung tâm đào tạo',
+  'phong-ban': 'Đơn vị chức năng',
+  'trung-tam': 'Trung tâm chức năng',
+  'khoi-khac': 'Khối khác',
+  'dang-doanthe': 'Đơn vị chức năng'
 };
 
 /**

@@ -4,6 +4,7 @@ import React, { useId, useMemo, useState } from 'react';
 import type { AnalyticsD2Row, AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { ChartEmpty, formatNumber } from './charts/ChartCard';
 import { AnalyticsYearlyPersonnelTable, buildYearlyMatrixRows } from './AnalyticsYearlyPersonnelTable';
+import { UnitMultiSelectPopover } from './UnitMultiSelectPopover';
 
 interface YearStat {
   year: string;
@@ -32,20 +33,23 @@ export function AnalyticsYearlyPersonnelPanel({
 }) {
   const uid = useId();
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
-  const [localUnit, setLocalUnit] = useState<string>('ALL');
+  const [selectedUnitCodes, setSelectedUnitCodes] = useState<string[]>([]);
   const [selectedVtvl, setSelectedVtvl] = useState<string>('ALL');
 
-  const effectiveLocalUnit = useMemo(() => {
-    if (selectedUnit) return selectedUnit.unitCode;
-    if (localUnit !== 'ALL' && units.some((u) => u.unitCode === localUnit)) return localUnit;
-    return 'ALL';
-  }, [selectedUnit, localUnit, units]);
+  const effectiveSelectedCodes = useMemo(() => {
+    if (selectedUnit || selectedUnitCodes.length === 0) return [];
+    const valid = new Set(units.map((u) => u.unitCode));
+    return selectedUnitCodes.filter((c) => valid.has(c));
+  }, [selectedUnit, selectedUnitCodes, units]);
 
   const effectiveUnits = useMemo<AnalyticsUnitRow[]>(() => {
     if (selectedUnit) return [selectedUnit];
-    if (effectiveLocalUnit !== 'ALL') return units.filter((u) => u.unitCode === effectiveLocalUnit);
+    if (effectiveSelectedCodes.length > 0 && effectiveSelectedCodes.length < units.length) {
+      const picked = new Set(effectiveSelectedCodes);
+      return units.filter((u) => picked.has(u.unitCode));
+    }
     return units;
-  }, [selectedUnit, effectiveLocalUnit, units]);
+  }, [selectedUnit, effectiveSelectedCodes, units]);
 
   const isSingleUnitScope = effectiveUnits.length === 1;
   const allMatrixRows = useMemo(() => buildYearlyMatrixRows(effectiveUnits), [effectiveUnits]);
@@ -103,7 +107,8 @@ export function AnalyticsYearlyPersonnelPanel({
     });
   }, [effectiveUnits, isSingleUnitScope, effectiveVtvl]);
 
-  const hasFilter = (!selectedUnit && effectiveLocalUnit !== 'ALL') || effectiveVtvl !== 'ALL';
+  const hasUnitFilter = !selectedUnit && effectiveSelectedCodes.length > 0 && effectiveSelectedCodes.length < units.length;
+  const hasFilter = hasUnitFilter || effectiveVtvl !== 'ALL';
 
   const tabCls = (active: boolean) =>
     `pb-2 text-[12.5px] font-semibold border-b-[1.8px] cursor-pointer transition-colors ${
@@ -124,21 +129,11 @@ export function AnalyticsYearlyPersonnelPanel({
 
         <div className="flex flex-wrap items-center gap-2 pb-1.5">
           {!selectedUnit && (
-            <>
-              <label htmlFor={`${uid}-unit`} className="sr-only">Lọc đơn vị thuộc khối</label>
-              <select
-                id={`${uid}-unit`}
-                name="yearlyUnit"
-                value={effectiveLocalUnit}
-                onChange={(e) => setLocalUnit(e.target.value)}
-                className="h-7 px-2 rounded-md border border-[#e2e8f0] bg-[#f8fafc] hover:bg-white text-xs font-medium text-[#004776] outline-hidden focus:border-[#006cee] max-w-[210px]"
-              >
-                <option value="ALL">Đơn vị thuộc khối ({units.length})</option>
-                {units.map((u) => (
-                  <option key={u.unitCode} value={u.unitCode}>[{u.unitCode}] {u.unitNameVi}</option>
-                ))}
-              </select>
-            </>
+            <UnitMultiSelectPopover
+              units={units}
+              selectedCodes={effectiveSelectedCodes}
+              onChange={setSelectedUnitCodes}
+            />
           )}
 
           <label htmlFor={`${uid}-vtvl`} className="sr-only">Lọc thống kê theo mã VTVL</label>
@@ -158,7 +153,7 @@ export function AnalyticsYearlyPersonnelPanel({
           {hasFilter && (
             <button
               type="button"
-              onClick={() => { setLocalUnit('ALL'); setSelectedVtvl('ALL'); }}
+              onClick={() => { setSelectedUnitCodes([]); setSelectedVtvl('ALL'); }}
               className="text-xs font-semibold text-[#006cee] hover:underline cursor-pointer px-1"
             >
               Xóa lọc

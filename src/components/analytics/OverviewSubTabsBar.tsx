@@ -32,7 +32,7 @@ export function OverviewSubTabsBar({
     <div
       role="tablist"
       aria-label="Chuyên đề phân tích chi tiết"
-      className="flex items-center gap-1 sm:gap-2 px-3.5 sm:px-5 bg-[#f8fbff] border-b border-[#e8eef5] overflow-x-auto"
+      className="flex items-center gap-1 sm:gap-2 px-3.5 sm:px-5 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px] overflow-x-auto"
     >
       {visibleTabs.map((t) => {
         const Icon = t.icon;

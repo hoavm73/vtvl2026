@@ -20,6 +20,7 @@ import { buildSchoolTicketSheetCharts, buildUnitTicketSheetCharts } from './tick
 import { buildSheetAnalysis } from './sheet-analysis-specs';
 import type { AnalyticsMode } from './AnalyticsModeSwitch';
 import { findSheetAnalyticsConfig, getSheetColumnsMeta } from '@/configs/analytics-sheet-config';
+import { exportOverviewSubTabExcel } from '@/services/admin/analytics-excel-export';
 
 const SPAN_CLASS: Record<ChartSpec['span'], string> = {
   third: 'lg:col-span-2',
@@ -241,7 +242,12 @@ export function BghAnalyticsDashboard() {
       {!(loading && !payload) && (mode === 'overview' || bottomCharts.length > 0 || emptyCols.length > 0) && (
         <section className={`bg-white rounded-[16px] border border-[#e2e8f0] ${mode === 'overview' && effectiveSubTab === 'roadmap' && !normQ ? 'overflow-visible' : 'overflow-hidden'}`}>
           {mode === 'overview' && !normQ && (
-            <OverviewSubTabsBar activeTab={effectiveSubTab} isSingleUnit={Boolean(selectedUnit)} onSelectTab={setSubTab} />
+            <OverviewSubTabsBar
+              activeTab={effectiveSubTab}
+              isSingleUnit={Boolean(selectedUnit)}
+              onSelectTab={setSubTab}
+              onExportExcel={() => exportOverviewSubTabExcel({ subTab: effectiveSubTab, units: selectedUnit ? [selectedUnit] : scopedUnits, scopeLabel, hotspot, onError: setError })}
+            />
           )}
 
           {mode === 'sheets' && bottomCharts.length > 0 && (

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { BarChart3, CalendarRange, CheckSquare, TableProperties, Users } from 'lucide-react';
+import { BarChart3, CalendarRange, CheckSquare, Download, TableProperties, Users } from 'lucide-react';
 import type { OverviewSubTab } from './analytics-aggregate';
 
 const TABS: Array<{
@@ -21,40 +21,57 @@ const TABS: Array<{
 export function OverviewSubTabsBar({
   activeTab,
   isSingleUnit,
-  onSelectTab
+  onSelectTab,
+  onExportExcel
 }: {
   activeTab: OverviewSubTab;
   isSingleUnit: boolean;
   onSelectTab: (tab: OverviewSubTab) => void;
+  onExportExcel?: () => void;
 }) {
   const visibleTabs = TABS.filter((t) => !(isSingleUnit && t.unitHide));
+  const activeLabel = TABS.find((t) => t.key === activeTab)?.label || '';
   return (
-    <div
-      role="tablist"
-      aria-label="Chuyên đề phân tích chi tiết"
-      className="flex items-center gap-1 sm:gap-2 px-3.5 sm:px-5 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px] overflow-x-auto"
-    >
-      {visibleTabs.map((t) => {
-        const Icon = t.icon;
-        const active = activeTab === t.key;
-        return (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onSelectTab(t.key)}
-            className={`px-3 py-3 text-[12.5px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border-b-[1.8px] transition-colors ${
-              active
-                ? 'border-[#FD8C73] text-[#004776] font-bold'
-                : 'border-transparent text-[#476885] hover:text-[#004776]'
-            }`}
-          >
-            <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#006cee]' : 'text-[#64748b]'}`} />
-            <span>{t.label}</span>
-          </button>
-        );
-      })}
+    <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px]">
+      <div
+        role="tablist"
+        aria-label="Chuyên đề phân tích chi tiết"
+        className="flex items-center gap-1 sm:gap-2 min-w-0 overflow-x-auto"
+      >
+        {visibleTabs.map((t) => {
+          const Icon = t.icon;
+          const active = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onSelectTab(t.key)}
+              className={`px-3 py-3 text-[12.5px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border-b-[1.8px] transition-colors ${
+                active
+                  ? 'border-[#FD8C73] text-[#004776] font-bold'
+                  : 'border-transparent text-[#476885] hover:text-[#004776]'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#006cee]' : 'text-[#64748b]'}`} />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {onExportExcel && (
+        <button
+          type="button"
+          onClick={onExportExcel}
+          title={`Xuất tệp Excel chuyên đề: ${activeLabel}`}
+          className="h-7 px-2.5 rounded-[7px] border border-[#cbd5e1] bg-white hover:bg-[#eef6ff] hover:border-[#006cee] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+        >
+          <Download className="w-3.5 h-3.5 text-[#006cee] shrink-0" />
+          <span>Xuất Excel</span>
+        </button>
+      )}
     </div>
   );
 }

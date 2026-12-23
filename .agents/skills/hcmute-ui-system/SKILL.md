@@ -1,6 +1,6 @@
 ---
 name: hcmute-ui-system
-description: Hệ thống thiết kế giao diện chuẩn HCM-UTE Design System V2.1 (S-Link & Flat Divider-First UI) — Header breadcrumb gióng thẳng Sidebar, cụm tài khoản cố định đáy Sidebar, cổng PageHeaderActions chống lặp tiêu đề, bảng màu #004776 / #0072BC / #006cee, thanh tab gạch chân #FD8C73, Skeleton Loading, bảng xem trước nhập Excel A1 toàn trang và chuẩn TechDoc 3 vai trò.
+description: Hệ thống thiết kế giao diện chuẩn HCM-UTE Design System V2.2 (S-Link & Flat Divider-First UI) — Header breadcrumb gióng thẳng Sidebar, cụm tài khoản cố định đáy Sidebar, thang độ bo góc toàn hệ thống 46% (7.36px / 4.14–5.52px), Dashboard Thống kê điều hành 2 mặt phẳng kèm Popover tick so sánh nhiều đơn vị, bảng màu #004776 / #0072BC / #006cee và thanh tab gạch chân #FD8C73.
 ---
 
 # Skill: Hệ thống thiết kế giao diện HCM-UTE (Design System V2.1 & Flat S-Link UI)
@@ -30,7 +30,8 @@ description: Hệ thống thiết kế giao diện chuẩn HCM-UTE Design System
   - Thanh công cụ / track segmented control: `#f8fafc`, `#e9f0f8`, `#f1f5f9`.
   - Mục đang chọn / active row: nền xanh rất nhạt `#eef6ff` (kết hợp `border-l-2`/`border-l-4 border-[#006cee]`, không dùng `ring-2` + `border-2` dày).
   - Đường gạch chân tab đang chọn (Active Tab Underline): màu cam san hô **`#FD8C73`** độ dày đồng nhất **`border-b-[1.8px]`** trên mọi thanh tab, **không dùng `-mb-[1px]`** trong vùng `overflow-x-auto`, ngưỡng hiển thị tab ngang dùng `sm:` (`>= 640px`).
-  - Đường kẻ phân cách (hairline divider): `1px solid #e2e8f0` / `#d8e3ef`. Viền ô nhập liệu (`input`, `textarea`, `select`): `#cbd5e1`.
+  - Đường kẻ phân cách (hairline divider): `1px solid #e2e8f0` / `#d8e3ef` (hoặc lưới phẳng `grid gap-px bg-[#e8eef5]` bọc các ô `bg-white`). Viền ô nhập liệu (`input`, `textarea`, `select`): `#cbd5e1`.
+  - **Hàng Tổng cộng (Summary / Total Row) trong bảng thống kê & lộ trình nhiều năm:** Đặt ngay dưới tiêu đề cột với nền xanh thương hiệu nổi bật **`bg-[#dfeeff]`**, viền ngang **`border-y border-[#9fc4ee]`**, thanh nhấn dọc trái **`border-l-[3px] border-l-[#0072BC]`**, chữ **`font-extrabold text-[#004776]`** và số liệu dự báo nhấn **`text-[#0060b6] tabular-nums`**.
 - **Nền ẩn màu sắc dịu nhẹ (Subtle Pastel Gradient Wash) cho ô con số KPI nổi bật:**
   - Giữ lưới phẳng `border-y border-[#e2e8f0] divide-x divide-y divide-[#e2e8f0]` và phủ nền chuyển sắc dịu theo ngữ nghĩa: xanh dương `from-[#eef6ff] via-[#f5f9ff] to-white`, xanh ngọc/đạt `from-[#e8fbf2] via-[#f3fcf8] to-white`, vàng hổ phách/chờ duyệt `from-[#fff6e5] via-[#fffaf0] to-white`, đỏ cảnh báo `from-[#fef2f2] via-[#fff7f7] to-white`, tím đã đưa vào biểu `from-[#f3efff]/90 via-[#f9f7ff] to-white`.
 - **Màu trạng thái:**
@@ -52,8 +53,12 @@ description: Hệ thống thiết kế giao diện chuẩn HCM-UTE Design System
 2. **Cụm tài khoản cố định dưới đáy Sidebar trái (`AppSidebar.tsx` + `UserProfilePopover.tsx` + `Popover.tsx`):**
    - `AppSidebar` dùng `sticky top-16 h-[calc(100vh-4rem)]`, vùng danh mục cuộn độc lập (`flex-1 overflow-y-auto`), còn cụm `<UserProfilePopover placement="sidebar" collapsed={collapsed} />` được ghim cố định ở đáy Sidebar khi cuộn trang.
    - Khi ở đáy Sidebar, `PopoverContent` dùng `side="top" align="start"` để menu tài khoản xổ ngược lên trên không bị khuất màn hình; trên mobile (`< lg`), `UserProfilePopover` giữ nguyên ở góc phải Header cạnh nút mở Drawer.
-3. **Kiến trúc Phẳng, Nút Tonal 3 cấp, Vertical Timeline & Skeleton Loading:**
-   - Tối đa 1 cấp card ngoài cho mỗi khu vực (`bg-white rounded-[14px]`/`rounded-[16px] border border-[#e2e8f0]`); dùng `divide-y` / `divide-x` thay viền kép.
+3. **Kiến trúc Phẳng, Thang bo góc 46%, Nút Tonal 3 cấp, Vertical Timeline & Skeleton Loading:**
+   - **Thang độ bo góc chuẩn toàn hệ thống (`46%` = `0.40 × 1.15` mốc gốc) tại `src/app/globals.css`:**
+     - Khai báo tập trung trong `@theme` (`--radius-xs: 0.0575rem`, `--radius-sm: 0.115rem`, `--radius-md: 0.1725rem`, `--radius-lg: 0.23rem`, `--radius-xl: 0.345rem`, `--radius-2xl: 0.46rem`, `--radius-3xl: 0.69rem`, `--radius-4xl: 0.92rem`) và `@layer utilities` cho toàn bộ lớp tùy chỉnh: khối lớn `rounded-[16px]` → `7.36px` (`rounded-[24px]` → `11.04px`), nút & ô lọc `rounded-[9px]`–`rounded-[12px]` → `4.14px`–`5.52px`, `.vtvl-card` → `0.46rem`, `.vtvl-btn-*` → `0.345rem`, `.vtvl-control` (`input`, `select`, `textarea`) → `0.23rem`, và nút pill (`:is(button, a, [role="button"]):not([role="switch"]).rounded-full`) → `0.43125rem` (`6.9px`).
+     - Giữ nguyên hình tròn thật (`rounded-full`) cho các chấm trạng thái (`dot`), huy hiệu đếm tròn nhỏ, thanh tiến trình mảnh và biểu đồ tròn (`DonutChart`).
+   - Tối đa 1 cấp card ngoài cho mỗi khu vực (`bg-white rounded-[14px]`/`rounded-[16px] border border-[#e2e8f0]`); dùng `divide-y` / `divide-x` hoặc `grid gap-px bg-[#e8eef5]` thay viền hộp lồng nhau.
+   - `PopoverContent` (`src/components/ui/Popover.tsx`) đặt ở lớp nổi `z-[70]` (cao hơn nút nổi `Video hướng dẫn` `z-50` và thấp hơn hộp thoại toàn màn hình `z-[100]`), hỗ trợ `Escape` với `stopPropagation()` để không đóng nhầm modal cha.
    - Hệ thống nút Tonal 3 cấp: Nút chính solid `#006cee` (`text-white`), nút phụ outline mảnh (`border-[#cbd5e1] bg-white hover:bg-[#eef5ff]`), nút phụ trợ ghost (`hover:bg-[#eef5ff] text-[#004776]`).
    - Dòng thời gian dọc (Vertical Timeline): trục dọc `w-px bg-[#dbe8f5]`, chấm tròn trạng thái `ring-4` (`animate-pulse` ở mục mới nhất) và huy hiệu *"Cập nhật liên tục"*.
    - **Skeleton Loading (`src/components/ui/Skeleton.tsx`):** Cấm hiện `"Đang tải..."` trơn; dùng đúng `PageWorkspaceSkeleton`, `TicketListSkeleton`, `TimelineListSkeleton`, `TableRowsSkeleton`, `InlineSkeleton`.
@@ -61,7 +66,12 @@ description: Hệ thống thiết kế giao diện chuẩn HCM-UTE Design System
 
 ### 4. Chuẩn bố cục 5 nhóm điều hướng, phân hệ trọng tâm & TechDoc 3 vai trò
 - **Kiến trúc 5 nhóm điều hướng (`AppSidebar`):** Mỗi nhóm (`Tổng quan`, `Nghiệp vụ cá nhân`, `Nghiệp vụ đơn vị`, `Kiểm tra & thẩm định TCNS`, `Quản trị & tra cứu`) hỗ trợ thu gọn/xổ ra lưu `localStorage`.
-  1. **Tổng quan (`/` & `/?tab=unit-monitor`):** Hero banner không bóng đổ; 4 KPI nền pastel + phân bổ khối đơn vị `divide-x`; tab *"Theo dõi đơn vị"* dùng `compactOverviewMode` 39 đơn vị (kèm 2 `<MonitorSearchInput>` trong `UnitMonitoringHistoryPanel`).
+  1. **Tổng quan (`/`, `/thong-ke-dieu-hanh` & `/?tab=unit-monitor`):**
+     - Trang chủ (`/`): Hero banner không bóng đổ; 4 KPI nền pastel + phân bổ **6 khối đơn vị động** từ CSDL (`Khối Khoa/Viện đào tạo`, `Khối Đào tạo đặc thù`, `Khối Trung tâm đào tạo`, `Khối Đơn vị chức năng`, `Khối Trung tâm chức năng`, `Khối khác`) chia lưới 3 cột cân đối; tab *"Theo dõi đơn vị"* dùng `compactOverviewMode` (kèm 2 `<MonitorSearchInput>` trong `UnitMonitoringHistoryPanel`).
+     - **Thống kê điều hành Ban Giám hiệu (`/thong-ke-dieu-hanh`):** Thiết kế 2 mặt phẳng S-Link tối giản:
+       - *Thanh lọc dính 1 dòng (`AnalyticsFilterBar`):* Chuyển chế độ `Tổng quan` / `Phân tích bảng biểu` (12 biểu, 127 cột tiêu đề) + ô tìm nhanh biểu đồ (`type="text" role="searchbox"` 1 nút `✕` + huy hiệu `X/Y`) + `Khối đơn vị` + `Đơn vị` + `Làm mới`.
+       - *Mặt phẳng 1 (Tổng quan hợp nhất):* Tiêu đề phạm vi + chấm điểm nóng (`ExecutiveHotspotsStrip`) + dải 6 KPI phẳng + 3 biểu đồ chiến lược ngăn bằng `1px` (`ChartCard variant="cell"`). Nhấp vào bất kỳ biểu đồ nào mở popup toàn màn hình (`ChartFullscreenModal`, mở rộng 100% số dòng, điều hướng `←` / `→` / `Esc`).
+       - *Mặt phẳng 2 (Phân tích chi tiết):* Thanh 5 tab chuyên đề ngang tầm mắt gạch chân `#FD8C73` (`OverviewSubTabsBar`), mặc định mở **`Lộ trình nhân sự 2026–2031`** ở chế độ **`Bảng chi tiết`** 9 cột (`Đơn vị`, `Mã VTVL`, `Năm 2026 (D1)`, `Năm 2026 (C3)`, `Năm 2027–2031 (D2)`), hiển thị trọn 100% đơn vị thuộc phạm vi không dùng hộp cuộn dọc, kèm nút **`UnitMultiSelectPopover`** cho phép tìm kiếm và tick chọn nhiều đơn vị thuộc khối để đặt cạnh nhau so sánh gọn ngay trong nút xổ xuống (không sinh thêm dòng chip ngoài bảng, bọc `data-no-expand` + `stopPropagation`).
   2. **Nghiệp vụ cá nhân (`/phieu-cong-viec` & `/bam-gio`):** Tiêu đề trên Header là **`Phiếu khảo sát khối lượng công việc cá nhân`** (nút `Bảng tính toàn đơn vị`, `+ Tạo phiếu mới`, đăng xuất đẩy lên `PageHeaderActions`); 4 tab cá nhân (`Phiếu của tôi`, `Tạo phiếu công việc`, `Công việc phối hợp với tôi`, `Mối quan hệ công việc`).
   3. **Nghiệp vụ đơn vị (`/nghiep-vu-don-vi`, `/bang-tinh`, `/phieu-don-vi`):**
      - Sidebar hiển thị 5 lối vào trực tiếp: `Hồ sơ đơn vị`, `Bảng tính 10 biểu`, `Quản lý phiếu đơn vị`, `Sơ đồ VTVL dự kiến`, `Biểu đồ cơ cấu nhân lực`.

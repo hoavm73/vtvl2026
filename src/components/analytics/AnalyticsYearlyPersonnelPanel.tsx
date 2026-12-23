@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { AnalyticsD2Row, AnalyticsUnitRow } from '@/types/bgh-analytics';
+import { setRoadmapLiveExportSnapshot } from '@/services/admin/analytics-excel-export';
 import { ChartEmpty, formatNumber } from './charts/ChartCard';
 import { AnalyticsYearlyPersonnelTable, buildYearlyMatrixRows } from './AnalyticsYearlyPersonnelTable';
 import { UnitMultiSelectPopover } from './UnitMultiSelectPopover';
@@ -109,6 +110,18 @@ export function AnalyticsYearlyPersonnelPanel({
 
   const hasUnitFilter = !selectedUnit && effectiveSelectedCodes.length > 0 && effectiveSelectedCodes.length < units.length;
   const hasFilter = hasUnitFilter || effectiveVtvl !== 'ALL';
+
+  useEffect(() => {
+    const parts: string[] = [];
+    if (hasUnitFilter) parts.push(`Đơn vị so sánh (${effectiveSelectedCodes.length}): ${effectiveSelectedCodes.join(', ')}`);
+    if (effectiveVtvl !== 'ALL') parts.push(`Mã VTVL: ${effectiveVtvl}`);
+    setRoadmapLiveExportSnapshot({
+      rows: filteredMatrixRows,
+      yearStats: allYearStats,
+      filterNote: parts.join(' | ')
+    });
+    return () => setRoadmapLiveExportSnapshot(null);
+  }, [filteredMatrixRows, allYearStats, hasUnitFilter, effectiveSelectedCodes, effectiveVtvl]);
 
   const tabCls = (active: boolean) =>
     `pb-2 text-[12.5px] font-semibold border-b-[1.8px] cursor-pointer transition-colors ${

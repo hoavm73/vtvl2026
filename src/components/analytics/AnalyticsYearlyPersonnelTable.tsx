@@ -203,16 +203,16 @@ export function AnalyticsYearlyPersonnelTable({
             {thCell('d2_2030', 'Năm 2030 (D2)')}
             {thCell('d2_2031', 'Năm 2031 (D2)')}
           </tr>
-          <tr className="bg-[#f5f9ff] border-b border-[#dbe4ef] font-bold text-[#004776]">
-            <td className="py-2 px-2.5">Tổng cộng ({totals.unitCount} đơn vị)</td>
-            <td className="py-2 px-2.5 text-[11.5px] font-semibold text-[#476885]">{formatNumber(totals.vtvlRowCount)} vị trí</td>
-            <td className="py-2 px-2.5 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2027)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2028)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2029)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2030)}</td>
-            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2031)}</td>
+          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[13px] font-extrabold text-[#004776]">
+            <td className="py-2.5 px-2.5 border-l-[3px] border-l-[#0072BC]">Tổng cộng ({totals.unitCount} đơn vị)</td>
+            <td className="py-2.5 px-2.5 text-[12px] font-bold text-[#20446c]">{formatNumber(totals.vtvlRowCount)} vị trí</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
+            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
           </tr>
         </thead>
         <tbody>

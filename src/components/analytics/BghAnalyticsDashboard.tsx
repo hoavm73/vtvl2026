@@ -20,6 +20,7 @@ import { buildSchoolTicketSheetCharts, buildUnitTicketSheetCharts } from './tick
 import { buildSheetAnalysis } from './sheet-analysis-specs';
 import type { AnalyticsMode } from './AnalyticsModeSwitch';
 import { findSheetAnalyticsConfig, getSheetColumnsMeta } from '@/configs/analytics-sheet-config';
+import { UNIT_GROUPS } from '@/configs/hcmute-units';
 import { exportOverviewSubTabExcel } from '@/services/admin/analytics-excel-export';
 
 const SPAN_CLASS: Record<ChartSpec['span'], string> = {
@@ -174,7 +175,9 @@ export function BghAnalyticsDashboard() {
 
   const topCharts = visible.filter((c) => c.zone === 'top');
   const bottomCharts = visible.filter((c) => c.zone === 'bottom');
-  const scopeLabel = `${selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : 'Toàn trường'}${mode === 'sheets' ? ` · ${findSheetAnalyticsConfig(sheetKey).label}` : ''}`;
+  const activeGroupLabel = groupFilter !== 'ALL' ? UNIT_GROUPS.find((g) => g.id === groupFilter)?.label : null;
+  const baseScope = selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : activeGroupLabel ? `${activeGroupLabel} (${scopedUnits.length} đơn vị)` : 'Toàn trường';
+  const scopeLabel = `${baseScope}${mode === 'sheets' ? ` · ${findSheetAnalyticsConfig(sheetKey).label}` : ''}`;
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">

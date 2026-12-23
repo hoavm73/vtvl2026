@@ -1,11 +1,8 @@
 import * as XLSX from 'xlsx';
-import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
+import type { AnalyticsD2Row, AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { VTVL_GROUP_META } from '@/types/bgh-analytics';
 import type { HotspotFilter, OverviewSubTab } from '@/components/analytics/analytics-aggregate';
-import {
-  buildYearlyMatrixRows,
-  type YearlyMatrixRow
-} from '@/components/analytics/AnalyticsYearlyPersonnelTable';
+import { buildYearlyMatrixRows } from '@/components/analytics/AnalyticsYearlyPersonnelTable';
 import {
   buildProgressWorkbook,
   buildRankingWorkbook,
@@ -14,32 +11,99 @@ import {
   sanitizeFileSlug
 } from './analytics-excel-sheets';
 
-export interface RoadmapYearSummary {
-  year: string;
-  need: number;
-  available: number;
-  assigned: number;
-  adjust: number;
-  deltaFromPrev: number | null;
+export interface RoadmapFilterState {
+  unitCodes: string[];
+  vtvl: string;
 }
 
-interface RoadmapLiveSnapshot {
-  rows: YearlyMatrixRow[];
-  yearStats: RoadmapYearSummary[];
-  filterNote: string;
+let roadmapFilter: RoadmapFilterState = { unitCodes: [], vtvl: 'ALL' };
+const roadmapListeners = new Set<() => void>();
+
+export function getRoadmapFilterState(): RoadmapFilterState {
+  return roadmapFilter;
 }
 
-let latestRoadmapSnapshot: RoadmapLiveSnapshot | null = null;
-
-export function setRoadmapLiveExportSnapshot(snap: RoadmapLiveSnapshot | null): void {
-  latestRoadmapSnapshot = snap;
+export function setRoadmapFilterState(patch: Partial<RoadmapFilterState>): void {
+  const next: RoadmapFilterState = {
+    unitCodes: patch.unitCodes ?? roadmapFilter.unitCodes,
+    vtvl: patch.vtvl ?? roadmapFilter.vtvl
+  };
+  if (
+    next.vtvl === roadmapFilter.vtvl &&
+    next.unitCodes.length === roadmapFilter.unitCodes.length &&
+    next.unitCodes.every((c, i) => c === roadmapFilter.unitCodes[i])
+  ) {
+    return;
+  }
+  roadmapFilter = next;
+  for (const fn of roadmapListeners) fn();
 }
 
-function buildRoadmapWorkbook(wb: XLSX.WorkBook, units: AnalyticsUnitRow[], scopeMeta: string) {
-  const unitMap = new Map(units.map((u) => [u.unitCode, u]));
-  const rows = latestRoadmapSnapshot?.rows ?? buildYearlyMatrixRows(units);
-  const note = latestRoadmapSnapshot?.filterNote ? `${scopeMeta} | ${latestRoadmapSnapshot.filterNote}` : scopeMeta;
+export function subscribeRoadmapFilterState(listener: () => void): () => void {
+  roadmapListeners.add(listener);
+  return () => {
+    roadmapListeners.delete(listener);
+  };
+}
 
+function buildRoadmapYearStats(units: AnalyticsUnitRow[], effectiveVtvl: string) {
+  const isSingle = units.length === 1;
+  const d2All: AnalyticsD2Row[] = [];
+  for (const u of units) if (u.d2Rows?.length) d2All.push(...u.d2Rows);
+  const byYear = new Map<string, { need: number; available: number; assigned: number; adjust: number }>();
+  for (const r of d2All) {
+    if (!r.year) continue;
+    const vKey = isSingle ? r.maVtvl : r.pl1Code || r.maVtvl;
+    if (effectiveVtvl !== 'ALL' && vKey.toUpperCase() !== effectiveVtvl.toUpperCase()) continue;
+    const cur = byYear.get(r.year) || { need: 0, available: 0, assigned: 0, adjust: 0 };
+    cur.need += r.need;
+    cur.available += r.available;
+    cur.assigned += r.assigned;
+    cur.adjust += r.adjust;
+    byYear.set(r.year, cur);
+  }
+  const years = Array.from(byYear.keys()).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+  return years.map((year, idx) => {
+    const cur = byYear.get(year)!;
+    const prev = idx > 0 ? byYear.get(years[idx - 1])!.need : null;
+    return {
+      year,
+      need: r2(cur.need),
+      available: r2(cur.available),
+      assigned: r2(cur.assigned),
+      adjust: r2(cur.adjust),
+      deltaFromPrev: prev === null ? null : r2(cur.need - prev)
+    };
+  });
+}
+
+function buildRoadmapWorkbook(wb: XLSX.WorkBook, scopedUnits: AnalyticsUnitRow[], baseScopeMeta: string): string {
+  const validCodes = roadmapFilter.unitCodes.filter((c) => scopedUnits.some((u) => u.unitCode === c));
+  const hasTickFilter = scopedUnits.length > 1 && validCodes.length > 0 && validCodes.length < scopedUnits.length;
+  const effectiveUnits = hasTickFilter
+    ? scopedUnits.filter((u) => validCodes.includes(u.unitCode))
+    : scopedUnits;
+  const isSingle = effectiveUnits.length === 1;
+  const allRows = buildYearlyMatrixRows(effectiveUnits);
+  const vtvl = roadmapFilter.vtvl;
+  const hasValidVtvl =
+    vtvl !== 'ALL' &&
+    allRows.some((r) => !r.isEmptyUnit && (isSingle ? r.maVtvl : r.pl1Code || r.maVtvl).toUpperCase() === vtvl.toUpperCase());
+  const effVtvl = hasValidVtvl ? vtvl : 'ALL';
+
+  const rows =
+    effVtvl === 'ALL'
+      ? allRows
+      : allRows.filter(
+          (r) => !r.isEmptyUnit && (isSingle ? r.maVtvl : r.pl1Code || r.maVtvl).toUpperCase() === effVtvl.toUpperCase()
+        );
+
+  const notes: string[] = [baseScopeMeta];
+  if (hasTickFilter) notes.push(`Đơn vị đã chọn (${validCodes.length}): ${validCodes.join(', ')}`);
+  if (effVtvl !== 'ALL') notes.push(`Mã VTVL: ${effVtvl}`);
+  const note = notes.join(' | ');
+
+  const unitMap = new Map(effectiveUnits.map((u) => [u.unitCode, u]));
   const unitSet = new Set<string>();
   let vtvlCount = 0;
   const sum = { d1: 0, c3: 0, y27: 0, y28: 0, y29: 0, y30: 0, y31: 0 };
@@ -84,12 +148,17 @@ function buildRoadmapWorkbook(wb: XLSX.WorkBook, units: AnalyticsUnitRow[], scop
     '1_Lo_Trinh_2026_2031'
   );
 
-  const yStats = latestRoadmapSnapshot?.yearStats || [];
+  const yStats = buildRoadmapYearStats(effectiveUnits, effVtvl);
   if (yStats.length > 0) {
     const yHeaders = ['Năm dự báo', 'Người cần bố trí (D2)', 'Tăng/giảm so năm trước', 'Có thể bố trí (D1)', 'Biên chế giao', 'Đề nghị điều chỉnh'];
     const yRows = yStats.map((s) => [`Năm ${s.year}`, s.need, s.deltaFromPrev, s.available, s.assigned, s.adjust]);
     XLSX.utils.book_append_sheet(wb, makeAnalyticsSheet('TỔNG HỢP PHƯƠNG ÁN NHÂN SỰ 5 NĂM (2027–2031)', note, yHeaders, yRows), '2_Tong_Hop_5_Nam');
   }
+
+  if (hasTickFilter) {
+    return validCodes.length <= 3 ? `So_sanh_${validCodes.join('_')}` : `So_sanh_${validCodes.length}_don_vi`;
+  }
+  return '';
 }
 
 function buildStaffWorkbook(wb: XLSX.WorkBook, units: AnalyticsUnitRow[], scopeMeta: string) {
@@ -206,13 +275,15 @@ export function exportOverviewSubTabExcel(params: {
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
     const scopeMeta = `Phạm vi: ${scopeLabel} | Thời điểm xuất: ${now.toLocaleString('vi-VN')}`;
 
-    if (subTab === 'roadmap') buildRoadmapWorkbook(wb, units, scopeMeta);
+    let customSlug = '';
+    if (subTab === 'roadmap') customSlug = buildRoadmapWorkbook(wb, units, scopeMeta);
     else if (subTab === 'staff') buildStaffWorkbook(wb, units, scopeMeta);
     else if (subTab === 'workload') buildWorkloadWorkbook(wb, units, scopeMeta);
     else if (subTab === 'progress') buildProgressWorkbook(wb, units, scopeMeta);
     else buildRankingWorkbook(wb, units, hotspot, scopeMeta);
 
-    const fileName = `HCM-UTE_VTVL_${TAB_FILE_PREFIX[subTab]}_${sanitizeFileSlug(scopeLabel)}_${stamp}.xlsx`;
+    const slug = customSlug || sanitizeFileSlug(scopeLabel);
+    const fileName = `HCM-UTE_VTVL_${TAB_FILE_PREFIX[subTab]}_${slug}_${stamp}.xlsx`;
     XLSX.writeFile(wb, fileName);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Không thể xuất tệp Excel.';

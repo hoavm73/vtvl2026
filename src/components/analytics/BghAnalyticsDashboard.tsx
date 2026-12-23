@@ -29,14 +29,15 @@ const SPAN_CLASS: Record<ChartSpec['span'], string> = {
 
 function readUrlFilters() {
   if (typeof window === 'undefined') {
-    return { unit: 'ALL', group: 'ALL', mode: 'overview' as AnalyticsMode, sheet: 'A1', col: 'ALL', tab: 'staff' as OverviewSubTab };
+    return { unit: 'ALL', group: 'ALL', mode: 'overview' as AnalyticsMode, sheet: 'A1', col: 'ALL', tab: 'roadmap' as OverviewSubTab };
   }
   const sp = new URLSearchParams(window.location.search);
   const sheet = findSheetAnalyticsConfig((sp.get('sheet') || 'A1').toUpperCase()).key;
   const rawCol = sp.get('col') || 'ALL';
   const validCol = rawCol !== 'ALL' && getSheetColumnsMeta(sheet).some((c) => c.field === rawCol) ? rawCol : 'ALL';
   const rawTab = sp.get('tab');
-  const tab: OverviewSubTab = rawTab === 'workload' || rawTab === 'progress' || rawTab === 'ranking' ? rawTab : 'staff';
+  const tab: OverviewSubTab =
+    rawTab === 'staff' || rawTab === 'workload' || rawTab === 'progress' || rawTab === 'ranking' ? rawTab : 'roadmap';
   return {
     unit: (sp.get('unit') || 'ALL').toUpperCase(),
     group: sp.get('group') || 'ALL',
@@ -57,7 +58,7 @@ export function BghAnalyticsDashboard() {
   const [mode, setMode] = useState<AnalyticsMode>('overview');
   const [sheetKey, setSheetKey] = useState('A1');
   const [colFilter, setColFilter] = useState('ALL');
-  const [subTab, setSubTab] = useState<OverviewSubTab>('staff');
+  const [subTab, setSubTab] = useState<OverviewSubTab>('roadmap');
   const [hotspot, setHotspot] = useState<HotspotFilter>('all');
   const [showEmptyCols, setShowEmptyCols] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export function BghAnalyticsDashboard() {
     if (groupFilter === 'ALL') sp.delete('group'); else sp.set('group', groupFilter);
     if (mode === 'overview') {
       sp.delete('mode'); sp.delete('sheet'); sp.delete('col');
-      if (subTab === 'staff') sp.delete('tab'); else sp.set('tab', subTab);
+      if (subTab === 'roadmap') sp.delete('tab'); else sp.set('tab', subTab);
     } else {
       sp.delete('tab');
       sp.set('mode', mode); sp.set('sheet', sheetKey);
@@ -106,14 +107,14 @@ export function BghAnalyticsDashboard() {
   const units = useMemo(() => payload?.units || [], [payload]);
   const scopedUnits = useMemo(() => units.filter((u) => groupFilter === 'ALL' || u.group === groupFilter), [units, groupFilter]);
   const selectedUnit = unitFilter !== 'ALL' ? units.find((u) => u.unitCode === unitFilter) || null : null;
-  const effectiveSubTab: OverviewSubTab = selectedUnit && subTab === 'ranking' ? 'staff' : subTab;
+  const effectiveSubTab: OverviewSubTab = selectedUnit && subTab === 'ranking' ? 'roadmap' : subTab;
   const sheetCols = useMemo(() => getSheetColumnsMeta(sheetKey), [sheetKey]);
   const activeColMeta = colFilter !== 'ALL' ? sheetCols.find((c) => c.field === colFilter) || null : null;
   const totals = useMemo(() => aggregateUnits(scopedUnits), [scopedUnits]);
 
   const selectUnit = useCallback((code: string) => {
     setUnitFilter(code); setQuery(''); setExpandedId(null);
-    if (code !== 'ALL' && subTab === 'ranking') setSubTab('staff');
+    if (code !== 'ALL' && subTab === 'ranking') setSubTab('roadmap');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [subTab]);
 
@@ -160,10 +161,10 @@ export function BghAnalyticsDashboard() {
     window.setTimeout(() => setHighlightId(null), 1800);
   };
 
-  const renderCards = (list: ChartSpec[]) => (
-    <div className="grid grid-cols-1 lg:grid-cols-6 gap-3.5">
+  const renderFlatGrid = (list: ChartSpec[]) => (
+    <div className="grid grid-cols-1 lg:grid-cols-6 gap-px bg-[#e8eef5]">
       {list.map((c) => (
-        <ChartCard key={c.id} id={c.id} title={c.title} meta={c.meta} legend={c.legend} highlighted={highlightId === c.id} onExpand={() => setExpandedId(c.id)} className={SPAN_CLASS[c.span]}>
+        <ChartCard key={c.id} id={c.id} variant="cell" title={c.title} meta={c.meta} legend={c.legend} highlighted={highlightId === c.id} onExpand={() => setExpandedId(c.id)} className={SPAN_CLASS[c.span]}>
           {c.node}
         </ChartCard>
       ))}
@@ -176,7 +177,7 @@ export function BghAnalyticsDashboard() {
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
-      <h1 className="lg:hidden pt-4 text-[16.5px] font-bold text-[#0072BC]">Thống kê điều hành</h1>
+      <h1 className="lg:hidden pt-3 text-[16.5px] font-bold text-[#0072BC]">Thống kê điều hành</h1>
       <AnalyticsFilterBar
         units={units} mode={mode} sheetKey={sheetKey} colFilter={colFilter}
         onModeChange={(m) => { setMode(m); setColFilter('ALL'); setQuery(''); }}
@@ -190,90 +191,90 @@ export function BghAnalyticsDashboard() {
 
       {error && <div role="alert" className="px-4 py-3 rounded-[12px] border border-[#f8b4af] bg-[#fdeceb] text-[13px] font-semibold text-[#b42318]">{error}</div>}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[15px] sm:text-base font-bold text-[#0072BC]">
-          {selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : 'Toàn trường'}
-          {mode === 'sheets' && <span className="ml-1.5 text-[#004776]">· {findSheetAnalyticsConfig(sheetKey).label}</span>}
-          {mode === 'sheets' && activeColMeta && <span className="ml-1.5 text-[#006cee]">· Cột {activeColMeta.colLetter}: {activeColMeta.headerName}</span>}
-          {!selectedUnit && groupFilter !== 'ALL' && <span className="ml-1.5 text-[13px] font-semibold text-[#476885]">· {scopedUnits.length} đơn vị</span>}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {(selectedUnit || mode === 'sheets') && (
-            <Link
-              href={`/bang-tinh?unit=${encodeURIComponent(selectedUnit?.unitCode || 'TCNS')}${mode === 'sheets' ? `&sheet=${encodeURIComponent(sheetKey)}` : ''}`}
-              className="h-7 px-2.5 rounded-[8px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#0072BC]" /> Mở bảng tính gốc
-            </Link>
-          )}
-          {selectedUnit && (
-            <Link
-              href={`/admin/tham-dinh?unit=${encodeURIComponent(selectedUnit.unitCode)}`}
-              className="h-7 px-2.5 rounded-[8px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#006cee]" /> Mở hồ sơ thẩm định
-            </Link>
-          )}
-          {payload && (
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#476885] tabular-nums">
-              <Database className="w-3 h-3 text-[#00b87a]" />
-              {payload.source === 'postgresql' ? 'PostgreSQL trực tiếp' : 'Dữ liệu cục bộ'} · {new Date(payload.generatedAt).toLocaleTimeString('vi-VN')}
-            </span>
-          )}
+      {/* KHỐI 1: MẶT PHẲNG TỔNG QUAN ĐIỀU HÀNH HỢP NHẤT (Header + 6 KPI + Biểu đồ chiến lược) */}
+      <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-[#e8eef5] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+            <h2 className="text-[15.5px] sm:text-[16.5px] font-bold text-[#0072BC]">
+              {selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : 'Toàn trường'}
+              {mode === 'sheets' && <span className="ml-1.5 text-[#004776]">· {findSheetAnalyticsConfig(sheetKey).label}</span>}
+              {mode === 'sheets' && activeColMeta && <span className="ml-1.5 text-[#006cee]">· Cột {activeColMeta.colLetter}: {activeColMeta.headerName}</span>}
+              {!selectedUnit && groupFilter !== 'ALL' && <span className="ml-1.5 text-[13px] font-semibold text-[#476885]">({scopedUnits.length} đơn vị)</span>}
+            </h2>
+            {mode === 'overview' && !selectedUnit && !loading && (
+              <ExecutiveHotspotsStrip totals={totals} activeHotspot={hotspot} onSelectHotspot={handleSelectHotspot} />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(selectedUnit || mode === 'sheets') && (
+              <Link href={`/bang-tinh?unit=${encodeURIComponent(selectedUnit?.unitCode || 'TCNS')}${mode === 'sheets' ? `&sheet=${encodeURIComponent(sheetKey)}` : ''}`} className="h-7 px-2.5 rounded-[7px] border border-[#dbe4ef] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#0072BC]" /> Bảng tính gốc
+              </Link>
+            )}
+            {selectedUnit && (
+              <Link href={`/admin/tham-dinh?unit=${encodeURIComponent(selectedUnit.unitCode)}`} className="h-7 px-2.5 rounded-[7px] border border-[#dbe4ef] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#006cee]" /> Hồ sơ thẩm định
+              </Link>
+            )}
+            {payload && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#476885] tabular-nums">
+                <Database className="w-3 h-3 text-[#00b87a]" />
+                {payload.source === 'postgresql' ? 'PostgreSQL' : 'Cục bộ'} · {new Date(payload.generatedAt).toLocaleTimeString('vi-VN')}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
 
-      <AnalyticsKpiStrip tiles={kpis} loading={loading && !payload} />
+        <AnalyticsKpiStrip tiles={kpis} loading={loading && !payload} />
 
-      {mode === 'overview' && !selectedUnit && !loading && (
-        <ExecutiveHotspotsStrip totals={totals} activeHotspot={hotspot} onSelectHotspot={handleSelectHotspot} />
-      )}
+        {loading && !payload ? (
+          <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#e8eef5]" aria-busy="true">
+            {[0, 1, 2].map((i) => <div key={i} className="h-[260px] bg-white animate-pulse" />)}
+          </div>
+        ) : (
+          topCharts.length > 0 && <div className="border-t border-[#e8eef5]">{renderFlatGrid(topCharts)}</div>
+        )}
+      </section>
 
-      {loading && !payload ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5" aria-busy="true">
-          {[0, 1, 2].map((i) => <div key={i} className="h-[300px] rounded-[14px] bg-white border border-[#e2e8f0] animate-pulse" />)}
-        </div>
-      ) : (
-        <>
-          {topCharts.length > 0 && renderCards(topCharts)}
-
+      {/* KHỐI 2: MẶT PHẲNG PHÂN TÍCH CHI TIẾT HỢP NHẤT (5 Tab chuyên đề hoặc Phân tích từng tiêu đề cột) */}
+      {!(loading && !payload) && (mode === 'overview' || bottomCharts.length > 0 || emptyCols.length > 0) && (
+        <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden">
           {mode === 'overview' && !normQ && (
             <OverviewSubTabsBar activeTab={effectiveSubTab} isSingleUnit={Boolean(selectedUnit)} onSelectTab={setSubTab} />
           )}
 
           {mode === 'sheets' && bottomCharts.length > 0 && (
-            <div className="flex items-center gap-3 pt-2">
-              <span className="text-[12px] font-bold text-[#476885] uppercase tracking-wide">
-                {activeColMeta ? `So sánh giữa các đơn vị · Cột ${activeColMeta.colLetter}` : `Phân tích theo tiêu đề từng cột (${bottomCharts.length}/${sheetCols.length} cột)`}
+            <div className="px-4 sm:px-5 py-2.5 bg-[#f8fbff] border-b border-[#e8eef5] flex items-center justify-between gap-2">
+              <span className="text-[12px] font-bold text-[#004776]">
+                {activeColMeta ? `So sánh giữa các đơn vị · Cột ${activeColMeta.colLetter}` : `Phân tích theo tiêu đề từng cột (${bottomCharts.length}/${sheetCols.length} cột có dữ liệu)`}
               </span>
-              <span className="flex-1 h-px bg-[#e2e8f0]" />
             </div>
           )}
 
-          {bottomCharts.length > 0 && renderCards(bottomCharts)}
+          {bottomCharts.length > 0 && renderFlatGrid(bottomCharts)}
 
           {mode === 'sheets' && !activeColMeta && emptyCols.length > 0 && !normQ && (
-            <div className="px-3.5 py-2.5 rounded-[12px] border border-[#e2e8f0] bg-white flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#20446c]">
+            <div className="px-4 sm:px-5 py-2.5 border-t border-[#e8eef5] bg-[#fafcff] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#476885]">
               <span>
-                <strong className="text-[#004776]">{emptyCols.length} tiêu đề cột đang chưa có dữ liệu (0%):</strong>{' '}
+                <strong className="text-[#004776]">{emptyCols.length} cột chưa có dữ liệu (0%):</strong>{' '}
                 {emptyCols.map((c) => `[${c.colLetter}] ${c.headerName}`).join(', ')}
               </span>
-              <button
-                type="button"
-                onClick={() => setShowEmptyCols((v) => !v)}
-                className="h-7 px-2.5 rounded-[8px] border border-[#cbd5e1] bg-[#f8fafc] hover:bg-[#eef5ff] font-semibold text-[#006cee] inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
+              <button type="button" onClick={() => setShowEmptyCols((v) => !v)} className="h-7 px-2.5 rounded-[7px] border border-[#dbe4ef] bg-white hover:bg-[#eef5ff] font-semibold text-[#006cee] inline-flex items-center gap-1 cursor-pointer shrink-0">
                 {showEmptyCols ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                {showEmptyCols ? 'Thu gọn cột trống' : 'Hiện biểu đồ cột trống'}
+                {showEmptyCols ? 'Thu gọn' : 'Hiện cột trống'}
               </button>
             </div>
           )}
-
-          {normQ && visible.length === 0 && (
-            <div className="py-10 text-center text-[13px] text-[#476885] bg-white rounded-[14px] border border-[#e2e8f0]">Không có biểu đồ khớp “{query}”.</div>
-          )}
-        </>
+        </section>
       )}
+
+      {normQ && visible.length === 0 && !loading && (
+        <div className="py-10 text-center text-[13px] text-[#476885] bg-white rounded-[16px] border border-[#e2e8f0]">
+          Không có biểu đồ khớp “{query}”.
+        </div>
+      )}
+
       <ChartFullscreenModal charts={visible} activeId={expandedId} scopeLabel={scopeLabel} onSelectChart={setExpandedId} onClose={() => setExpandedId(null)} />
     </div>
   );

@@ -98,9 +98,9 @@ export function UnitRankingTable({
         </div>
       )}
 
-      <div className="max-h-[460px] overflow-auto border border-[#eef2f7] rounded-[10px]">
+      <div className="w-full overflow-x-auto">
         <table className="w-full text-[12px] border-collapse">
-          <thead className="sticky top-0 bg-[#f8fafc] z-[1] border-b border-[#e2e8f0]">
+          <thead className="border-b border-[#dbe4ef]">
             <tr>
               {thBtn('unitCode', 'Đơn vị', 'left')}
               <th className="text-left font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Thẩm định</th>

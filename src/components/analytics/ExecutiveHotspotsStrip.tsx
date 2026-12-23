@@ -1,10 +1,9 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Clock, ShieldAlert, TrendingDown } from 'lucide-react';
 import type { AnalyticsTotals, HotspotFilter } from './analytics-aggregate';
 
-/** Dải điểm nóng điều hành 1 dòng cho Ban Giám hiệu — bấm chip để mở ngay danh sách đơn vị cần lưu ý. */
+/** Cụm chỉ báo điểm nóng dạng chấm màu tối giản (không dùng dải nút viên thuốc nhiều màu). */
 export function ExecutiveHotspotsStrip({
   totals,
   activeHotspot,
@@ -14,67 +13,37 @@ export function ExecutiveHotspotsStrip({
   activeHotspot: HotspotFilter;
   onSelectHotspot: (h: HotspotFilter) => void;
 }) {
-  const chips: Array<{
+  const items: Array<{
     key: Exclude<HotspotFilter, 'all'>;
     label: string;
     count: number;
-    icon: React.ComponentType<{ className?: string }>;
-    tone: string;
-    activeTone: string;
+    dot: string;
   }> = [
-    {
-      key: 'not_submitted',
-      label: 'Chưa gửi hồ sơ',
-      count: totals.notSubmittedUnits,
-      icon: Clock,
-      tone: 'border-[#cbd5e1] bg-white text-[#004776] hover:bg-[#eef5ff]',
-      activeTone: 'border-[#004776] bg-[#004776] text-white'
-    },
-    {
-      key: 'shortage',
-      label: 'Thiếu nhân lực so với C3',
-      count: totals.shortageUnits,
-      icon: TrendingDown,
-      tone: 'border-[#f8b4af] bg-[#fff7f7] text-[#b42318] hover:bg-[#fdeceb]',
-      activeTone: 'border-[#ED1C24] bg-[#ED1C24] text-white'
-    },
-    {
-      key: 'errors',
-      label: 'Còn cảnh báo / lỗi K1–K6',
-      count: totals.errorUnits,
-      icon: ShieldAlert,
-      tone: 'border-[#f9d28b] bg-[#fffaf0] text-[#8f4f00] hover:bg-[#fff3d6]',
-      activeTone: 'border-[#f99c00] bg-[#f99c00] text-white'
-    },
-    {
-      key: 'backlog',
-      label: 'Có phiếu tồn đọng chờ xử lý',
-      count: totals.backlogUnits,
-      icon: AlertTriangle,
-      tone: 'border-[#bdd6f7] bg-[#f4f9ff] text-[#006cee] hover:bg-[#e6f0ff]',
-      activeTone: 'border-[#006cee] bg-[#006cee] text-white'
-    }
+    { key: 'not_submitted', label: 'Chưa gửi', count: totals.notSubmittedUnits, dot: '#94a3b8' },
+    { key: 'shortage', label: 'Thiếu nhân lực', count: totals.shortageUnits, dot: '#ED1C24' },
+    { key: 'errors', label: 'Có cảnh báo K1–K6', count: totals.errorUnits, dot: '#f99c00' },
+    { key: 'backlog', label: 'Chờ duyệt phiếu', count: totals.backlogUnits, dot: '#006cee' }
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[12px]">
-      <span className="font-bold text-[#476885] mr-0.5">Điểm nóng điều hành:</span>
-      {chips.map((c) => {
-        const Icon = c.icon;
-        const active = activeHotspot === c.key;
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]">
+      {items.map((it) => {
+        const active = activeHotspot === it.key;
         return (
           <button
-            key={c.key}
+            key={it.key}
             type="button"
-            onClick={() => onSelectHotspot(active ? 'all' : c.key)}
-            className={`h-8 px-3 rounded-full border font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              active ? c.activeTone : c.tone
+            onClick={() => onSelectHotspot(active ? 'all' : it.key)}
+            title={`Bấm để lọc ${it.count} đơn vị: ${it.label}`}
+            className={`inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md cursor-pointer transition-colors ${
+              active
+                ? 'bg-[#eef5ff] text-[#006cee] font-bold ring-1 ring-[#006cee]/30'
+                : 'text-[#476885] hover:text-[#004776] hover:bg-[#f1f6fc]'
             }`}
           >
-            <Icon className="w-3.5 h-3.5 shrink-0" />
-            <span>{c.label}:</span>
-            <strong className="tabular-nums">{c.count}</strong>
-            <span className={active ? 'text-white/85' : 'opacity-75'}>đơn vị</span>
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: it.dot }} />
+            <span>{it.label}:</span>
+            <strong className="text-[#004776] tabular-nums">{it.count}</strong>
           </button>
         );
       })}
@@ -82,9 +51,9 @@ export function ExecutiveHotspotsStrip({
         <button
           type="button"
           onClick={() => onSelectHotspot('all')}
-          className="text-[11.5px] font-semibold text-[#006cee] hover:underline cursor-pointer ml-1"
+          className="text-[11.5px] font-semibold text-[#006cee] hover:underline cursor-pointer"
         >
-          Bỏ lọc điểm nóng
+          Bỏ lọc
         </button>
       )}
     </div>

@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
 
     const payload = forceRefresh
       ? await computeFresh()
-      : await cacheGetOrSet('api:bgh-analytics:v4', ['tickets', 'workbooks', 'units', 'overview-stats'], 10000, computeFresh, { forceSingleFlight: true });
+      : await cacheGetOrSet('api:bgh-analytics:v5', ['tickets', 'workbooks', 'units', 'overview-stats'], 10000, computeFresh, { forceSingleFlight: true });
 
     return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (err) {

@@ -1,0 +1,268 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
+import { ChartEmpty, formatNumber } from './charts/ChartCard';
+
+export interface YearlyMatrixRow {
+  key: string;
+  unitCode: string;
+  unitNameVi: string;
+  maVtvl: string;
+  tenVtvl: string;
+  pl1Code: string;
+  isEmptyUnit?: boolean;
+  d1_2026: number;
+  c3_2026: number;
+  d2_2027: number | null;
+  d2_2028: number | null;
+  d2_2029: number | null;
+  d2_2030: number | null;
+  d2_2031: number | null;
+}
+
+type SortField = 'unitCode' | 'maVtvl' | 'd1_2026' | 'c3_2026' | 'd2_2027' | 'd2_2028' | 'd2_2029' | 'd2_2030' | 'd2_2031';
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRow[] {
+  const out: YearlyMatrixRow[] = [];
+  for (const u of units) {
+    const byVtvl = new Map<string, YearlyMatrixRow>();
+    const ensureRow = (code: string, pl1: string, name: string): YearlyMatrixRow => {
+      const k = code.trim().toUpperCase();
+      let row = byVtvl.get(k);
+      if (!row) {
+        row = {
+          key: `${u.unitCode}__${k}`,
+          unitCode: u.unitCode,
+          unitNameVi: u.unitNameVi,
+          maVtvl: code,
+          tenVtvl: name,
+          pl1Code: pl1 || code,
+          d1_2026: 0,
+          c3_2026: 0,
+          d2_2027: null,
+          d2_2028: null,
+          d2_2029: null,
+          d2_2030: null,
+          d2_2031: null
+        };
+        byVtvl.set(k, row);
+      }
+      if (!row.tenVtvl && name) row.tenVtvl = name;
+      return row;
+    };
+
+    for (const v of u.vtvlRows || []) {
+      if (!v.code || (!v.inC1 && v.current === 0 && v.needed === 0)) continue;
+      const row = ensureRow(v.code, v.pl1Code || v.code, v.name);
+      row.d1_2026 = r2(v.current);
+      row.c3_2026 = r2(v.needed);
+    }
+
+    for (const d of u.d2Rows || []) {
+      if (!d.maVtvl) continue;
+      const row = ensureRow(d.maVtvl, d.pl1Code || d.maVtvl, d.tenVtvl);
+      if (d.year === '2027') row.d2_2027 = r2((row.d2_2027 ?? 0) + d.need);
+      else if (d.year === '2028') row.d2_2028 = r2((row.d2_2028 ?? 0) + d.need);
+      else if (d.year === '2029') row.d2_2029 = r2((row.d2_2029 ?? 0) + d.need);
+      else if (d.year === '2030') row.d2_2030 = r2((row.d2_2030 ?? 0) + d.need);
+      else if (d.year === '2031') row.d2_2031 = r2((row.d2_2031 ?? 0) + d.need);
+    }
+
+    if (byVtvl.size === 0) {
+      out.push({
+        key: `${u.unitCode}__EMPTY`,
+        unitCode: u.unitCode,
+        unitNameVi: u.unitNameVi,
+        maVtvl: '',
+        tenVtvl: '',
+        pl1Code: '',
+        isEmptyUnit: true,
+        d1_2026: 0,
+        c3_2026: 0,
+        d2_2027: null,
+        d2_2028: null,
+        d2_2029: null,
+        d2_2030: null,
+        d2_2031: null
+      });
+    } else {
+      out.push(...byVtvl.values());
+    }
+  }
+  return out;
+}
+
+/** Bảng phẳng Divider-First 9 cột: gom nhóm theo đơn vị thoáng mắt, không viền hộp lồng nhau, không nút thừa. */
+export function AnalyticsYearlyPersonnelTable({
+  rows,
+  onSelectUnit
+}: {
+  rows: YearlyMatrixRow[];
+  onSelectUnit?: (unitCode: string) => void;
+}) {
+  const [sortKey, setSortKey] = useState<SortField>('unitCode');
+  const [asc, setAsc] = useState(true);
+
+  const toggleSort = (k: SortField) => {
+    if (sortKey === k) setAsc((p) => !p);
+    else {
+      setSortKey(k);
+      setAsc(k === 'unitCode' || k === 'maVtvl');
+    }
+  };
+
+  const sortedRows = useMemo(() => {
+    return [...rows].sort((a, b) => {
+      if (sortKey === 'unitCode') {
+        const c1 = a.unitCode.localeCompare(b.unitCode, 'vi', { numeric: true });
+        const cmp = c1 !== 0 ? c1 : a.maVtvl.localeCompare(b.maVtvl, 'vi', { numeric: true });
+        return asc ? cmp : -cmp;
+      }
+      if (sortKey === 'maVtvl') {
+        if (Boolean(a.isEmptyUnit) !== Boolean(b.isEmptyUnit)) return a.isEmptyUnit ? 1 : -1;
+        const cmp = a.maVtvl.localeCompare(b.maVtvl, 'vi', { numeric: true });
+        return asc ? cmp : -cmp;
+      }
+      const av = a[sortKey] ?? -1;
+      const bv = b[sortKey] ?? -1;
+      return asc ? av - bv : bv - av;
+    });
+  }, [rows, sortKey, asc]);
+
+  const totals = useMemo(() => {
+    const unitSet = new Set<string>();
+    let vtvlRowCount = 0;
+    const acc = { d1_2026: 0, c3_2026: 0, d2_2027: 0, d2_2028: 0, d2_2029: 0, d2_2030: 0, d2_2031: 0 };
+    for (const r of rows) {
+      unitSet.add(r.unitCode);
+      if (!r.isEmptyUnit) vtvlRowCount += 1;
+      acc.d1_2026 += r.d1_2026;
+      acc.c3_2026 += r.c3_2026;
+      acc.d2_2027 += r.d2_2027 ?? 0;
+      acc.d2_2028 += r.d2_2028 ?? 0;
+      acc.d2_2029 += r.d2_2029 ?? 0;
+      acc.d2_2030 += r.d2_2030 ?? 0;
+      acc.d2_2031 += r.d2_2031 ?? 0;
+    }
+    return {
+      unitCount: unitSet.size,
+      vtvlRowCount,
+      d1_2026: r2(acc.d1_2026),
+      c3_2026: r2(acc.c3_2026),
+      d2_2027: r2(acc.d2_2027),
+      d2_2028: r2(acc.d2_2028),
+      d2_2029: r2(acc.d2_2029),
+      d2_2030: r2(acc.d2_2030),
+      d2_2031: r2(acc.d2_2031)
+    };
+  }, [rows]);
+
+  if (rows.length === 0) {
+    return <ChartEmpty text="Không có dòng nào khớp với Mã VTVL đang lọc trong phạm vi này" />;
+  }
+
+  const thCell = (k: SortField, label: string, align: 'left' | 'right' = 'right') => {
+    const active = sortKey === k && !(k === 'unitCode' && asc);
+    return (
+      <th
+        onClick={() => toggleSort(k)}
+        title="Bấm để sắp xếp"
+        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-2.5 text-[11.5px] font-semibold whitespace-nowrap select-none cursor-pointer transition-colors ${
+          active ? 'text-[#006cee]' : 'text-[#476885] hover:text-[#004776]'
+        }`}
+      >
+        {label}
+        {active && <span className="ml-1 text-[10px]">{asc ? '↑' : '↓'}</span>}
+      </th>
+    );
+  };
+
+  const renderD2Cell = (val: number | null, baseD1: number) => {
+    if (val === null) return <span className="text-[#cbd5e1]">—</span>;
+    const tone = val > baseD1 ? 'text-[#0072BC] font-semibold' : val < baseD1 ? 'text-[#8f4f00] font-semibold' : 'text-[#004776]';
+    return <span className={tone}>{formatNumber(val)}</span>;
+  };
+
+  const groupedByUnit = sortKey === 'unitCode';
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full text-[12.5px] border-collapse">
+        <thead>
+          <tr className="border-b border-[#dbe4ef]">
+            {thCell('unitCode', 'Đơn vị', 'left')}
+            {thCell('maVtvl', 'Mã VTVL', 'left')}
+            {thCell('d1_2026', 'Năm 2026 (D1)')}
+            {thCell('c3_2026', 'Năm 2026 (C3)')}
+            {thCell('d2_2027', 'Năm 2027 (D2)')}
+            {thCell('d2_2028', 'Năm 2028 (D2)')}
+            {thCell('d2_2029', 'Năm 2029 (D2)')}
+            {thCell('d2_2030', 'Năm 2030 (D2)')}
+            {thCell('d2_2031', 'Năm 2031 (D2)')}
+          </tr>
+          <tr className="bg-[#f5f9ff] border-b border-[#dbe4ef] font-bold text-[#004776]">
+            <td className="py-2 px-2.5">Tổng cộng ({totals.unitCount} đơn vị)</td>
+            <td className="py-2 px-2.5 text-[11.5px] font-semibold text-[#476885]">{formatNumber(totals.vtvlRowCount)} vị trí</td>
+            <td className="py-2 px-2.5 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2027)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2028)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2029)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2030)}</td>
+            <td className="py-2 px-2.5 text-right tabular-nums text-[#0072BC]">{formatNumber(totals.d2_2031)}</td>
+          </tr>
+        </thead>
+        <tbody>
+          {sortedRows.map((r, idx) => {
+            const prevUnit = idx > 0 ? sortedRows[idx - 1].unitCode : null;
+            const isFirstOfUnit = !groupedByUnit || prevUnit !== r.unitCode;
+            const rowDivider = idx === 0 ? '' : isFirstOfUnit ? 'border-t border-[#e2e8f0]' : 'border-t border-[#f3f6fa]';
+
+            return (
+              <tr key={r.key} className={`${rowDivider} hover:bg-[#f8fbff]`}>
+                <td className="py-2 px-2.5 max-w-[250px] align-top">
+                  {isFirstOfUnit && (
+                    <span
+                      onClick={onSelectUnit ? () => onSelectUnit(r.unitCode) : undefined}
+                      title={onSelectUnit ? `Bấm để xem riêng đơn vị ${r.unitNameVi}` : r.unitNameVi}
+                      className={onSelectUnit ? 'cursor-pointer hover:text-[#006cee] hover:underline' : ''}
+                    >
+                      <strong className="text-[#004776]">{r.unitCode}</strong>
+                      <span className="text-[#476885] ml-1.5">{r.unitNameVi}</span>
+                    </span>
+                  )}
+                </td>
+                <td className="py-2 px-2.5 max-w-[260px]">
+                  {r.isEmptyUnit ? (
+                    <span className="text-[11.5px] text-[#94a3b8]">Chưa kê khai</span>
+                  ) : (
+                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="font-semibold text-[#004776] whitespace-nowrap">{r.maVtvl}</span>
+                      {r.tenVtvl && r.tenVtvl !== r.maVtvl && (
+                        <span className="text-[11.5px] text-[#476885] truncate" title={r.tenVtvl}>· {r.tenVtvl}</span>
+                      )}
+                    </div>
+                  )}
+                </td>
+                <td className="py-2 px-2.5 text-right tabular-nums text-[#004776]">
+                  {r.isEmptyUnit ? <span className="text-[#cbd5e1]">—</span> : formatNumber(r.d1_2026)}
+                </td>
+                <td className={`py-2 px-2.5 text-right tabular-nums ${!r.isEmptyUnit && r.c3_2026 > r.d1_2026 ? 'text-[#b42318] font-semibold' : !r.isEmptyUnit && r.c3_2026 < r.d1_2026 ? 'text-[#13653f] font-semibold' : 'text-[#004776]'}`}>
+                  {r.isEmptyUnit ? <span className="text-[#cbd5e1]">—</span> : formatNumber(r.c3_2026)}
+                </td>
+                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2027, r.d1_2026)}</td>
+                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2028, r.d1_2026)}</td>
+                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2029, r.d1_2026)}</td>
+                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2030, r.d1_2026)}</td>
+                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2031, r.d1_2026)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

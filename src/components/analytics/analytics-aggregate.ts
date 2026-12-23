@@ -1,7 +1,7 @@
 import type { AnalyticsUnitRow, AnalyticsYearRow } from '@/types/bgh-analytics';
 import { HCMUTE_CHART_COLORS } from '@/types/bgh-analytics';
 
-export type OverviewSubTab = 'staff' | 'workload' | 'progress' | 'ranking';
+export type OverviewSubTab = 'roadmap' | 'staff' | 'workload' | 'progress' | 'ranking';
 export type HotspotFilter = 'all' | 'not_submitted' | 'shortage' | 'errors' | 'backlog';
 
 export interface AnalyticsTotals {

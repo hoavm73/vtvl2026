@@ -86,11 +86,11 @@ export function buildSchoolCharts(params: {
       node: <ColumnChart categories={t.forecast.map((f) => f.year)} series={[{ name: 'Nhu cầu', color: NEED_COLOR, values: t.forecast.map((f) => f.need) }, { name: 'Có thể bố trí', color: AVAIL_COLOR, values: t.forecast.map((f) => f.available) }]} lineSeriesIndex={1} />
     },
     {
-      id: 'chart-yearly-personnel', zone: 'top', span: 'full',
-      title: 'Thống kê số người cần bố trí theo từng năm (2027–2031)',
-      keywords: 'thong ke nhan su hang nam tung nam 2027 2028 2029 2030 2031 can bo tri co the bo tri d1 bien che duoc giao de nghi dieu chinh d2',
-      meta: 'Biểu D2 ↔ D1',
-      node: <AnalyticsYearlyPersonnelPanel units={units} selectedUnit={null} />
+      id: 'chart-yearly-personnel', zone: 'bottom', subTab: 'roadmap', span: 'full',
+      title: 'Thống kê số người cần bố trí theo từng năm (2026–2031)',
+      keywords: 'thong ke nhan su hang nam tung nam 2026 2027 2028 2029 2030 2031 can bo tri co the bo tri d1 c3 bien che duoc giao de nghi dieu chinh d2 bang chi tiet lo trinh',
+      meta: 'Biểu D1 · C3 · D2',
+      node: <AnalyticsYearlyPersonnelPanel units={units} selectedUnit={null} onSelectUnit={onSelectUnit} />
     },
     {
       id: 'chart-gap-units', zone: 'bottom', subTab: 'staff', span: 'half', title: 'Chênh lệch nhân lực theo đơn vị (D1 − C3)',

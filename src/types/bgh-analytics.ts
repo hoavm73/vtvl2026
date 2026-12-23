@@ -2,6 +2,7 @@
 
 export interface AnalyticsVtvlRow {
   code: string;
+  pl1Code: string;
   name: string;
   group: 'ql' | 'cm' | 'ht' | 'pv';
   needed: number;

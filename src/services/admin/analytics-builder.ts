@@ -44,15 +44,15 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   const a2 = sheet('A2');
 
   const vtvlMap = new Map<string, AnalyticsVtvlRow>();
-  const makeRow = (code: string, name: string, group4: string, inC1: boolean): AnalyticsVtvlRow => ({
-    code, name, group: classifyVtvl(code, group4), needed: 0, current: 0, b1Hours: 0, taskCount: 0, inC1
+  const makeRow = (code: string, pl1Code: string, name: string, group4: string, inC1: boolean): AnalyticsVtvlRow => ({
+    code, pl1Code, name, group: classifyVtvl(code, group4), needed: 0, current: 0, b1Hours: 0, taskCount: 0, inC1
   });
   for (const r of c1) {
     const code = str(r.maVtvl);
     if (!code) continue;
     const pl1 = findPl1Item(code);
     // Giữ nguyên văn tên VTVL và nhóm VTVL lưu trong C1 (nếu ô trống mới tra danh mục chuẩn PL1).
-    vtvlMap.set(code.toUpperCase(), makeRow(code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true));
+    vtvlMap.set(code.toUpperCase(), makeRow(code, pl1?.pl1Code || code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true));
   }
   const ensure = (rawCode: unknown): AnalyticsVtvlRow | null => {
     const code = str(rawCode);
@@ -61,7 +61,7 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
     let v = vtvlMap.get(key);
     if (!v) {
       const pl1 = findPl1Item(code);
-      v = makeRow(code, pl1?.positionName || code, pl1?.vtvlGroup4 || '', false);
+      v = makeRow(code, pl1?.pl1Code || code, pl1?.positionName || code, pl1?.vtvlGroup4 || '', false);
       vtvlMap.set(key, v);
     }
     return v;

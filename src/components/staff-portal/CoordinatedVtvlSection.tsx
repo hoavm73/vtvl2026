@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import {
   CoordinatedVtvlEntry,
@@ -44,7 +45,8 @@ export function CoordinatedVtvlPreviewPanel({
   const [previews, setPreviews] = useState<CoordinatedVtvlRecipientPreview[]>([]);
   const [loadingPreview, setLoadingPreview] = useState(false);
 
-  const unitOptions = useMemo(() => getFlatHcmuteUnitOptions(), []);
+  const activeUnits = useActiveHcmuteUnits();
+  const unitOptions = useMemo(() => getFlatHcmuteUnitOptions(), [activeUnits]);
 
   useEffect(() => {
     setExtraUnitCode(resolveUnitCodeSafe(unitCode));

@@ -6,6 +6,7 @@ import { ModalPortal } from '@/components/ui/ModalPortal';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { Button } from '@/components/ui/Button';
 import { getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { OperatorSession } from '@/services/telemetry/operator-session';
 import { signOutGoogleSession } from '@/services/auth/google-auth';
 import { STANDARD_USER_TITLES, isEmailAlreadyOnboarded } from '@/services/auth/account-client';
@@ -24,6 +25,7 @@ export function UnitSelectionModal({ isOpen, session, onConfirmed }: UnitSelecti
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const activeUnits = useActiveHcmuteUnits();
   if (
     !isOpen ||
     !session ||
@@ -132,7 +134,7 @@ export function UnitSelectionModal({ isOpen, session, onConfirmed }: UnitSelecti
                 onValueChange={setSelectedUnit}
                 options={unitOptions}
                 searchable={true}
-                placeholder="-- Tìm và chọn 1 trong 39 đơn vị HCM-UTE --"
+                placeholder={`-- Tìm và chọn 1 trong ${activeUnits.length} đơn vị HCM-UTE --`}
                 size="md"
               />
             </div>

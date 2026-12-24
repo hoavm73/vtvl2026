@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ArrowLeft, BookOpenCheck } from 'lucide-react';
 import { WorkflowSidebar, focusTaskTarget } from '@/components/layout/MilestonesBar';
-import { HCMUTE_UNITS, UNIT_GROUPS, findHcmuteUnit, getActiveHcmuteUnits } from '@/configs/hcmute-units';
+import { HCMUTE_UNITS, UNIT_GROUPS, findHcmuteUnit, getActiveHcmuteUnits, normalizeUnitGroup } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { HD07_CONSTANTS } from '@/configs/hcmute-hd07-catalog';
 import { buildDefaultProposedPositionsForUnit, buildProposedPositionFromFramework } from '@/configs/hcmute-nd232-catalog';
 import { NgachAllocationRow, ProposedVtvlRow, SplitResultSummary, UnitGroupKind, UnitScaleMetrics } from '@/types/vtvl';
@@ -107,8 +108,9 @@ export default function TaoTepPage() {
     return () => { window.removeEventListener('popstate', syncFromUrl); window.removeEventListener('storage', onStorage); bc?.close(); };
   }, [router]);
 
-  const unitsOfGroup = useMemo(() => HCMUTE_UNITS.filter((u) => u.group === kind), [kind]);
-  const currentUnit = useMemo(() => unitsOfGroup.find((u) => u.code === selectedUnitCode) || unitsOfGroup[0] || HCMUTE_UNITS[0], [unitsOfGroup, selectedUnitCode]);
+  const activeUnits = useActiveHcmuteUnits();
+  const unitsOfGroup = useMemo(() => activeUnits.filter((u) => normalizeUnitGroup(u.group) === kind), [activeUnits, kind]);
+  const currentUnit = useMemo(() => unitsOfGroup.find((u) => u.code === selectedUnitCode) || unitsOfGroup[0] || activeUnits[0] || HCMUTE_UNITS[0], [unitsOfGroup, selectedUnitCode, activeUnits]);
 
   const persistState = (patch: Parameters<typeof saveActiveUnitSession>[0], fieldKey?: string) => {
     try {

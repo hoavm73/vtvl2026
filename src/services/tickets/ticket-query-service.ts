@@ -124,10 +124,16 @@ export async function queryTicketsFromPostgresPaginated(params: {
   const unitSeg = params.unitCode && params.unitCode !== 'ALL' ? `u:${params.unitCode.trim().toUpperCase()}` : 'scope:ALL';
   const cacheKey = `tickets:list:|${unitSeg}|e:${(params.callerEmail || '').toLowerCase().trim()}|inc:${params.includeDraftsOfOthers ? '1' : '0'}|own:${(params.ownerEmail || '').toLowerCase().trim()}|st:${params.status || ''}|cur:${params.cursor || ''}|lim:${safeLimit}|v:${params.view || 'list'}`;
 
-  return cacheGetOrSet(cacheKey, ['tickets'], 3000, async () => {
+  return cacheGetOrSet(cacheKey, ['units', 'tickets'], 3000, async () => {
     const parsedCursor = decodeTicketCursor(params.cursor);
     const whereAnd: Prisma.staff_work_ticketsWhereInput[] = [{ is_archived: false, is_test_data: false }];
-    if (params.unitCode && params.unitCode !== 'ALL') whereAnd.push({ unit_code: params.unitCode.toUpperCase() });
+    if (params.unitCode && params.unitCode !== 'ALL') {
+      whereAnd.push({ unit_code: params.unitCode.toUpperCase() });
+    } else if (!params.ownerEmail) {
+      const synced = await syncUnitsFromSupabase().catch(() => null);
+      const activeCodes = (synced && synced.length > 0 ? synced : getActiveHcmuteUnits()).map((u) => u.code.toUpperCase());
+      whereAnd.push({ unit_code: { in: activeCodes } });
+    }
     if (params.ownerEmail) whereAnd.push({ owner_email: params.ownerEmail.toLowerCase().trim() });
     if (params.status) whereAnd.push({ status: params.status });
     if (!params.includeDraftsOfOthers && params.callerEmail) {
@@ -184,9 +190,11 @@ export async function getAdminOverviewSqlAggregate(unitCode?: string): Promise<{
   const cacheKey = `admin:overview:agg:${scope}`;
 
   return cacheGetOrSet(cacheKey, ['units', 'overview-stats', 'tickets'], 5000, async () => {
-    await syncUnitsFromSupabase().catch(() => {});
+    const synced = await syncUnitsFromSupabase().catch(() => null);
     const unitMap = new Map<string, UnitOverviewAggregate>();
-    const activeUnits = scope === 'ALL' ? getActiveHcmuteUnits() : [findHcmuteUnit(scope)];
+    const activeUnits = scope === 'ALL'
+      ? (synced && synced.length > 0 ? synced : getActiveHcmuteUnits())
+      : [findHcmuteUnit(scope)];
     for (const u of activeUnits) {
       unitMap.set(u.code.toUpperCase(), {
         unitCode: u.code, unitNameVi: u.nameVi, total: 0, draft: 0, submitted: 0,

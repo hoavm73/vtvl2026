@@ -25,8 +25,10 @@ export function assertUnitDbConfigured(operation: string): void {
   }
 }
 
-let memoryUnits: HcmuteUnit[] | null = null;
-let lastSupabaseSyncAt = 0;
+interface SharedServerUnitStore { memoryUnits: HcmuteUnit[] | null; lastSyncAt: number; getServerUnits?: () => HcmuteUnit[]; }
+const gUnitHolder = globalThis as unknown as { __vtvlUnitStore?: SharedServerUnitStore };
+const sharedUnitStore: SharedServerUnitStore = gUnitHolder.__vtvlUnitStore || { memoryUnits: null, lastSyncAt: 0 };
+gUnitHolder.__vtvlUnitStore = sharedUnitStore;
 
 export const DELETED_UNIT_CODES = new Set([
   'IDDF', 'TRTC', 'HDT', 'BGH', 'FFT',
@@ -119,8 +121,8 @@ async function deactivateUnitInDmDonVi(code: string): Promise<boolean> {
 
 function persistLocalUnits(): void {
   invalidateActiveHcmuteUnitsCache();
-  if (!memoryUnits) return;
-  writeJsonFileAtomic(UNITS_FILE, memoryUnits, true);
+  if (!sharedUnitStore.memoryUnits) return;
+  writeJsonFileAtomic(UNITS_FILE, sharedUnitStore.memoryUnits, true);
 }
 
 async function persistUnitsToSupabase(units: HcmuteUnit[]): Promise<boolean> {
@@ -155,29 +157,37 @@ async function persistUnitsToSupabase(units: HcmuteUnit[]): Promise<boolean> {
 }
 
 export function loadServerUnits(): HcmuteUnit[] {
-  if (memoryUnits && memoryUnits.length > 0) return memoryUnits;
+  if (sharedUnitStore.memoryUnits && sharedUnitStore.memoryUnits.length > 0) return sharedUnitStore.memoryUnits;
   try {
     if (fs.existsSync(UNITS_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(UNITS_FILE, 'utf8'));
-      if (Array.isArray(parsed) && parsed.length > 0) { memoryUnits = parsed; return memoryUnits; }
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        sharedUnitStore.memoryUnits = parsed;
+        invalidateActiveHcmuteUnitsCache();
+        return sharedUnitStore.memoryUnits;
+      }
     }
   } catch { /* ignore */ }
-  memoryUnits = [...HCMUTE_UNITS];
-  return memoryUnits;
+  sharedUnitStore.memoryUnits = [...HCMUTE_UNITS];
+  invalidateActiveHcmuteUnitsCache();
+  return sharedUnitStore.memoryUnits;
 }
 
 export function getServerUnits(): HcmuteUnit[] { return loadServerUnits(); }
+sharedUnitStore.getServerUnits = getServerUnits;
 
 export function resetUnitMemoryStore(): void {
+  sharedUnitStore.memoryUnits = null;
+  sharedUnitStore.lastSyncAt = 0;
   invalidateActiveHcmuteUnitsCache();
-  memoryUnits = null;
-  lastSupabaseSyncAt = 0;
   invalidateCacheTags(['units', 'overview-stats', 'unit-monitor']);
 }
 
 export async function syncUnitsFromSupabase(force = false): Promise<HcmuteUnit[]> {
   const now = Date.now();
-  if (!force && now - lastSupabaseSyncAt < 30000 && memoryUnits && memoryUnits.length > 0) return memoryUnits;
+  if (!force && now - sharedUnitStore.lastSyncAt < 30000 && sharedUnitStore.memoryUnits && sharedUnitStore.memoryUnits.length > 0) {
+    return sharedUnitStore.memoryUnits;
+  }
   assertUnitDbConfigured('sync_units');
   if (process.env.VTVL_ISOLATED_LOCAL_STORE === 'true' || !isDatabaseConfigured()) return loadServerUnits();
 
@@ -201,33 +211,33 @@ export async function syncUnitsFromSupabase(force = false): Promise<HcmuteUnit[]
         return !dmCodeSet.has(c) && !inactiveCodeSet.has(c);
       });
       if (missingFromDm.length > 0) await upsertUnitsToDmDonVi(missingFromDm).catch(() => {});
-      memoryUnits = normalizeRemoteUnits([...dmUnits, ...missingFromDm]);
+      sharedUnitStore.memoryUnits = normalizeRemoteUnits([...dmUnits, ...missingFromDm]);
       persistLocalUnits();
-      lastSupabaseSyncAt = now;
-      return memoryUnits;
+      sharedUnitStore.lastSyncAt = now;
+      return sharedUnitStore.memoryUnits;
     }
     if (tcnsCustom.length > 0) {
-      memoryUnits = tcnsCustom;
+      sharedUnitStore.memoryUnits = tcnsCustom;
       persistLocalUnits();
-      lastSupabaseSyncAt = now;
-      return memoryUnits;
+      sharedUnitStore.lastSyncAt = now;
+      return sharedUnitStore.memoryUnits;
     }
   } catch (err: unknown) {
     const errObj = err as { code?: string; status?: number };
     if (errObj?.code === 'DB_SERVICE_UNAVAILABLE' || errObj?.status === 503) throw err;
   }
-  lastSupabaseSyncAt = now;
+  sharedUnitStore.lastSyncAt = now;
   return loadServerUnits();
 }
 
 export async function saveServerUnitsList(units: HcmuteUnit[]): Promise<HcmuteUnit[]> {
   const cleanList = units.map((u) => ({ ...u, group: normalizeUnitGroup(u.group) }));
   await persistUnitsToSupabase(cleanList);
-  memoryUnits = [...cleanList];
-  lastSupabaseSyncAt = Date.now();
+  sharedUnitStore.memoryUnits = [...cleanList];
+  sharedUnitStore.lastSyncAt = Date.now();
   persistLocalUnits();
   invalidateCacheTags(['units', 'overview-stats', 'unit-monitor', 'workbooks', 'tickets']);
-  return memoryUnits;
+  return sharedUnitStore.memoryUnits;
 }
 
 export async function upsertServerUnit(unit: HcmuteUnit, originalCode?: string): Promise<{ units: HcmuteUnit[]; oldUnit: HcmuteUnit | null }> {
@@ -241,22 +251,14 @@ export async function upsertServerUnit(unit: HcmuteUnit, originalCode?: string):
   if (originalCode && lookupCode !== normCode) {
     const duplicateIdx = current.findIndex((u) => u.code.toUpperCase() === normCode);
     if (duplicateIdx >= 0 && duplicateIdx !== idx) {
-      throw Object.assign(
-        new Error(`Mã đơn vị mới [${normCode}] đã tồn tại trong danh mục đang hoạt động.`),
-        { code: 'UNIT_CODE_ALREADY_EXISTS', status: 409 }
-      );
+      throw Object.assign(new Error(`Mã đơn vị mới [${normCode}] đã tồn tại trong danh mục đang hoạt động.`), { code: 'UNIT_CODE_ALREADY_EXISTS', status: 409 });
     }
   }
-
   const clean: HcmuteUnit = {
-    ...unit,
-    code: normCode,
-    immutableUnitId: unit.immutableUnitId || oldUnit?.immutableUnitId || lookupCode,
-    nameVi: unit.nameVi.trim(),
-    nameEn: (unit.nameEn || unit.nameVi).trim(),
+    ...unit, code: normCode, immutableUnitId: unit.immutableUnitId || oldUnit?.immutableUnitId || lookupCode,
+    nameVi: unit.nameVi.trim(), nameEn: (unit.nameEn || unit.nameVi).trim(),
     domain: unit.domain?.trim() || `${normCode.toLowerCase()}.hcmute.edu.vn`,
-    headTitleVi: unit.headTitleVi?.trim() || 'Trưởng đơn vị',
-    headTitleEn: unit.headTitleEn?.trim() || 'Head of Department',
+    headTitleVi: unit.headTitleVi?.trim() || 'Trưởng đơn vị', headTitleEn: unit.headTitleEn?.trim() || 'Head of Department',
     defaultStaffCount: Number(unit.defaultStaffCount) || 10
   };
   if (idx >= 0) current[idx] = clean;

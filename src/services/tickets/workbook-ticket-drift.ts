@@ -1,44 +1,25 @@
-import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit, getActiveHcmuteUnits } from '@/configs/hcmute-units';
 import { isDatabaseConfigured, prisma } from '@/services/storage/prisma';
 import { cacheGetOrSet } from '@/services/storage/runtime-cache';
 import { isIsolatedLocalMode } from '@/services/storage/server-ticket-db';
 import { loadTickets } from '@/services/storage/server-ticket-store';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
 import { normStr, normCode, normNum, type RawWb, type RawTk, type DriftReason } from './workbook-drift-types';
 import { explainWorkbookDrift } from './workbook-drift-reasons';
 
-export interface DriftFieldDiff {
-  sheet: 'A2' | 'B1';
-  field: string;
-  label: string;
-  ticketVal: string;
-  workbookVal: string;
-}
+export interface DriftFieldDiff { sheet: 'A2' | 'B1'; field: string; label: string; ticketVal: string; workbookVal: string; }
 
 export interface WorkbookRowPrefill {
-  unitCode: string;
-  maCongViec: string;
-  maNhiemVu: string;
-  maVtvl: string;
-  maVtvlPhoiHop: string;
-  tenCongViec: string;
-  sanPham: string; donViTinh?: string;
-  chatLuong: string;
-  canCu: string;
-  soSpNam: number;
-  phutThucTe: number;
-  gioBoSung: number;
-  nguonSoLieu: string;
+  unitCode: string; maCongViec: string; maNhiemVu: string; maVtvl: string; maVtvlPhoiHop: string;
+  tenCongViec: string; sanPham: string; donViTinh?: string; chatLuong: string; canCu: string;
+  soSpNam: number; phutThucTe: number; gioBoSung: number; nguonSoLieu: string;
 }
 
 export interface UnitDriftRowDetail {
-  maCongViec: string;
-  tenCongViec: string;
-  ownerName: string;
+  maCongViec: string; tenCongViec: string; ownerName: string;
   type: 'value_diff' | 'wb_only_a2' | 'missing_a2' | 'missing_b1';
-  diffs: DriftFieldDiff[];
-  wbPayload?: WorkbookRowPrefill;
-  reason?: DriftReason;
+  diffs: DriftFieldDiff[]; wbPayload?: WorkbookRowPrefill; reason?: DriftReason;
 }
 
 export interface UnitDriftSummary {
@@ -71,6 +52,10 @@ export interface SyncDriftOverviewResult {
 
 async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ wbs: RawWb[]; tks: RawTk[] }> {
   const scope = targetUnit ? normCode(targetUnit) : '';
+  const synced = !scope ? await syncUnitsFromSupabase().catch(() => null) : null;
+  const activeCodes = !scope
+    ? new Set((synced && synced.length > 0 ? synced : getActiveHcmuteUnits()).map((u) => normCode(u.code)))
+    : null;
   if (!isIsolatedLocalMode() && isDatabaseConfigured()) {
     const [wbRows, tkRows] = await Promise.all([
       prisma.workbooks.findMany({
@@ -96,6 +81,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
     const wbs: RawWb[] = [];
     for (const w of wbRows) {
       const uc = normCode(w.unit_id);
+      if (activeCodes && !activeCodes.has(uc)) continue;
       if (seen.has(uc)) continue;
       seen.add(uc);
       const data = (w.data || {}) as { A2?: Record<string, unknown>[]; B1?: Record<string, unknown>[] };
@@ -105,7 +91,9 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
         a2: Array.isArray(data.A2) ? data.A2 : [], b1: Array.isArray(data.B1) ? data.B1 : []
       });
     }
-    const tks: RawTk[] = tkRows.map((t) => {
+    const tks: RawTk[] = tkRows
+      .filter((t) => !activeCodes || activeCodes.has(normCode(t.unit_code)))
+      .map((t) => {
       const adjustment = t.leader_adjustments as { fields?: Record<string, unknown>; reason?: string; adjustedBy?: string; adjustedAt?: string } | null;
       const adj = adjustment?.fields || {};
       return {
@@ -129,6 +117,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
   for (const wb of getAllActiveServerWorkbooks()) {
     const uc = normCode(wb.unitId);
     if (scope && uc !== scope) continue;
+    if (activeCodes && !activeCodes.has(uc)) continue;
     wbs.push({
       unitCode: uc, revision: wb.currentRevision || 1, status: wb.status || 'draft', updatedAt: wb.updatedAt || '',
       a2: Array.isArray(wb.data?.A2) ? (wb.data.A2 as Record<string, unknown>[]) : [],
@@ -140,6 +129,7 @@ async function fetchWorkbooksAndApprovedTickets(targetUnit?: string): Promise<{ 
     if (t.isArchived || t.isTestData) continue;
     const uc = normCode(t.unitCode);
     if (scope && uc !== scope) continue;
+    if (activeCodes && !activeCodes.has(uc)) continue;
     if (!(['approved', 'Đã duyệt', 'Đã gộp'].includes(String(t.status)) || t.isMergedToB1B2)) continue;
     const adj = t.leaderAdjustments?.fields || {};
     tks.push({

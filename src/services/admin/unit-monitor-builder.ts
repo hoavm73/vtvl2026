@@ -1,3 +1,4 @@
+import { HcmuteUnit } from '@/types/vtvl';
 import { getActiveHcmuteUnits, UNIT_GROUPS, findHcmuteUnit, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { getTicketsByUnit } from '@/services/storage/server-ticket-store';
 import { getAllActiveServerWorkbooks } from '@/services/storage/server-workbook-store';
@@ -27,7 +28,7 @@ export interface UnitMonitorHistoryItem {
 
 const CORE_SHEETS = ['A1', 'A2', 'B1', 'B2_CT', 'B2', 'C1', 'C2', 'C3', 'D1', 'D2'] as const;
 
-export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean) {
+export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean, explicitUnits?: HcmuteUnit[]) {
   const workbooks = getAllActiveServerWorkbooks();
   const wbByUnit = new Map(workbooks.map((w) => [w.unitId.toUpperCase(), w]));
   const allAccounts = getAllUserAccounts();
@@ -43,7 +44,7 @@ export function buildUnitMonitorPayload(filterUnit: string, includeTest: boolean
     auditsByUnit.set(uc, list);
   }
 
-  const activeUnits = getActiveHcmuteUnits();
+  const activeUnits = explicitUnits && explicitUnits.length > 0 ? explicitUnits : getActiveHcmuteUnits();
   const allTicketsRaw: StaffWorkTicket[] = [];
   for (const u of activeUnits) {
     allTicketsRaw.push(...getTicketsByUnit(u.code, true));

@@ -52,6 +52,7 @@ export function WorkspaceHeaderRow({
 
   useEffect(() => {
     const handleUnitsUpdated = () => setAvailableUnits(getActiveHcmuteUnits());
+    handleUnitsUpdated();
     window.addEventListener('vtvl-units-updated', handleUnitsUpdated);
     return () => window.removeEventListener('vtvl-units-updated', handleUnitsUpdated);
   }, []);

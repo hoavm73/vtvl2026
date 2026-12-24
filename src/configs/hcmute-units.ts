@@ -162,19 +162,27 @@ export const QD2266_UNIT_NAMES: Record<string, string> = Object.fromEntries([
   ...Object.entries(INACTIVE_HISTORICAL_UNITS)
 ]);
 
-let activeUnitsCache: { units: HcmuteUnit[]; expiresAt: number } | null = null;
+interface GlobalUnitBridge {
+  __vtvlUnitStore?: {
+    memoryUnits: HcmuteUnit[] | null;
+    lastSyncAt: number;
+    getServerUnits?: () => HcmuteUnit[];
+  };
+  __vtvlActiveUnitsCache?: { units: HcmuteUnit[]; expiresAt: number } | null;
+}
+
+const gBridge = globalThis as unknown as GlobalUnitBridge;
 
 export function invalidateActiveHcmuteUnitsCache(): void {
-  activeUnitsCache = null;
+  gBridge.__vtvlActiveUnitsCache = null;
 }
 
 export function getActiveHcmuteUnits(): HcmuteUnit[] {
-  // Coordination projections resolve unit names many times in one request.
-  // Bound repeated normalization and failed circular server-module lookups.
   if (typeof window !== 'undefined') return readActiveHcmuteUnits();
-  if (activeUnitsCache && Date.now() < activeUnitsCache.expiresAt) return activeUnitsCache.units;
+  const cached = gBridge.__vtvlActiveUnitsCache;
+  if (cached && Date.now() < cached.expiresAt) return cached.units;
   const units = readActiveHcmuteUnits();
-  activeUnitsCache = { units, expiresAt: Date.now() + 1000 };
+  gBridge.__vtvlActiveUnitsCache = { units, expiresAt: Date.now() + 1000 };
   return units;
 }
 
@@ -189,12 +197,20 @@ function readActiveHcmuteUnits(): HcmuteUnit[] {
       }
     } catch { /* fallback */ }
   } else {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { getServerUnits } = require('@/services/storage/server-unit-store');
-      const sUnits = getServerUnits();
+    const store = gBridge.__vtvlUnitStore;
+    if (store?.memoryUnits && store.memoryUnits.length > 0) {
+      list = store.memoryUnits;
+    } else if (typeof store?.getServerUnits === 'function') {
+      const sUnits = store.getServerUnits();
       if (Array.isArray(sUnits) && sUnits.length > 0) list = sUnits;
-    } catch { /* fallback */ }
+    } else {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { getServerUnits } = require('../services/storage/server-unit-store');
+        const sUnits = getServerUnits();
+        if (Array.isArray(sUnits) && sUnits.length > 0) list = sUnits;
+      } catch { /* fallback */ }
+    }
   }
   if (!list || list.length === 0) return HCMUTE_UNITS;
   const canonicalSet = new Set(HCMUTE_UNITS.map((u) => u.code.toUpperCase()));

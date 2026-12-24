@@ -8,6 +8,7 @@ import {
   BookOpen, Send, ArrowRight
 } from 'lucide-react';
 import { UserRole } from '@/services/auth/account-client';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 
 interface OverviewRoleActionCardsProps {
   currentRole?: UserRole;
@@ -138,7 +139,19 @@ const ROLE_ACTIONS: Record<UserRole, { label: string; actions: ActionCardItem[] 
 
 export function OverviewRoleActionCards({ currentRole = 'staff' }: OverviewRoleActionCardsProps) {
   const [selectedRole, setSelectedRole] = useState<UserRole>(currentRole);
-  const activeData = ROLE_ACTIONS[selectedRole] || ROLE_ACTIONS.staff;
+  const activeUnits = useActiveHcmuteUnits();
+  const unitCount = activeUnits.length;
+  const baseData = ROLE_ACTIONS[selectedRole] || ROLE_ACTIONS.staff;
+  const activeData = selectedRole === 'admin'
+    ? {
+        ...baseData,
+        actions: baseData.actions.map((a) =>
+          a.id === 'admin-units'
+            ? { ...a, title: `Quản lý danh mục ${unitCount} đơn vị & Cấu hình mã`, btnLabel: `Quản lý ${unitCount} đơn vị` }
+            : a
+        )
+      }
+    : baseData;
 
   return (
     <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-4 sm:p-6 space-y-3">

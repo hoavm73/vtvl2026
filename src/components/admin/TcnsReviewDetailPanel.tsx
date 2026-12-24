@@ -137,7 +137,7 @@ export function TcnsReviewDetailPanel({ unitCode, workbookId, activeTab, onSelec
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#e2e8f0] pb-4">
         <div className="space-y-1">
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-xs font-semibold text-[#006cee] hover:underline cursor-pointer">
-            <ArrowLeft className="w-3.5 h-3.5" /><span>Quay lại danh sách hồ sơ 39 đơn vị</span>
+            <ArrowLeft className="w-3.5 h-3.5" /><span>Quay lại danh sách hồ sơ đơn vị</span>
           </button>
           <h2 className="text-base sm:text-lg font-bold text-[#0072BC]">Hồ sơ [{unit.code}] {unit.nameVi} — phiên bản v{currentRevision}</h2>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#476885]">

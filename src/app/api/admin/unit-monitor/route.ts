@@ -31,14 +31,14 @@ export async function GET(req: NextRequest) {
   const cacheKey = `api:unit-monitor:${filterUnit || 'ALL'}:${includeTest}`;
 
   const payload = await cacheGetOrSet(cacheKey, ['units', 'tickets', 'workbooks', 'accounts', 'unit-monitor'], 3000, async () => {
-    await Promise.all([
-      syncUnitsFromSupabase().catch(() => {}),
+    const [syncedUnits] = await Promise.all([
+      syncUnitsFromSupabase().catch(() => null),
       syncTicketsFromSupabase().catch(() => {}),
       syncServerWorkbooksFromSupabase().catch(() => {}),
       syncAccountsFromSupabase().catch(() => {}),
       syncAuditLogsFromSupabase(500).catch(() => {})
     ]);
-    return buildUnitMonitorPayload(filterUnit, includeTest);
+    return buildUnitMonitorPayload(filterUnit, includeTest, syncedUnits || undefined);
   });
 
   return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store, max-age=0' } });

@@ -6,6 +6,8 @@ import {
   deleteServerWorkbook,
   syncServerWorkbooksFromSupabase
 } from '@/services/storage/server-workbook-store';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
+import { getActiveHcmuteUnits } from '@/configs/hcmute-units';
 
 export async function GET(req: NextRequest) {
   const caller = await getCallerSession(req);
@@ -17,8 +19,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  await syncServerWorkbooksFromSupabase();
-  const workbooks = getAllActiveServerWorkbooks();
+  const [syncedUnits] = await Promise.all([
+    syncUnitsFromSupabase().catch(() => null),
+    syncServerWorkbooksFromSupabase()
+  ]);
+  const activeList = syncedUnits && syncedUnits.length > 0 ? syncedUnits : getActiveHcmuteUnits();
+  const activeCodes = new Set(activeList.map((u) => u.code.toUpperCase()));
+  const workbooks = getAllActiveServerWorkbooks().filter((w) => activeCodes.has(w.unitId.toUpperCase()));
   const summary = workbooks.map((w) => {
     const parts = Array.isArray(w.participants) ? w.participants : [];
     const latestParticipant = parts[parts.length - 1] || {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getWorkbookForUnitReadOnly, normalizeEmail, syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { getTicketById, getTicketsByOwner, getTicketsByUnit, loadTickets, syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
 import { ensureLegacyBaselineVersion, fetchTicketVersionsFromSupabase } from '@/services/storage/server-ticket-version-store';
-import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit, getActiveHcmuteUnits } from '@/configs/hcmute-units';
 import { CallerAuthContext } from '@/services/storage/server-auth-guard';
 import { CanonicalTicketStatus, StaffWorkTicket, toCanonicalStatus } from '@/types/staff-ticket';
 import { normalizeCoordinatedVtvls, resolveUnitCodeSafe } from './vtvl-coordination-helpers';
@@ -63,10 +63,12 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
   await syncTicketsFromSupabase(isAllUnits ? undefined : queryCode, false);
   if (isPaginatedQuery) {
     const uc = queryCode.toUpperCase();
+    const activeCodes = uc === 'ALL' ? new Set(getActiveHcmuteUnits().map((u) => u.code.toUpperCase())) : null;
     const normCaller = normalizeEmail(caller.email);
     const rawFiltered = Array.from(loadTickets().values()).filter((t) => {
       if (t.isTestData || t.isArchived) return false;
       if (uc !== 'ALL' && t.unitCode.toUpperCase() !== uc) return false;
+      if (activeCodes && !activeCodes.has(t.unitCode.toUpperCase())) return false;
       if (!caller.isAdmin && !caller.isUnitLeader && normalizeEmail(t.ownerEmail) !== normCaller && toCanonicalStatus(t.status) === 'draft') return false;
       if (statusParam && toCanonicalStatus(t.status) !== toCanonicalStatus(statusParam)) return false;
       return true;

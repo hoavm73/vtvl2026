@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getActiveHcmuteUnits, UNIT_GROUPS, normalizeUnitGroup } from '@/configs/hcmute-units';
 import { ND232_2026_VTVL_CATALOG } from '@/configs/hcmute-nd232-catalog';
 import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
-import { getTicketCounts, loadTickets, syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
+import { loadTickets, syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
+import { toCanonicalStatus } from '@/types/staff-ticket';
 import { getAllActiveServerWorkbooks, syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { getAuditLogs, syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
 import { deriveReviewMetaFromWorkbook, REVIEW_ACTION_SET } from '@/services/workbooks/workbook-history-service';
@@ -19,24 +20,31 @@ export async function GET(req: Request) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  const payload = await cacheGetOrSet('api:stats:overview', ['units', 'tickets', 'workbooks', 'overview-stats'], 4000, async () => {
+  const payload = await cacheGetOrSet('api:stats:overview:v2', ['units', 'tickets', 'workbooks', 'overview-stats'], 4000, async () => {
+    let syncedUnits = null;
     try {
-      await Promise.all([
-        syncUnitsFromSupabase().catch(() => {}),
+      const [uRes] = await Promise.all([
+        syncUnitsFromSupabase().catch(() => null),
         syncTicketsFromSupabase().catch(() => {}),
         syncServerWorkbooksFromSupabase(false).catch(() => {}),
         syncAuditLogsFromSupabase(500).catch(() => {})
       ]);
+      syncedUnits = uRes;
     } catch {
       // ignore
     }
 
-    const activeUnits = getActiveHcmuteUnits();
+    const activeUnits = syncedUnits && syncedUnits.length > 0 ? syncedUnits : getActiveHcmuteUnits();
     const activeCodes = new Set(activeUnits.map((u) => u.code.toUpperCase()));
-    const ticketCounts = getTicketCounts();
+    const ticketCounts = { total: 0, approved: 0, pending: 0, draft: 0 };
     const appliedVtvlSet = new Set<string>();
     for (const t of loadTickets().values()) {
       if (t.isTestData || t.isArchived || !activeCodes.has(t.unitCode.toUpperCase())) continue;
+      ticketCounts.total += 1;
+      const st = toCanonicalStatus(t.status);
+      if (st === 'approved') ticketCounts.approved += 1;
+      else if (st === 'draft') ticketCounts.draft += 1;
+      else ticketCounts.pending += 1;
       const code = String(t.maVtvl || '').trim().toUpperCase();
       if (code) appliedVtvlSet.add(`${t.unitCode.toUpperCase()}__${code}`);
     }

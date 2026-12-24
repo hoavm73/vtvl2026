@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { X, Maximize2, Minimize2, ArrowLeft, ZoomIn, ZoomOut } from 'lucide-react';
 import { getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { buildUnitOrgTree } from '@/services/org-chart/unit-org-tree-builder';
@@ -31,6 +32,7 @@ export function UnitOrgTreeModal({
   hideUnitSelector
 }: UnitOrgTreeModalProps) {
   const [selectedUnitCode, setSelectedUnitCode] = useState(defaultUnitCode);
+  useActiveHcmuteUnits();
   const [selectedNode, setSelectedNode] = useState<UnitOrgNode | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [isFullscreen, setIsFullscreen] = useState(!inline);

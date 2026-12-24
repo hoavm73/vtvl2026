@@ -6,6 +6,8 @@ import {
   normalizeEmail,
   syncServerWorkbooksFromSupabase
 } from '@/services/storage/server-workbook-store';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
+import { getActiveHcmuteUnits } from '@/configs/hcmute-units';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
 
@@ -25,8 +27,12 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    await syncServerWorkbooksFromSupabase();
-    let list = getAllActiveServerWorkbooks();
+    await Promise.all([
+      syncUnitsFromSupabase().catch(() => {}),
+      syncServerWorkbooksFromSupabase()
+    ]);
+    const activeCodes = new Set(getActiveHcmuteUnits().map((u) => u.code.toUpperCase()));
+    let list = getAllActiveServerWorkbooks().filter((w) => activeCodes.has(w.unitId.toUpperCase()));
 
     // Phân quyền đa đơn vị: Chỉ Admin được xem toàn trường, đơn vị khác chỉ thấy hồ sơ của mình
     if (!caller.isAdmin) {

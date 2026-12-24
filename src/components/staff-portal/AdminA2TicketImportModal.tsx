@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
-import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit, getActiveHcmuteUnits } from '@/configs/hcmute-units';
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import {
   A2TicketParseResult,
@@ -193,7 +193,7 @@ export function AdminA2TicketImportModal({
                 onChange={(e) => { setUnitCode(e.target.value); setParsed(null); setFileName(''); }}
                 className="w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-xs font-bold text-[#004776]"
               >
-                {HCMUTE_UNITS.map((u) => (
+                {getActiveHcmuteUnits().map((u) => (
                   <option key={u.code} value={u.code}>[{u.code}] {u.nameVi}</option>
                 ))}
               </select>

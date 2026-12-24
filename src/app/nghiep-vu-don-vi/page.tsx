@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { Building2, LayoutDashboard, FileSpreadsheet, ClipboardList, History, ShieldCheck, ExternalLink, Network, BarChart3, FileText } from 'lucide-react';
-import { HCMUTE_UNITS, findHcmuteUnit, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { findHcmuteUnit, UNIT_GROUPS } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { useOperatorSession } from '@/components/excel-grid/useOperatorSession';
 import { ExcelWorkbookViewer } from '@/components/excel-grid/ExcelWorkbookViewer';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
@@ -43,6 +44,7 @@ const parseTab = (raw: string | null): UnitWorkspaceTabKey => (raw && VALID_UNIT
 
 export default function NghiepVuDonViPage() {
   const { session } = useOperatorSession();
+  const activeUnits = useActiveHcmuteUnits();
   const isAdmin = session?.role === 'admin';
   const userRole = session?.role || 'staff';
 
@@ -190,7 +192,7 @@ export default function NghiepVuDonViPage() {
             onChange={(e) => handleUnitChange(e.target.value)}
             className="h-9 px-3 rounded-[8px] border border-[#cbd5e1] bg-white text-xs font-semibold text-[#004776] max-w-[240px]"
           >
-            {HCMUTE_UNITS.map((u) => (
+            {activeUnits.map((u) => (
               <option key={u.code} value={u.code}>[{u.code}] {u.nameVi}</option>
             ))}
           </select>

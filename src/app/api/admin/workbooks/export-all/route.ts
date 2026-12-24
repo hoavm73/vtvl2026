@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
 import { getWorkbookById, syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { getCanonicalWorkbookId } from '@/services/context/workbook-context';
-import { HCMUTE_UNITS } from '@/configs/hcmute-units';
+import { getActiveHcmuteUnits } from '@/configs/hcmute-units';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { recalculateGridFormulas } from '@/components/excel-grid/excel-grid-formulas';
 import { deriveReviewMetaFromWorkbook } from '@/services/workbooks/workbook-history-service';
 import { ExcelSheetKey, GenericGridRow } from '@/components/excel-grid/excel-grid-types';
@@ -29,10 +30,13 @@ export async function GET(req: NextRequest) {
   }
 
   const scope = (req.nextUrl.searchParams.get('scope') || 'all').trim().toLowerCase();
-  await syncServerWorkbooksFromSupabase(true).catch(() => {});
+  await Promise.all([
+    syncUnitsFromSupabase().catch(() => {}),
+    syncServerWorkbooksFromSupabase(true).catch(() => {})
+  ]);
 
   const units: SchoolExportUnitWorkbook[] = [];
-  for (const unit of HCMUTE_UNITS) {
+  for (const unit of getActiveHcmuteUnits()) {
     const wb = getWorkbookById(getCanonicalWorkbookId(unit.code));
     if (!wb || !wb.data) continue;
     const reviewMeta = deriveReviewMetaFromWorkbook(wb, []);

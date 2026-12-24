@@ -32,10 +32,11 @@ export async function GET(req: Request) {
     }
 
     const activeUnits = getActiveHcmuteUnits();
+    const activeCodes = new Set(activeUnits.map((u) => u.code.toUpperCase()));
     const ticketCounts = getTicketCounts();
     const appliedVtvlSet = new Set<string>();
     for (const t of loadTickets().values()) {
-      if (t.isTestData || t.isArchived) continue;
+      if (t.isTestData || t.isArchived || !activeCodes.has(t.unitCode.toUpperCase())) continue;
       const code = String(t.maVtvl || '').trim().toUpperCase();
       if (code) appliedVtvlSet.add(`${t.unitCode.toUpperCase()}__${code}`);
     }

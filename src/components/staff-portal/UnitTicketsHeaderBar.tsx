@@ -5,7 +5,8 @@ import Link from 'next/link';
 import {
   Building2, CheckCircle2, ClipboardCheck, Clock, FileEdit, FileSpreadsheet, RefreshCw, ShieldCheck, Upload, Users
 } from 'lucide-react';
-import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { UnitReviewMode } from '@/components/staff-portal/UnitTicketsFilterBar';
 import { PageHeaderActions, useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
 
@@ -46,9 +47,10 @@ export function UnitTicketsHeaderBar({
   onRefresh,
   onOpenBulkImport
 }: UnitTicketsHeaderBarProps) {
+  const activeUnits = useActiveHcmuteUnits();
   const currentUnitDef = selectedUnit !== 'ALL' ? findHcmuteUnit(selectedUnit) : null;
   const activeUnitTitle = isAdmin
-    ? (selectedUnit === 'ALL' ? 'Toàn trường (39 đơn vị HCM-UTE)' : `${currentUnitDef?.nameVi} (${currentUnitDef?.code})`)
+    ? (selectedUnit === 'ALL' ? `Toàn trường (${activeUnits.length} đơn vị HCM-UTE)` : `${currentUnitDef?.nameVi} (${currentUnitDef?.code})`)
     : `${sessionUnitNameVi} (${sessionUnitCode})`;
   const activeUnitQuery = encodeURIComponent(selectedUnit === 'ALL' ? sessionUnitCode : selectedUnit);
 
@@ -67,8 +69,8 @@ export function UnitTicketsHeaderBar({
           aria-label="Chọn đơn vị cần xem và xử lý phiếu"
           className="h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-[#f8fbff] text-xs font-bold text-[#004776] focus:border-[#006cee] outline-none cursor-pointer max-w-[230px]"
         >
-          <option value="ALL">Tất cả 39 đơn vị ({totalTicketsCount} phiếu)</option>
-          {HCMUTE_UNITS.map((u) => (
+          <option value="ALL">Tất cả {activeUnits.length} đơn vị ({totalTicketsCount} phiếu)</option>
+          {activeUnits.map((u) => (
             <option key={u.code} value={u.code}>
               [{u.code}] {u.nameVi} ({unitCounts[u.code.toUpperCase()] || 0} phiếu)
             </option>

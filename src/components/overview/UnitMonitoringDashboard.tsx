@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
-import { HCMUTE_UNITS } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import {
   UnitSummaryRow,
@@ -137,9 +137,10 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
     });
   }, [unitSummaries, selectedUnit, selectedGroup, stageFilter, searchQuery]);
 
+  const activeUnits = useActiveHcmuteUnits();
   const activeUnitInfo = useMemo(
-    () => (selectedUnit === 'ALL' ? null : HCMUTE_UNITS.find((u) => u.code === selectedUnit)),
-    [selectedUnit]
+    () => (selectedUnit === 'ALL' ? null : activeUnits.find((u) => u.code === selectedUnit)),
+    [selectedUnit, activeUnits]
   );
 
   const activeUnitRow = useMemo(
@@ -180,7 +181,7 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
                 : 'bg-[#e9f0f8] hover:bg-[#dce8f5] text-[#004776]'
             }`}
           >
-            Toàn trường (39)
+            Toàn trường ({activeUnits.length})
           </button>
 
           <select
@@ -190,7 +191,7 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
             className="min-h-[40px] sm:h-9.5 px-3 rounded-[10px] border border-[#cbd5e1] bg-white text-xs font-semibold text-[#004776] leading-normal outline-none focus:border-[#006cee] focus:ring-2 focus:ring-[#006cee]/15 w-full sm:w-auto sm:min-w-[210px] sm:max-w-[270px] order-last sm:order-none"
           >
             <option value="ALL">Lọc theo từng đơn vị…</option>
-            {HCMUTE_UNITS.map((u) => (
+            {activeUnits.map((u) => (
               <option key={u.code} value={u.code}>
                 [{u.code}] {u.nameVi}
               </option>

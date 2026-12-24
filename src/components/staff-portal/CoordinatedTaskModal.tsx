@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Link2, Plus, Trash2 } from 'lucide-react';
 import { StaffWorkTicket, CoordinatedTaskLink } from '@/types/staff-ticket';
-import { HCMUTE_UNITS, findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 
@@ -14,6 +15,7 @@ interface CoordinatedTaskModalProps {
 }
 
 export function CoordinatedTaskModal({ ticket, onClose, onSaved }: CoordinatedTaskModalProps) {
+  const activeUnits = useActiveHcmuteUnits();
   const [targetUnitCode, setTargetUnitCode] = useState('TCNS');
   const [targetTasks, setTargetTasks] = useState<{ maCongViec: string; tenCongViec: string }[]>([]);
   const [selectedTaskCode, setSelectedTaskCode] = useState('');
@@ -46,7 +48,7 @@ export function CoordinatedTaskModal({ ticket, onClose, onSaved }: CoordinatedTa
 
   if (!ticket) return null;
 
-  const unitOptions = HCMUTE_UNITS.map((u) => ({
+  const unitOptions = activeUnits.map((u) => ({
     value: u.code,
     label: `[${u.code}] ${u.nameVi}`
   }));

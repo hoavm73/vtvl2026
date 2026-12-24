@@ -5,6 +5,7 @@ import {
   toCanonicalStatus
 } from '@/types/staff-ticket';
 import { findHcmuteUnit, getActiveHcmuteUnits } from '@/configs/hcmute-units';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { isDatabaseConfigured, prisma } from '@/services/storage/prisma';
 import { cacheGetOrSet } from '@/services/storage/runtime-cache';
 import { DbTicketRow, isIsolatedLocalMode, mapDbRowToTicket } from '@/services/storage/server-ticket-db';
@@ -182,7 +183,8 @@ export async function getAdminOverviewSqlAggregate(unitCode?: string): Promise<{
   const scope = (unitCode || 'ALL').trim().toUpperCase();
   const cacheKey = `admin:overview:agg:${scope}`;
 
-  return cacheGetOrSet(cacheKey, ['overview-stats', 'tickets'], 5000, async () => {
+  return cacheGetOrSet(cacheKey, ['units', 'overview-stats', 'tickets'], 5000, async () => {
+    await syncUnitsFromSupabase().catch(() => {});
     const unitMap = new Map<string, UnitOverviewAggregate>();
     const activeUnits = scope === 'ALL' ? getActiveHcmuteUnits() : [findHcmuteUnit(scope)];
     for (const u of activeUnits) {
@@ -194,6 +196,7 @@ export async function getAdminOverviewSqlAggregate(unitCode?: string): Promise<{
 
     const applyRow = (uc: string, statusRaw: string, isMerged: boolean, count: number) => {
       const code = uc.toUpperCase();
+      if (scope === 'ALL' && !unitMap.has(code)) return;
       const entry = unitMap.get(code) || {
         unitCode: code, unitNameVi: findHcmuteUnit(code).nameVi, total: 0, draft: 0, submitted: 0,
         resubmitted: 0, changesRequested: 0, approved: 0, merged: 0, unmergedApproved: 0

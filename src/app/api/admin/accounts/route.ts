@@ -9,6 +9,8 @@ import {
   UserRole
 } from '@/services/storage/server-account-store';
 import { getCallerSession } from '@/services/storage/server-auth-guard';
+import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
+import { getActiveHcmuteUnits, BGH_ACCOUNT_EMAILS } from '@/configs/hcmute-units';
 import { hashAccountPassword, stripAccountSensitiveFields } from '@/services/storage/account-crypto';
 import { appendAuditLog, persistAuditLogToSupabase } from '@/services/storage/server-audit-store';
 import { normalizeEmail } from '@/services/storage/server-workbook-store';
@@ -26,8 +28,14 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    await syncAccountsFromSupabase(true);
-    let accounts = getAllUserAccounts();
+    await Promise.all([
+      syncUnitsFromSupabase().catch(() => {}),
+      syncAccountsFromSupabase(true)
+    ]);
+    const activeCodes = new Set(getActiveHcmuteUnits().map((u) => u.code.toUpperCase()));
+    let accounts = getAllUserAccounts().filter(
+      (a) => a.role === 'admin' || BGH_ACCOUNT_EMAILS.has(a.email.toLowerCase()) || activeCodes.has(a.unitCode.toUpperCase())
+    );
     // Lãnh đạo đơn vị chỉ xem danh sách tài khoản thuộc đơn vị mình
     if (!caller.isAdmin) {
       accounts = accounts.filter((a) => a.unitCode.toUpperCase() === caller.unitCode.toUpperCase());

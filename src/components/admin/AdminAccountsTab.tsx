@@ -10,6 +10,7 @@ import { AccountVtvlAssignModal } from '@/components/admin/AccountVtvlAssignModa
 import { ListPaginationBar } from '@/components/ui/ListPaginationBar';
 import { UserVtvlAssignment } from '@/types/staff-ticket';
 import { getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
+import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { usePersistedListState } from '@/services/query/use-persisted-list-state';
 import { getCurrentOperatorSession, saveCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { UserRole, UserAccountRecord, ROLE_OPTIONS, getRoleLabel, adminUpdateUserRoleOnServer } from '@/services/auth/account-client';
@@ -26,7 +27,8 @@ export function AdminAccountsTab() {
   const [assigningAccount, setAssigningAccount] = useState<UserAccountRecord | null>(null);
   const { state: listState, setField: setListField } = usePersistedListState('admin-accounts-list', { limit: 10 });
 
-  const unitOptions = useMemo(() => getFlatHcmuteUnitOptions(), []);
+  const activeUnits = useActiveHcmuteUnits();
+  const unitOptions = useMemo(() => getFlatHcmuteUnitOptions(), [activeUnits]);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);

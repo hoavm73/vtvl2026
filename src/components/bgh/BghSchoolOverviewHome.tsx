@@ -99,7 +99,7 @@ export function BghSchoolOverviewHome() {
   };
 
   const renderSortHeader = (k: SortField, label: string, align: 'left' | 'right' = 'right') => (
-    <th className={`py-2.5 px-1.5 lg:px-2 font-semibold align-middle whitespace-normal leading-snug ${align === 'left' ? 'text-left' : 'text-right'}`}>
+    <th className={`bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 font-semibold align-middle whitespace-normal leading-snug shadow-[inset_0_-1px_0_#dbe4ef] ${align === 'left' ? 'text-left' : 'text-right'}`}>
       <button
         type="button"
         onClick={() => toggleSort(k)}
@@ -130,8 +130,8 @@ export function BghSchoolOverviewHome() {
       </section>
 
       {/* 2. Bảng tổng quan VTVL từng đơn vị */}
-      <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden">
-        <div className="px-3.5 sm:px-5 py-3.5 border-b border-[#e2e8f0] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-visible">
+        <div className="px-3.5 sm:px-5 py-3.5 border-b border-[#e2e8f0] rounded-t-[16px] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#0072BC]">Bảng tổng quan vị trí việc làm từng đơn vị</h2>
             <p className="text-xs text-[#476885]">Đối chiếu nhiệm vụ (A1), công việc (A2), VTVL áp dụng (C1), người quy đổi, nhân sự hiện có (D1) và nhu cầu năm 2026 (C3)</p>
@@ -222,7 +222,7 @@ export function BghSchoolOverviewHome() {
                   <col className="w-[11.5%]" />
                   <col className="w-[14%]" />
                 </colgroup>
-                <thead className="bg-[#f8fbff] border-b border-[#dbe4ef] text-[#004776]">
+                <thead className="md:sticky md:top-16 z-[14] text-[#004776]">
                   <tr>
                     {renderSortHeader('unitCode', 'Đơn vị', 'left')}
                     {renderSortHeader('missionCount', 'Số nhiệm vụ được kê khai')}
@@ -231,20 +231,20 @@ export function BghSchoolOverviewHome() {
                     {renderSortHeader('staffConvertedPp2', 'Số lượt người quy đổi')}
                     {renderSortHeader('staffCurrent', 'Số nhân sự hiện có')}
                     {renderSortHeader('staffNeeded', 'Nhu cầu năm 2026 (C3.NhuCau)')}
-                    <th className="py-2.5 px-1.5 lg:px-2 text-left font-semibold text-[#004776] align-middle whitespace-normal leading-snug">Tiến độ thẩm định</th>
+                    <th className="bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 text-left font-semibold text-[#004776] align-middle whitespace-normal leading-snug shadow-[inset_0_-1px_0_#dbe4ef]">Tiến độ thẩm định</th>
+                  </tr>
+                  <tr className="font-extrabold text-[#004776]">
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">{totalLabel}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.missions)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.tasks)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.vtvls)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.converted)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.current)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.needed)}</td>
+                    <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-left font-bold text-[#13653f] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</td>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#eef2f7] bg-white text-[#004776]">
-                  <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] border-l-[3px] border-l-[#0072BC] font-extrabold text-[#004776]">
-                    <td className="py-2.5 px-1.5 lg:px-2 break-words leading-snug">{totalLabel}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(totals.missions)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(totals.tasks)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(totals.vtvls)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.converted)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(totals.current)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.needed)}</td>
-                    <td className="py-2.5 px-1.5 lg:px-2 text-left font-bold text-[#13653f] break-words leading-snug">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</td>
-                  </tr>
                   {filteredUnits.length === 0 ? (
                     <tr><td colSpan={8} className="py-8 text-center text-[#476885]">Không có đơn vị nào khớp điều kiện lọc.</td></tr>
                   ) : (

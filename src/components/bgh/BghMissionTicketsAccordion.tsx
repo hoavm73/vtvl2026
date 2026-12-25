@@ -52,8 +52,8 @@ export function BghMissionTicketsAccordion({
   onPrintTicket
 }: BghMissionTicketsAccordionProps) {
   return (
-    <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden">
-      <div className="px-3.5 sm:px-5 py-3 border-b border-[#e2e8f0] bg-[#f8fbff] flex flex-wrap items-center justify-between gap-2 text-xs">
+    <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-visible">
+      <div className="md:sticky md:top-16 z-10 rounded-t-[16px] px-3.5 sm:px-5 py-3 border-b border-[#e2e8f0] bg-[#f8fbff]/98 backdrop-blur-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-bold text-[#0072BC] min-w-0">
           [{unitCode}] {unitNameVi} · <span className="text-[#004776]">{missionGroups.length} nhiệm vụ · {totalTickets} phiếu công việc</span>
         </div>

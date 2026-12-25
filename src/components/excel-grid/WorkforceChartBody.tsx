@@ -17,9 +17,10 @@ export interface WorkforceChartStats {
 interface WorkforceChartBodyProps {
   stats: WorkforceChartStats;
   filteredItems: CombinedWorkforceItem[];
+  pageScroll?: boolean;
 }
 
-export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyProps) {
+export function WorkforceChartBody({ stats, filteredItems, pageScroll = false }: WorkforceChartBodyProps) {
   const kpiItems = [
     {
       label: 'Tổng vị trí (Biểu C1)',
@@ -72,7 +73,7 @@ export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyP
   ];
 
   return (
-    <div className="p-3.5 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 flex-1 min-h-0 bg-white">
+    <div className={`p-3.5 sm:p-6 ${pageScroll ? 'rounded-b-[16px]' : 'overflow-y-auto flex-1 min-h-0'} space-y-5 sm:space-y-6 bg-white`}>
       {/* Dải 4 KPI nền gradient pastel đồng bộ Các con số trọng yếu */}
       <div className="border-y border-[#e2e8f0] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#e2e8f0]">
         {kpiItems.map((s) => (
@@ -127,8 +128,8 @@ export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyP
       </div>
 
       {/* 3. Đối chiếu nhu cầu và nhân lực theo từng VTVL — danh sách phẳng divide-y */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2.5">
+      <div className="space-y-2">
+        <div className={`${pageScroll ? 'md:sticky md:top-[calc(4rem+53px)] z-[12]' : 'sticky top-0 z-[5]'} bg-white/98 backdrop-blur-xs py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#dbe4ef]`}>
           <h3 className="text-xs sm:text-sm font-bold text-[#0072BC]">3. Đối chiếu nhu cầu cần bố trí và nhân lực có thể bố trí theo từng VTVL (Biểu D2 ↔ C1)</h3>
           <div className="flex flex-wrap items-center gap-3 text-[11px]">
             <span className="inline-flex items-center gap-1.5 text-[#004776] font-medium"><span className="w-2.5 h-2.5 rounded-xs bg-[#0072BC]" /> Cần bố trí (D2.C)</span>

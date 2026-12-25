@@ -30,24 +30,14 @@ const SPAN_CLASS: Record<ChartSpec['span'], string> = {
 };
 
 function readUrlFilters() {
-  if (typeof window === 'undefined') {
-    return { unit: 'ALL', group: 'ALL', mode: 'overview' as AnalyticsMode, sheet: 'A1', col: 'ALL', tab: 'roadmap' as OverviewSubTab };
-  }
+  if (typeof window === 'undefined') return { unit: 'ALL', group: 'ALL', mode: 'overview' as AnalyticsMode, sheet: 'A1', col: 'ALL', tab: 'roadmap' as OverviewSubTab };
   const sp = new URLSearchParams(window.location.search);
   const sheet = findSheetAnalyticsConfig((sp.get('sheet') || 'A1').toUpperCase()).key;
   const rawCol = sp.get('col') || 'ALL';
   const validCol = rawCol !== 'ALL' && getSheetColumnsMeta(sheet).some((c) => c.field === rawCol) ? rawCol : 'ALL';
   const rawTab = sp.get('tab');
-  const tab: OverviewSubTab =
-    rawTab === 'staff' || rawTab === 'workload' || rawTab === 'progress' || rawTab === 'ranking' ? rawTab : 'roadmap';
-  return {
-    unit: (sp.get('unit') || 'ALL').toUpperCase(),
-    group: sp.get('group') || 'ALL',
-    mode: (sp.get('mode') === 'sheets' ? 'sheets' : 'overview') as AnalyticsMode,
-    sheet,
-    col: validCol,
-    tab
-  };
+  const tab: OverviewSubTab = rawTab === 'staff' || rawTab === 'workload' || rawTab === 'progress' || rawTab === 'ranking' ? rawTab : 'roadmap';
+  return { unit: (sp.get('unit') || 'ALL').toUpperCase(), group: sp.get('group') || 'ALL', mode: (sp.get('mode') === 'sheets' ? 'sheets' : 'overview') as AnalyticsMode, sheet, col: validCol, tab };
 }
 
 export function BghAnalyticsDashboard() {
@@ -67,6 +57,8 @@ export function BghAnalyticsDashboard() {
   const [urlReady, setUrlReady] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [isBghViewer, setIsBghViewer] = useState(false);
+  const [filterBarH, setFilterBarH] = useState(53);
+  const [subTabsH, setSubTabsH] = useState(45);
 
   useEffect(() => {
     setIsBghViewer(getCurrentOperatorSession()?.role === 'bgh');
@@ -185,8 +177,13 @@ export function BghAnalyticsDashboard() {
   const baseScope = selectedUnit ? `[${selectedUnit.unitCode}] ${selectedUnit.unitNameVi}` : activeGroupLabel ? `${activeGroupLabel} (${scopedUnits.length} đơn vị)` : 'Toàn trường';
   const scopeLabel = `${baseScope}${mode === 'sheets' ? ` · ${findSheetAnalyticsConfig(sheetKey).label}` : ''}`;
 
+  const stickyVars = {
+    '--bgh-subtabs-top': `calc(4rem + ${filterBarH}px)`,
+    '--bgh-table-top': `calc(4rem + ${filterBarH + (mode === 'overview' && !normQ ? subTabsH : 0)}px)`
+  } as React.CSSProperties;
+
   return (
-    <div className="w-full px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
+    <div style={stickyVars} className="w-full px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
       <h1 className="lg:hidden pt-3 text-[16.5px] font-bold text-[#0072BC]">Thống kê điều hành</h1>
       <AnalyticsFilterBar
         units={units} mode={mode} sheetKey={sheetKey} colFilter={colFilter}
@@ -197,6 +194,7 @@ export function BghAnalyticsDashboard() {
         matchCount={visible.length} totalCount={charts.length} loading={loading}
         onGroupChange={(g) => { setGroupFilter(g); if (selectedUnit && g !== 'ALL' && selectedUnit.group !== g) setUnitFilter('ALL'); }}
         onUnitChange={selectUnit} onQueryChange={setQuery} onSubmitQuery={jumpToFirst} onRefresh={() => void load(true, mode === 'sheets')}
+        onHeightChange={setFilterBarH}
       />
 
       {error && <div role="alert" className="px-4 py-3 rounded-[12px] border border-[#f8b4af] bg-[#fdeceb] text-[13px] font-semibold text-[#b42318]">{error}</div>}
@@ -249,12 +247,13 @@ export function BghAnalyticsDashboard() {
 
       {/* KHỐI 2: MẶT PHẲNG PHÂN TÍCH CHI TIẾT HỢP NHẤT (5 Tab chuyên đề hoặc Phân tích từng tiêu đề cột) */}
       {!(loading && !payload) && (mode === 'overview' || bottomCharts.length > 0 || emptyCols.length > 0) && (
-        <section className={`bg-white rounded-[16px] border border-[#e2e8f0] ${mode === 'overview' && effectiveSubTab === 'roadmap' && !normQ ? 'overflow-visible' : 'overflow-hidden'}`}>
+        <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-visible">
           {mode === 'overview' && !normQ && (
             <OverviewSubTabsBar
               activeTab={effectiveSubTab}
               isSingleUnit={Boolean(selectedUnit)}
               onSelectTab={setSubTab}
+              onHeightChange={setSubTabsH}
               onExportExcel={() => exportOverviewSubTabExcel({ subTab: effectiveSubTab, units: selectedUnit ? [selectedUnit] : scopedUnits, scopeLabel, hotspot, onError: setError })}
             />
           )}

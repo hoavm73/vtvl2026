@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useId, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AnalyticsD2Row, AnalyticsUnitRow } from '@/types/bgh-analytics';
 import {
   getRoadmapFilterState,
   setRoadmapFilterState,
   subscribeRoadmapFilterState
 } from '@/services/admin/analytics-excel-export';
-import { ChartEmpty, formatNumber } from './charts/ChartCard';
+import { ChartEmpty, formatNumber, useChartExpanded } from './charts/ChartCard';
 import { AnalyticsYearlyPersonnelTable, buildYearlyMatrixRows } from './AnalyticsYearlyPersonnelTable';
 import { UnitMultiSelectPopover } from './UnitMultiSelectPopover';
 
@@ -37,7 +37,19 @@ export function AnalyticsYearlyPersonnelPanel({
   onSelectUnit?: (unitCode: string) => void;
 }) {
   const uid = useId();
+  const expanded = useChartExpanded();
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [ctrlH, setCtrlH] = useState(38);
+  const ctrlRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!ctrlRef.current || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { if (ctrlRef.current) setCtrlH(ctrlRef.current.offsetHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(ctrlRef.current);
+    return () => ro.disconnect();
+  }, []);
   const roadmapFilter = useSyncExternalStore(
     subscribeRoadmapFilterState,
     getRoadmapFilterState,
@@ -127,9 +139,18 @@ export function AnalyticsYearlyPersonnelPanel({
       active ? 'border-[#FD8C73] text-[#004776] font-bold' : 'border-transparent text-[#476885] hover:text-[#004776]'
     }`;
 
+  const ctrlTop = expanded ? '0px' : 'var(--bgh-table-top, 162px)';
+  const roadmapVars = {
+    '--bgh-roadmap-thead-top': expanded ? `${ctrlH}px` : `calc(var(--bgh-table-top, 162px) + ${ctrlH}px)`
+  } as React.CSSProperties;
+
   return (
-    <div className="text-[#004776] space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f7]">
+    <div style={roadmapVars} className="text-[#004776]">
+      <div
+        ref={ctrlRef}
+        style={{ top: ctrlTop }}
+        className="md:sticky z-[16] bg-white pt-1 flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f7]"
+      >
         <div role="tablist" aria-label="Chế độ xem nhân sự hằng năm" className="flex items-center gap-4">
           <button type="button" role="tab" aria-selected={viewMode === 'table'} onClick={() => setViewMode('table')} className={tabCls(viewMode === 'table')}>
             Bảng chi tiết

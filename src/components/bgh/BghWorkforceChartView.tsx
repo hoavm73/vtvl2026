@@ -193,8 +193,8 @@ export function BghWorkforceChartView() {
         </div>
       )}
 
-      <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden flex flex-col">
-        <div className="px-3.5 sm:px-5 py-3.5 border-b border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2.5">
+      <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-visible flex flex-col">
+        <div className="px-3.5 sm:px-5 py-3.5 border-b border-[#e2e8f0] rounded-t-[16px] flex flex-wrap items-center justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <h1 className="text-base sm:text-lg font-bold text-[#0072BC]">Biểu đồ cơ cấu nhân lực</h1>
             <p className="text-xs text-[#476885]">
@@ -214,7 +214,7 @@ export function BghWorkforceChartView() {
           </button>
         </div>
 
-        <div className="px-3.5 sm:px-5 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
+        <div className="md:sticky md:top-16 z-[15] px-3.5 sm:px-5 py-2.5 bg-[#f8fafc]/98 backdrop-blur-xs border-b border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
           <div className="lg:col-span-4">
             <ShadcnSelect
               ariaLabel="Chọn toàn trường hoặc từng đơn vị"
@@ -245,7 +245,7 @@ export function BghWorkforceChartView() {
           </div>
         </div>
 
-        <WorkforceChartBody stats={stats} filteredItems={displayItems} />
+        <WorkforceChartBody stats={stats} filteredItems={displayItems} pageScroll={true} />
       </section>
     </div>
   );

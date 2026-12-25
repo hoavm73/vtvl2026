@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowLeft, RefreshCw, Search, X } from 'lucide-react';
 import { UNIT_GROUPS } from '@/configs/hcmute-units';
 import { getSheetColumnsMeta } from '@/configs/analytics-sheet-config';
@@ -26,15 +26,27 @@ interface AnalyticsFilterBarProps {
   onQueryChange: (q: string) => void;
   onSubmitQuery: () => void;
   onRefresh: () => void;
+  onHeightChange?: (h: number) => void;
 }
 
 /** Thanh bộ lọc cố định tối giản 1 dòng duy nhất cho Tổng quan (2 dòng gọn khi Phân tích 12 biểu). */
 export function AnalyticsFilterBar(p: AnalyticsFilterBarProps) {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const onHeightChange = p.onHeightChange;
+  useEffect(() => {
+    if (!onHeightChange || !barRef.current || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { if (barRef.current) onHeightChange(barRef.current.offsetHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(barRef.current);
+    return () => ro.disconnect();
+  }, [onHeightChange]);
+
   const unitOptions = p.units.filter((u) => p.groupFilter === 'ALL' || u.group === p.groupFilter);
   const sheetCols = p.mode === 'sheets' ? getSheetColumnsMeta(p.sheetKey) : [];
 
   return (
-    <div className="relative md:sticky md:top-16 z-20 -mx-3.5 sm:-mx-5 lg:-mx-6 px-3.5 sm:px-5 lg:px-6 py-2 bg-[#f8fafc]/95 backdrop-blur-sm border-b border-[#e2e8f0] space-y-1.5">
+    <div ref={barRef} className="relative md:sticky md:top-16 z-20 -mx-3.5 sm:-mx-5 lg:-mx-6 px-3.5 sm:px-5 lg:px-6 py-2 bg-[#f8fafc]/95 backdrop-blur-sm border-b border-[#e2e8f0] space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <AnalyticsModeSwitch mode={p.mode} onModeChange={p.onModeChange} />
 

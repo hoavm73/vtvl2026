@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpDown, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { REVIEW_STATUS_ORDER } from '@/types/bgh-analytics';
-import { formatNumber } from './charts/ChartCard';
+import { formatNumber, useChartExpanded } from './charts/ChartCard';
 import type { HotspotFilter } from './analytics-aggregate';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 
@@ -41,7 +41,22 @@ export function UnitRankingTable({
 }) {
   const [sortKey, setSortKey] = useState<SortKey>('progressPercent');
   const [asc, setAsc] = useState(false);
+  const [ctrlH, setCtrlH] = useState(onHotspotChange ? 42 : 0);
+  const ctrlRef = useRef<HTMLDivElement | null>(null);
+  const expanded = useChartExpanded();
   const isBghViewer = typeof window !== 'undefined' && getCurrentOperatorSession()?.role === 'bgh';
+
+  useEffect(() => {
+    if (!onHotspotChange || !ctrlRef.current || typeof ResizeObserver === 'undefined') {
+      setCtrlH(0);
+      return;
+    }
+    const measure = () => { if (ctrlRef.current) setCtrlH(ctrlRef.current.offsetHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(ctrlRef.current);
+    return () => ro.disconnect();
+  }, [onHotspotChange]);
 
   const toggleSort = (k: SortKey) => {
     if (sortKey === k) setAsc((p) => !p);
@@ -62,7 +77,7 @@ export function UnitRankingTable({
   }, [units, hotspot, sortKey, asc]);
 
   const thBtn = (k: SortKey, label: string, align: 'left' | 'right' = 'right') => (
-    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-1 lg:px-1.5 align-middle whitespace-normal leading-tight`}>
+    <th className={`${align === 'left' ? 'text-left' : 'text-right'} bg-[#f8fbff] font-semibold py-2.5 px-1 lg:px-1.5 align-middle whitespace-normal leading-tight shadow-[inset_0_-1px_0_#dbe4ef]`}>
       <button
         type="button"
         onClick={() => toggleSort(k)}
@@ -74,10 +89,17 @@ export function UnitRankingTable({
     </th>
   );
 
+  const ctrlTop = expanded ? '0px' : 'var(--bgh-table-top, 162px)';
+  const theadTop = expanded ? `${ctrlH}px` : `calc(var(--bgh-table-top, 162px) + ${ctrlH}px)`;
+
   return (
-    <div className="space-y-2.5">
+    <div>
       {onHotspotChange && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          ref={ctrlRef}
+          style={{ top: ctrlTop }}
+          className="md:sticky z-[15] bg-white py-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2f7]"
+        >
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-[11.5px]">
             {HOTSPOT_TABS.map((t) => {
               const count = units.filter((u) => matchesHotspot(u, t.key)).length;
@@ -155,10 +177,10 @@ export function UnitRankingTable({
             <col className="w-[6.5%]" />
             {!isBghViewer && <col className="w-[6%]" />}
           </colgroup>
-          <thead className="border-b border-[#dbe4ef]">
+          <thead style={{ top: theadTop }} className="md:sticky z-[14] bg-[#f8fbff]">
             <tr>
               {thBtn('unitCode', 'Đơn vị', 'left')}
-              <th className="text-left font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Thẩm định</th>
+              <th className="bg-[#f8fbff] text-left font-semibold py-2.5 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight shadow-[inset_0_-1px_0_#dbe4ef]">Thẩm định</th>
               {thBtn('progressPercent', 'Tiến độ')}
               {thBtn('vtvlCount', 'VTVL (C1)')}
               {thBtn('staffCurrent', 'Hiện có (D1)')}
@@ -167,9 +189,9 @@ export function UnitRankingTable({
               {thBtn('b1Hours', 'Giờ B1')}
               {thBtn('b1HoursPerStaff', 'Giờ B1/người')}
               {thBtn('b2NetHours', 'Tác động B2')}
-              <th className="text-right font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Phiếu duyệt</th>
+              <th className="bg-[#f8fbff] text-right font-semibold py-2.5 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight shadow-[inset_0_-1px_0_#dbe4ef]">Phiếu duyệt</th>
               {thBtn('errorCount', 'Cảnh báo')}
-              {!isBghViewer && <th className="text-center font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Gốc</th>}
+              {!isBghViewer && <th className="bg-[#f8fbff] text-center font-semibold py-2.5 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight shadow-[inset_0_-1px_0_#dbe4ef]">Gốc</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f7] bg-white">

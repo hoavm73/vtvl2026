@@ -80,7 +80,7 @@ export function AnalyticsYearlyPersonnelTable({
       <th
         onClick={() => toggleSort(k)}
         title="Bấm để sắp xếp"
-        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-1.5 lg:px-2 text-[10.5px] lg:text-[11.5px] font-semibold align-middle whitespace-normal leading-snug select-none cursor-pointer transition-colors ${
+        className={`${align === 'left' ? 'text-left' : 'text-right'} bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 text-[10.5px] lg:text-[11.5px] font-semibold align-middle whitespace-normal leading-snug select-none cursor-pointer transition-colors shadow-[inset_0_-1px_0_#dbe4ef] ${
           active ? 'text-[#006cee]' : 'text-[#476885] hover:text-[#004776]'
         }`}
       >
@@ -182,8 +182,8 @@ export function AnalyticsYearlyPersonnelTable({
           <col className="w-[8.5%]" />
           <col className="w-[8.5%]" />
         </colgroup>
-        <thead>
-          <tr className="border-b border-[#dbe4ef]">
+        <thead style={{ top: 'var(--bgh-roadmap-thead-top, 200px)' }} className="md:sticky z-[14]">
+          <tr>
             {thCell('unitCode', 'Đơn vị', 'left')}
             {thCell('maVtvl', 'Mã VTVL', 'left')}
             {thCell('d1_2026', 'Hiện có 2026 (D1)')}
@@ -194,16 +194,16 @@ export function AnalyticsYearlyPersonnelTable({
             {thCell('d2_2030', 'Nhu cầu 2030 (D2)')}
             {thCell('d2_2031', 'Nhu cầu 2031 (D2)')}
           </tr>
-          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[11.5px] lg:text-[12.5px] font-extrabold text-[#004776]">
-            <td className="py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug">Tổng cộng ({totals.unitCount} đơn vị)</td>
-            <td className="py-2.5 px-1.5 lg:px-2 text-[11px] lg:text-[12px] font-bold text-[#20446c] break-words leading-snug">{formatNumber(totals.vtvlRowCount)} vị trí</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
-            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
+          <tr className="text-[11.5px] lg:text-[12.5px] font-extrabold text-[#004776]">
+            <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">Tổng cộng ({totals.unitCount} đơn vị)</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-[11px] lg:text-[12px] font-bold text-[#20446c] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.vtvlRowCount)} vị trí</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d1_2026)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.c3_2026)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d2_2027)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d2_2028)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d2_2029)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d2_2030)}</td>
+            <td className="bg-[#dfeeff] py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.d2_2031)}</td>
           </tr>
         </thead>
         <tbody>

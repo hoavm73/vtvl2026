@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BarChart3, CalendarRange, CheckSquare, Download, TableProperties, Users } from 'lucide-react';
 import type { OverviewSubTab } from './analytics-aggregate';
 
@@ -22,17 +22,33 @@ export function OverviewSubTabsBar({
   activeTab,
   isSingleUnit,
   onSelectTab,
-  onExportExcel
+  onExportExcel,
+  onHeightChange
 }: {
   activeTab: OverviewSubTab;
   isSingleUnit: boolean;
   onSelectTab: (tab: OverviewSubTab) => void;
   onExportExcel?: () => void;
+  onHeightChange?: (h: number) => void;
 }) {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!onHeightChange || !barRef.current || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { if (barRef.current) onHeightChange(barRef.current.offsetHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(barRef.current);
+    return () => ro.disconnect();
+  }, [onHeightChange]);
+
   const visibleTabs = TABS.filter((t) => !(isSingleUnit && t.unitHide));
   const activeLabel = TABS.find((t) => t.key === activeTab)?.label || '';
   return (
-    <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2 sm:py-0 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px]">
+    <div
+      ref={barRef}
+      style={{ top: 'var(--bgh-subtabs-top, 117px)' }}
+      className="md:sticky z-[18] flex items-center justify-between gap-2 px-3 sm:px-5 py-2 sm:py-0 bg-[#f8fbff]/98 backdrop-blur-xs border-b border-[#dbe4ef] rounded-t-[16px]"
+    >
       <div className="sm:hidden flex-1 min-w-0">
         <label htmlFor="bgh-overview-subtab-mobile" className="sr-only">Chọn chuyên đề phân tích chi tiết</label>
         <select

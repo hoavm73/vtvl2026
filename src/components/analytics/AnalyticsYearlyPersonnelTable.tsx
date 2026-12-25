@@ -169,13 +169,13 @@ export function AnalyticsYearlyPersonnelTable({
             <span className="text-[11px] font-bold text-[#20446c]">{formatNumber(totals.vtvlRowCount)} vị trí</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5 text-[10.5px] tabular-nums">
-            <div><span className="text-[#476885] block">2026 (D1)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.d1_2026)}</strong></div>
-            <div><span className="text-[#476885] block">2026 (C3)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.c3_2026)}</strong></div>
-            <div><span className="text-[#476885] block">2027 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2027)}</strong></div>
-            <div><span className="text-[#476885] block">2028 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2028)}</strong></div>
-            <div><span className="text-[#476885] block">2029 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2029)}</strong></div>
-            <div><span className="text-[#476885] block">2030 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2030)}</strong></div>
-            <div className="col-span-2"><span className="text-[#476885] block">2031 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2031)}</strong></div>
+            <div><span className="text-[#476885] block">Hiện có 2026 (D1)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.d1_2026)}</strong></div>
+            <div><span className="text-[#476885] block">Nhu cầu 2026 (C3)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.c3_2026)}</strong></div>
+            <div><span className="text-[#476885] block">Nhu cầu 2027</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2027)}</strong></div>
+            <div><span className="text-[#476885] block">Nhu cầu 2028</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2028)}</strong></div>
+            <div><span className="text-[#476885] block">Nhu cầu 2029</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2029)}</strong></div>
+            <div><span className="text-[#476885] block">Nhu cầu 2030</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2030)}</strong></div>
+            <div className="col-span-2"><span className="text-[#476885] block">Nhu cầu 2031</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2031)}</strong></div>
           </div>
         </div>
         {sortedRows.map((r) => (
@@ -190,13 +190,13 @@ export function AnalyticsYearlyPersonnelTable({
             </div>
             {!r.isEmptyUnit && (
               <div className="grid grid-cols-4 gap-1.5 text-[10.5px] tabular-nums bg-[#f8fbff] rounded-[8px] p-2">
-                <div><span className="text-[#476885] block">2026 D1</span><strong className="text-[#004776]">{formatNumber(r.d1_2026)}</strong></div>
-                <div><span className="text-[#476885] block">2026 C3</span><strong className={r.c3_2026 > r.d1_2026 ? 'text-[#b42318]' : 'text-[#004776]'}>{formatNumber(r.c3_2026)}</strong></div>
-                <div><span className="text-[#476885] block">2027</span>{renderD2Cell(r.d2_2027, r.d1_2026)}</div>
-                <div><span className="text-[#476885] block">2028</span>{renderD2Cell(r.d2_2028, r.d1_2026)}</div>
-                <div><span className="text-[#476885] block">2029</span>{renderD2Cell(r.d2_2029, r.d1_2026)}</div>
-                <div><span className="text-[#476885] block">2030</span>{renderD2Cell(r.d2_2030, r.d1_2026)}</div>
-                <div className="col-span-2"><span className="text-[#476885] block">2031</span>{renderD2Cell(r.d2_2031, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">Hiện có 2026</span><strong className="text-[#004776]">{formatNumber(r.d1_2026)}</strong></div>
+                <div><span className="text-[#476885] block">Nhu cầu 2026</span><strong className={r.c3_2026 > r.d1_2026 ? 'text-[#b42318]' : 'text-[#004776]'}>{formatNumber(r.c3_2026)}</strong></div>
+                <div><span className="text-[#476885] block">Nhu cầu 2027</span>{renderD2Cell(r.d2_2027, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">Nhu cầu 2028</span>{renderD2Cell(r.d2_2028, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">Nhu cầu 2029</span>{renderD2Cell(r.d2_2029, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">Nhu cầu 2030</span>{renderD2Cell(r.d2_2030, r.d1_2026)}</div>
+                <div className="col-span-2"><span className="text-[#476885] block">Nhu cầu 2031</span>{renderD2Cell(r.d2_2031, r.d1_2026)}</div>
               </div>
             )}
           </div>
@@ -206,27 +206,27 @@ export function AnalyticsYearlyPersonnelTable({
       {/* Giao diện bảng 100% bề ngang trên Tablet & Desktop (>= 768px) — không cuộn ngang */}
       <table className="hidden md:table w-full table-fixed text-[11px] lg:text-[12px] border-collapse">
         <colgroup>
-          <col className="w-[19%]" />
-          <col className="w-[25%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
+          <col className="w-[18%]" />
+          <col className="w-[22.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
+          <col className="w-[8.5%]" />
         </colgroup>
         <thead>
           <tr className="border-b border-[#dbe4ef]">
             {thCell('unitCode', 'Đơn vị', 'left')}
             {thCell('maVtvl', 'Mã VTVL', 'left')}
-            {thCell('d1_2026', 'Năm 2026 (D1)')}
-            {thCell('c3_2026', 'Năm 2026 (C3)')}
-            {thCell('d2_2027', 'Năm 2027 (D2)')}
-            {thCell('d2_2028', 'Năm 2028 (D2)')}
-            {thCell('d2_2029', 'Năm 2029 (D2)')}
-            {thCell('d2_2030', 'Năm 2030 (D2)')}
-            {thCell('d2_2031', 'Năm 2031 (D2)')}
+            {thCell('d1_2026', 'Hiện có 2026 (D1)')}
+            {thCell('c3_2026', 'Nhu cầu 2026 (C3)')}
+            {thCell('d2_2027', 'Nhu cầu 2027 (D2)')}
+            {thCell('d2_2028', 'Nhu cầu 2028 (D2)')}
+            {thCell('d2_2029', 'Nhu cầu 2029 (D2)')}
+            {thCell('d2_2030', 'Nhu cầu 2030 (D2)')}
+            {thCell('d2_2031', 'Nhu cầu 2031 (D2)')}
           </tr>
           <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[11.5px] lg:text-[12.5px] font-extrabold text-[#004776]">
             <td className="py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug">Tổng cộng ({totals.unitCount} đơn vị)</td>

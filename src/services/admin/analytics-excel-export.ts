@@ -121,8 +121,8 @@ function buildRoadmapWorkbook(wb: XLSX.WorkBook, scopedUnits: AnalyticsUnitRow[]
 
   const headers = [
     'Mã đơn vị', 'Tên đơn vị', 'Khối đơn vị', 'Mã VTVL', 'Tên vị trí việc làm',
-    'Năm 2026 (D1)', 'Năm 2026 (C3)', 'Chênh lệch 2026 (D1 − C3)',
-    'Năm 2027 (D2)', 'Năm 2028 (D2)', 'Năm 2029 (D2)', 'Năm 2030 (D2)', 'Năm 2031 (D2)'
+    'Hiện có 2026 (D1)', 'Nhu cầu 2026 (C3)', 'Chênh lệch 2026 (D1 − C3)',
+    'Nhu cầu 2027 (D2)', 'Nhu cầu 2028 (D2)', 'Nhu cầu 2029 (D2)', 'Nhu cầu 2030 (D2)', 'Nhu cầu 2031 (D2)'
   ];
   const body: Array<Array<string | number | null>> = [
     [

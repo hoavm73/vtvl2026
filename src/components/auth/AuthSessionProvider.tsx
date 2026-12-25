@@ -33,6 +33,7 @@ function CookieSessionSynchronizer({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
   const [isServerVerified, setIsServerVerified] = useState(false);
   const [serverAuthenticated, setServerAuthenticated] = useState(false);
+  const lastVerifiedAtRef = React.useRef<number>(0);
 
   const verifyCookieSession = useCallback(async () => {
     if (isLogoutInProgress()) return;
@@ -119,9 +120,12 @@ function CookieSessionSynchronizer({ children }: { children: React.ReactNode }) 
     }
   }, [nextAuthSession, nextAuthStatus]);
 
-  // Xác thực lại với HTTP-only cookie máy chủ khi tải trang (F5) hoặc đổi trang
+  // Xác thực lại với HTTP-only cookie máy chủ khi tải trang lần đầu hoặc sau mỗi 60 giây (tránh nghẽn mỗi lần bấm chuyển menu)
   useEffect(() => {
     if (nextAuthStatus === 'loading') return;
+    const now = Date.now();
+    if (lastVerifiedAtRef.current > 0 && now - lastVerifiedAtRef.current < 60_000) return;
+    lastVerifiedAtRef.current = now;
     void verifyCookieSession();
   }, [pathname, nextAuthStatus, verifyCookieSession]);
 

@@ -62,14 +62,14 @@ export function UnitRankingTable({
   }, [units, hotspot, sortKey, asc]);
 
   const thBtn = (k: SortKey, label: string, align: 'left' | 'right' = 'right') => (
-    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-2 whitespace-nowrap`}>
+    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-1.5 align-middle whitespace-nowrap md:whitespace-normal leading-tight`}>
       <button
         type="button"
         onClick={() => toggleSort(k)}
-        className={`inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#476885]'}`}
+        className={`w-full inline-flex items-center gap-0.5 cursor-pointer hover:text-[#006cee] ${align === 'left' ? 'justify-start text-left' : 'justify-end text-right'} ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#476885]'}`}
       >
-        <span>{label}</span>
-        <ArrowUpDown className="w-3 h-3 opacity-70" />
+        <span className="leading-tight">{label}</span>
+        <ArrowUpDown className="w-3 h-3 opacity-70 shrink-0" />
       </button>
     </th>
   );
@@ -102,12 +102,27 @@ export function UnitRankingTable({
         </div>
       )}
 
-      <div className="w-full overflow-x-auto">
-        <table className="w-full text-[12px] border-collapse">
+      <div className="w-full overflow-x-auto md:overflow-x-visible">
+        <table className="w-full md:table-fixed text-[11.5px] border-collapse">
+          <colgroup className="hidden md:table-column-group">
+            <col className={isBghViewer ? 'w-[18%]' : 'w-[16%]'} />
+            <col className={isBghViewer ? 'w-[10%]' : 'w-[9.5%]'} />
+            <col className={isBghViewer ? 'w-[8%]' : 'w-[7.5%]'} />
+            <col className={isBghViewer ? 'w-[6.5%]' : 'w-[6%]'} />
+            <col className={isBghViewer ? 'w-[7%]' : 'w-[6.5%]'} />
+            <col className={isBghViewer ? 'w-[7%]' : 'w-[6.5%]'} />
+            <col className={isBghViewer ? 'w-[7%]' : 'w-[6.5%]'} />
+            <col className={isBghViewer ? 'w-[7.5%]' : 'w-[7%]'} />
+            <col className="w-[7.5%]" />
+            <col className={isBghViewer ? 'w-[7.5%]' : 'w-[7%]'} />
+            <col className="w-[7.5%]" />
+            <col className="w-[6.5%]" />
+            {!isBghViewer && <col className="w-[6%]" />}
+          </colgroup>
           <thead className="border-b border-[#dbe4ef]">
             <tr>
               {thBtn('unitCode', 'Đơn vị', 'left')}
-              <th className="text-left font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Thẩm định</th>
+              <th className="text-left font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Thẩm định</th>
               {thBtn('progressPercent', 'Tiến độ')}
               {thBtn('vtvlCount', 'VTVL (C1)')}
               {thBtn('staffCurrent', 'Hiện có (D1)')}
@@ -116,58 +131,58 @@ export function UnitRankingTable({
               {thBtn('b1Hours', 'Giờ B1')}
               {thBtn('b1HoursPerStaff', 'Giờ B1/người')}
               {thBtn('b2NetHours', 'Tác động B2')}
-              <th className="text-right font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Phiếu duyệt</th>
+              <th className="text-right font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Phiếu duyệt</th>
               {thBtn('errorCount', 'Cảnh báo')}
-              {!isBghViewer && <th className="text-center font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Gốc</th>}
+              {!isBghViewer && <th className="text-center font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Gốc</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f7] bg-white">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={13} className="py-8 text-center text-[#476885]">Không có đơn vị nào thuộc nhóm lọc này.</td>
+                <td colSpan={isBghViewer ? 12 : 13} className="py-8 text-center text-[#476885]">Không có đơn vị nào thuộc nhóm lọc này.</td>
               </tr>
             ) : (
               rows.map((u) => {
                 const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
                 return (
                   <tr key={u.unitCode} className="hover:bg-[#f5f9ff]">
-                    <td className="py-2 px-2 max-w-[240px]">
-                      <button type="button" onClick={() => onSelect(u.unitCode)} title={u.unitNameVi} className="text-left group cursor-pointer">
+                    <td className="py-2 px-1.5 break-words leading-snug">
+                      <button type="button" onClick={() => onSelect(u.unitCode)} title={u.unitNameVi} className="text-left group cursor-pointer leading-snug">
                         <span className="font-bold text-[#006cee] group-hover:underline">[{u.unitCode}]</span>{' '}
                         <span className="text-[#004776] font-medium">{u.unitNameVi}</span>
                       </button>
                     </td>
-                    <td className="py-2 px-2 whitespace-nowrap">
+                    <td className="py-2 px-1.5 break-words leading-snug">
                       <span className="inline-flex items-center gap-1.5 text-[#20446c]">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ background: st?.color || '#cbd5e1' }} />
-                        {u.reviewStatusLabel}
+                        <span>{u.reviewStatusLabel}</span>
                       </span>
                     </td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776] whitespace-nowrap">
-                      <strong>{u.progressPercent}%</strong> <span className="text-[#476885] text-[11px]">({u.populatedSheets}/12)</span>
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776] leading-snug">
+                      <strong>{u.progressPercent}%</strong> <span className="text-[#476885] text-[10.5px]">({u.populatedSheets}/12)</span>
                     </td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.vtvlCount)}</td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.staffCurrent)}</td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.staffNeeded)}</td>
-                    <td className={`py-2 px-2 text-right tabular-nums font-bold ${u.gap < 0 ? 'text-[#b42318]' : u.gap > 0 ? 'text-[#13653f]' : 'text-[#476885]'}`}>
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776]">{formatNumber(u.vtvlCount)}</td>
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776]">{formatNumber(u.staffCurrent)}</td>
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776]">{formatNumber(u.staffNeeded)}</td>
+                    <td className={`py-2 px-1.5 text-right tabular-nums font-bold ${u.gap < 0 ? 'text-[#b42318]' : u.gap > 0 ? 'text-[#13653f]' : 'text-[#476885]'}`}>
                       {u.gap > 0 ? '+' : ''}{formatNumber(u.gap)}
                     </td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776]">{formatNumber(u.b1Hours)}</td>
-                    <td className={`py-2 px-2 text-right tabular-nums font-semibold ${u.b1HoursPerStaff > 1904 ? 'text-[#b42318]' : u.b1HoursPerStaff > 0 && u.b1HoursPerStaff < 1200 ? 'text-[#8f4f00]' : 'text-[#004776]'}`}>
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776]">{formatNumber(u.b1Hours)}</td>
+                    <td className={`py-2 px-1.5 text-right tabular-nums font-semibold ${u.b1HoursPerStaff > 1904 ? 'text-[#b42318]' : u.b1HoursPerStaff > 0 && u.b1HoursPerStaff < 1200 ? 'text-[#8f4f00]' : 'text-[#004776]'}`}>
                       {u.staffCurrent > 0 ? formatNumber(u.b1HoursPerStaff) : '—'}
                     </td>
-                    <td className={`py-2 px-2 text-right tabular-nums font-semibold ${u.b2NetHours < 0 ? 'text-[#13653f]' : u.b2NetHours > 0 ? 'text-[#8f4f00]' : 'text-[#476885]'}`}>
+                    <td className={`py-2 px-1.5 text-right tabular-nums font-semibold ${u.b2NetHours < 0 ? 'text-[#13653f]' : u.b2NetHours > 0 ? 'text-[#8f4f00]' : 'text-[#476885]'}`}>
                       {u.b2NetHours > 0 ? '+' : ''}{formatNumber(u.b2NetHours)}
                     </td>
-                    <td className="py-2 px-2 text-right tabular-nums text-[#004776] whitespace-nowrap">
+                    <td className="py-2 px-1.5 text-right tabular-nums text-[#004776]">
                       {formatNumber(u.tickets.approved)}/{formatNumber(u.tickets.total)}
                     </td>
-                    <td className={`py-2 px-2 text-right tabular-nums font-bold ${u.errorCount > 0 ? 'text-[#b42318]' : 'text-[#13653f]'}`}>
+                    <td className={`py-2 px-1.5 text-right tabular-nums font-bold ${u.errorCount > 0 ? 'text-[#b42318]' : 'text-[#13653f]'}`}>
                       {formatNumber(u.errorCount)}
                     </td>
                     {!isBghViewer && (
-                      <td className="py-2 px-2 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
+                      <td className="py-2 px-1 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-0.5">
                           <Link
                             href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`}
                             title={`Mở bảng tính gốc đơn vị ${u.unitCode}`}

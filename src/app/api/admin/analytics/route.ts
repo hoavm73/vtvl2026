@@ -4,9 +4,7 @@ import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { isDatabaseConfigured, prisma } from '@/services/storage/prisma';
 import { syncUnitsFromSupabase } from '@/services/storage/server-unit-store';
 import { fetchTicketsFromSupabase } from '@/services/storage/server-ticket-db';
-import { syncTicketsFromSupabase } from '@/services/storage/server-ticket-store';
 import { fetchWorkbooksFromSupabase } from '@/services/storage/server-supabase-store';
-import { syncServerWorkbooksFromSupabase } from '@/services/storage/server-workbook-store';
 import { syncAuditLogsFromSupabase } from '@/services/storage/server-audit-store';
 import { buildBghAnalyticsPayload } from '@/services/admin/analytics-builder';
 import { cacheGetOrSet, invalidateCacheTags } from '@/services/storage/runtime-cache';
@@ -26,10 +24,11 @@ export async function GET(req: NextRequest) {
   if (rateErr) return rateErr;
 
   const forceRefresh = req.nextUrl.searchParams.get('refresh') === '1';
+  const includeSheets = req.nextUrl.searchParams.get('includeSheets') === '1';
   if (forceRefresh) invalidateCacheTags(['overview-stats']);
 
   try {
-    const computeFresh = async () => {
+    const computeFresh = async (withSheets: boolean) => {
       let usePg = isDatabaseConfigured() && process.env.VTVL_ISOLATED_LOCAL_STORE !== 'true';
       if (usePg) {
         try {
@@ -42,21 +41,21 @@ export async function GET(req: NextRequest) {
         syncUnitsFromSupabase().catch(() => undefined),
         usePg ? fetchWorkbooksFromSupabase(forceRefresh) : Promise.resolve(undefined),
         usePg ? fetchTicketsFromSupabase().catch(() => null) : Promise.resolve(null),
-        usePg ? syncTicketsFromSupabase(undefined, forceRefresh, false).catch(() => {}) : Promise.resolve(),
-        usePg ? syncServerWorkbooksFromSupabase(forceRefresh).catch(() => {}) : Promise.resolve(),
-        usePg ? syncAuditLogsFromSupabase(1500).catch(() => {}) : Promise.resolve()
+        usePg ? syncAuditLogsFromSupabase(300).catch(() => {}) : Promise.resolve()
       ]);
       return buildBghAnalyticsPayload({
         units,
         workbooks: usePg ? pgWorkbooks : undefined,
         tickets: usePg ? pgTickets : null,
-        source: usePg ? 'postgresql' : 'local'
+        source: usePg ? 'postgresql' : 'local',
+        includeSheetStats: withSheets
       });
     };
 
+    const cacheKey = includeSheets ? 'api:bgh-analytics:v7:full' : 'api:bgh-analytics:v7:lite';
     const payload = forceRefresh
-      ? await computeFresh()
-      : await cacheGetOrSet('api:bgh-analytics:v6', ['tickets', 'workbooks', 'units', 'overview-stats'], 10000, computeFresh, { forceSingleFlight: true });
+      ? await computeFresh(includeSheets)
+      : await cacheGetOrSet(cacheKey, ['tickets', 'workbooks', 'units', 'overview-stats'], 60000, () => computeFresh(includeSheets), { forceSingleFlight: true });
 
     return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (err) {

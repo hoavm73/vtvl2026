@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
 import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
-import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
-import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-queue';
+import { fetchBghAnalyticsClient, getCachedBghAnalytics } from '@/services/bgh/bgh-client-cache';
 import { useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
 import { ShadcnSelect } from '@/components/ui/ShadcnSelect';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
@@ -64,8 +63,8 @@ export function BghWorkforceChartView() {
     { label: 'Biểu đồ cơ cấu nhân lực', icon: 'chart' }
   ]);
 
-  const [payload, setPayload] = useState<AnalyticsPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [payload, setPayload] = useState<AnalyticsPayload | null>(() => getCachedBghAnalytics(false));
+  const [loading, setLoading] = useState(() => !getCachedBghAnalytics(false));
   const [error, setError] = useState('');
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
   const [groupFilter, setGroupFilter] = useState<string>('all');
@@ -76,11 +75,8 @@ export function BghWorkforceChartView() {
     setLoading(true);
     setError('');
     try {
-      const url = forceRefresh ? '/api/admin/analytics?refresh=1' : '/api/admin/analytics';
-      const res = await fetch(url, { headers: buildWorkbookAuthHeaders(getCurrentOperatorSession()), cache: 'no-store' });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `Không tải được cơ cấu nhân lực (HTTP ${res.status}).`);
-      setPayload(json as AnalyticsPayload);
+      const next = await fetchBghAnalyticsClient({ includeSheets: false, forceRefresh });
+      setPayload(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ.');
     } finally {
@@ -190,7 +186,7 @@ export function BghWorkforceChartView() {
   }
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
       {error && (
         <div role="alert" className="px-4 py-3 rounded-[12px] border border-[#f8b4af] bg-[#fdeceb] text-xs font-semibold text-[#b42318]">
           {error}

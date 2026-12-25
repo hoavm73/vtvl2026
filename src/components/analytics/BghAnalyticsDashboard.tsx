@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Database, Eye, EyeOff, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
-import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-queue';
+import { fetchBghAnalyticsClient, getCachedBghAnalytics } from '@/services/bgh/bgh-client-cache';
 import { useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
 import type { AnalyticsPayload } from '@/types/bgh-analytics';
 import { AnalyticsFilterBar } from './AnalyticsFilterBar';
@@ -51,8 +51,8 @@ function readUrlFilters() {
 }
 
 export function BghAnalyticsDashboard() {
-  const [payload, setPayload] = useState<AnalyticsPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [payload, setPayload] = useState<AnalyticsPayload | null>(() => getCachedBghAnalytics(false));
+  const [loading, setLoading] = useState(() => !getCachedBghAnalytics(false));
   const [error, setError] = useState('');
   const [unitFilter, setUnitFilter] = useState('ALL');
   const [groupFilter, setGroupFilter] = useState('ALL');
@@ -74,14 +74,11 @@ export function BghAnalyticsDashboard() {
 
   useSetPageBreadcrumbs([{ label: 'Tổng quan', href: '/' }, { label: 'Thống kê điều hành', icon: 'chart' }]);
 
-  const load = useCallback(async (forceRefresh = false) => {
+  const load = useCallback(async (forceRefresh = false, wantSheets = false) => {
     setLoading(true); setError('');
     try {
-      const url = forceRefresh ? '/api/admin/analytics?refresh=1' : '/api/admin/analytics';
-      const res = await fetch(url, { headers: buildWorkbookAuthHeaders(getCurrentOperatorSession()), cache: 'no-store' });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `Không tải được số liệu (HTTP ${res.status}).`);
-      setPayload(json as AnalyticsPayload);
+      const next = await fetchBghAnalyticsClient({ includeSheets: wantSheets, forceRefresh });
+      setPayload(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ.');
     } finally { setLoading(false); }
@@ -91,8 +88,12 @@ export function BghAnalyticsDashboard() {
     const f = readUrlFilters();
     setUnitFilter(f.unit); setGroupFilter(f.group); setMode(f.mode); setSheetKey(f.sheet); setColFilter(f.col); setSubTab(f.tab);
     setUrlReady(true);
-    void load(false);
+    void load(false, f.mode === 'sheets');
   }, [load]);
+
+  useEffect(() => {
+    if (urlReady && mode === 'sheets' && !getCachedBghAnalytics(true)) void load(false, true);
+  }, [urlReady, mode, load]);
 
   useEffect(() => {
     if (!urlReady || typeof window === 'undefined') return;
@@ -185,7 +186,7 @@ export function BghAnalyticsDashboard() {
   const scopeLabel = `${baseScope}${mode === 'sheets' ? ` · ${findSheetAnalyticsConfig(sheetKey).label}` : ''}`;
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 pb-8 space-y-4">
       <h1 className="lg:hidden pt-3 text-[16.5px] font-bold text-[#0072BC]">Thống kê điều hành</h1>
       <AnalyticsFilterBar
         units={units} mode={mode} sheetKey={sheetKey} colFilter={colFilter}
@@ -195,7 +196,7 @@ export function BghAnalyticsDashboard() {
         groupFilter={groupFilter} unitFilter={unitFilter} query={query}
         matchCount={visible.length} totalCount={charts.length} loading={loading}
         onGroupChange={(g) => { setGroupFilter(g); if (selectedUnit && g !== 'ALL' && selectedUnit.group !== g) setUnitFilter('ALL'); }}
-        onUnitChange={selectUnit} onQueryChange={setQuery} onSubmitQuery={jumpToFirst} onRefresh={() => void load(true)}
+        onUnitChange={selectUnit} onQueryChange={setQuery} onSubmitQuery={jumpToFirst} onRefresh={() => void load(true, mode === 'sheets')}
       />
 
       {error && <div role="alert" className="px-4 py-3 rounded-[12px] border border-[#f8b4af] bg-[#fdeceb] text-[13px] font-semibold text-[#b42318]">{error}</div>}

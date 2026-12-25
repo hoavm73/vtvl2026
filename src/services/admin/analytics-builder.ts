@@ -177,7 +177,9 @@ export function buildBghAnalyticsPayload(opts?: {
   workbooks?: ServerWorkbook[];
   tickets?: StaffWorkTicket[] | null;
   source?: 'postgresql' | 'local';
+  includeSheetStats?: boolean;
 }): AnalyticsPayload {
+  const withSheets = opts?.includeSheetStats !== false;
   const unitCatalog = opts?.units?.length ? opts.units : HCMUTE_UNITS;
   const activeWorkbooks = opts?.workbooks ?? getAllActiveServerWorkbooks();
   const ticketsByUnitMap = opts?.tickets
@@ -248,7 +250,7 @@ export function buildBghAnalyticsPayload(opts?: {
       ...m,
       ...sm,
       ...tm,
-      sheetStats: buildSheetStats(wb?.data as Record<string, Row[]> | undefined),
+      sheetStats: withSheets ? buildSheetStats(wb?.data as Record<string, Row[]> | undefined) : {},
       gap: r2(m.staffCurrent - m.staffNeeded),
       tickets: tk,
       errorCount: wb ? summarizeErrorCountFromWorkbookData(wb.data) : 0,

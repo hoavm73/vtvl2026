@@ -23,6 +23,8 @@ interface UnitOrgTreeModalProps {
   hideUnitSelector?: boolean;
 }
 
+const remoteWorkbookMemCache = new Map<string, { data: Record<string, GenericGridRow[]>; fetchedAt: number }>();
+
 export function UnitOrgTreeModal({
   isOpen,
   onClose,
@@ -43,6 +45,11 @@ export function UnitOrgTreeModal({
     if (!isOpen) return;
     const upper = selectedUnitCode.toUpperCase();
     if (upper === defaultUnitCode.toUpperCase() && workbookData) return;
+    const hit = remoteWorkbookMemCache.get(upper);
+    if (hit && Date.now() - hit.fetchedAt < 60_000) {
+      setRemoteWorkbook({ unitCode: upper, data: hit.data });
+      return;
+    }
     let cancelled = false;
     const op = getCurrentOperatorSession();
     const headers: Record<string, string> = {};
@@ -57,7 +64,10 @@ export function UnitOrgTreeModal({
     void fetch(`/api/workbooks/${encodeURIComponent(getCanonicalWorkbookId(upper))}`, { headers, cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
-        if (!cancelled && json?.workbook?.data) setRemoteWorkbook({ unitCode: upper, data: json.workbook.data });
+        if (!cancelled && json?.workbook?.data) {
+          remoteWorkbookMemCache.set(upper, { data: json.workbook.data, fetchedAt: Date.now() });
+          setRemoteWorkbook({ unitCode: upper, data: json.workbook.data });
+        }
       })
       .catch(() => {});
     return () => { cancelled = true; };

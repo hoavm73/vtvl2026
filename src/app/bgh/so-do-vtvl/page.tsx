@@ -45,7 +45,7 @@ export default function BghOrgTreePage() {
   }
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
       <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-base sm:text-lg font-bold text-[#0072BC]">Sơ đồ vị trí việc làm toàn trường</h1>

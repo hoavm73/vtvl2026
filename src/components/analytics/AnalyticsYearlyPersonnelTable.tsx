@@ -170,7 +170,7 @@ export function AnalyticsYearlyPersonnelTable({
       <th
         onClick={() => toggleSort(k)}
         title="Bấm để sắp xếp"
-        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-2.5 text-[11.5px] font-semibold whitespace-nowrap select-none cursor-pointer transition-colors ${
+        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-2 text-[11.5px] font-semibold align-middle whitespace-nowrap md:whitespace-normal leading-snug select-none cursor-pointer transition-colors ${
           active ? 'text-[#006cee]' : 'text-[#476885] hover:text-[#004776]'
         }`}
       >
@@ -189,8 +189,19 @@ export function AnalyticsYearlyPersonnelTable({
   const groupedByUnit = sortKey === 'unitCode';
 
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full text-[12.5px] border-collapse">
+    <div className="w-full overflow-x-auto md:overflow-x-visible">
+      <table className="w-full md:table-fixed text-[12px] border-collapse">
+        <colgroup className="hidden md:table-column-group">
+          <col className="w-[19%]" />
+          <col className="w-[25%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+          <col className="w-[8%]" />
+        </colgroup>
         <thead>
           <tr className="border-b border-[#dbe4ef]">
             {thCell('unitCode', 'Đơn vị', 'left')}
@@ -203,16 +214,16 @@ export function AnalyticsYearlyPersonnelTable({
             {thCell('d2_2030', 'Năm 2030 (D2)')}
             {thCell('d2_2031', 'Năm 2031 (D2)')}
           </tr>
-          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[13px] font-extrabold text-[#004776]">
-            <td className="py-2.5 px-2.5 border-l-[3px] border-l-[#0072BC]">Tổng cộng ({totals.unitCount} đơn vị)</td>
-            <td className="py-2.5 px-2.5 text-[12px] font-bold text-[#20446c]">{formatNumber(totals.vtvlRowCount)} vị trí</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
-            <td className="py-2.5 px-2.5 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
+          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[12.5px] font-extrabold text-[#004776]">
+            <td className="py-2.5 px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug">Tổng cộng ({totals.unitCount} đơn vị)</td>
+            <td className="py-2.5 px-2 text-[12px] font-bold text-[#20446c] break-words leading-snug">{formatNumber(totals.vtvlRowCount)} vị trí</td>
+            <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
+            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
           </tr>
         </thead>
         <tbody>
@@ -223,7 +234,7 @@ export function AnalyticsYearlyPersonnelTable({
 
             return (
               <tr key={r.key} className={`${rowDivider} hover:bg-[#f8fbff]`}>
-                <td className="py-2 px-2.5 max-w-[250px] align-top">
+                <td className="py-2 px-2 align-top break-words leading-snug">
                   {isFirstOfUnit && (
                     <span
                       onClick={onSelectUnit ? () => onSelectUnit(r.unitCode) : undefined}
@@ -235,29 +246,29 @@ export function AnalyticsYearlyPersonnelTable({
                     </span>
                   )}
                 </td>
-                <td className="py-2 px-2.5 max-w-[260px]">
+                <td className="py-2 px-2 break-words leading-snug">
                   {r.isEmptyUnit ? (
                     <span className="text-[11.5px] text-[#94a3b8]">Chưa kê khai</span>
                   ) : (
-                    <div className="flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="font-semibold text-[#004776] whitespace-nowrap">{r.maVtvl}</span>
+                    <div className="leading-snug">
+                      <span className="font-semibold text-[#004776]">{r.maVtvl}</span>
                       {r.tenVtvl && r.tenVtvl !== r.maVtvl && (
-                        <span className="text-[11.5px] text-[#476885] truncate" title={r.tenVtvl}>· {r.tenVtvl}</span>
+                        <span className="text-[11.5px] text-[#476885]" title={r.tenVtvl}> · {r.tenVtvl}</span>
                       )}
                     </div>
                   )}
                 </td>
-                <td className="py-2 px-2.5 text-right tabular-nums text-[#004776]">
+                <td className="py-2 px-2 text-right tabular-nums text-[#004776]">
                   {r.isEmptyUnit ? <span className="text-[#cbd5e1]">—</span> : formatNumber(r.d1_2026)}
                 </td>
-                <td className={`py-2 px-2.5 text-right tabular-nums ${!r.isEmptyUnit && r.c3_2026 > r.d1_2026 ? 'text-[#b42318] font-semibold' : !r.isEmptyUnit && r.c3_2026 < r.d1_2026 ? 'text-[#13653f] font-semibold' : 'text-[#004776]'}`}>
+                <td className={`py-2 px-2 text-right tabular-nums ${!r.isEmptyUnit && r.c3_2026 > r.d1_2026 ? 'text-[#b42318] font-semibold' : !r.isEmptyUnit && r.c3_2026 < r.d1_2026 ? 'text-[#13653f] font-semibold' : 'text-[#004776]'}`}>
                   {r.isEmptyUnit ? <span className="text-[#cbd5e1]">—</span> : formatNumber(r.c3_2026)}
                 </td>
-                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2027, r.d1_2026)}</td>
-                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2028, r.d1_2026)}</td>
-                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2029, r.d1_2026)}</td>
-                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2030, r.d1_2026)}</td>
-                <td className="py-2 px-2.5 text-right tabular-nums">{renderD2Cell(r.d2_2031, r.d1_2026)}</td>
+                <td className="py-2 px-2 text-right tabular-nums">{renderD2Cell(r.d2_2027, r.d1_2026)}</td>
+                <td className="py-2 px-2 text-right tabular-nums">{renderD2Cell(r.d2_2028, r.d1_2026)}</td>
+                <td className="py-2 px-2 text-right tabular-nums">{renderD2Cell(r.d2_2029, r.d1_2026)}</td>
+                <td className="py-2 px-2 text-right tabular-nums">{renderD2Cell(r.d2_2030, r.d1_2026)}</td>
+                <td className="py-2 px-2 text-right tabular-nums">{renderD2Cell(r.d2_2031, r.d1_2026)}</td>
               </tr>
             );
           })}

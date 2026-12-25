@@ -14,6 +14,7 @@ import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrin
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { normalizeSearchText } from '@/components/analytics/analytics-aggregate';
 import { BghMissionGroupItem, BghMissionTicketsAccordion, computeBghTicketHours } from './BghMissionTicketsAccordion';
+import { getCachedBghUnitTickets, setCachedBghUnitTickets } from '@/services/bgh/bgh-client-cache';
 
 interface RawMissionRow { maNhiemVu?: string; tenNhiemVu?: string; }
 interface RawC1Row { maVtvl?: string; tenVtvl?: string; }
@@ -40,8 +41,19 @@ export function BghSchoolTicketsView() {
   const unitOptions = useMemo(() => getFlatHcmuteUnitOptions(), []);
   const session = typeof window !== 'undefined' ? getCurrentOperatorSession() : null;
 
-  const loadUnitTickets = useCallback(async (unitCode: string) => {
+  const loadUnitTickets = useCallback(async (unitCode: string, forceRefresh = false) => {
     if (!unitCode) return;
+    if (!forceRefresh) {
+      const cached = getCachedBghUnitTickets(unitCode);
+      if (cached) {
+        setTickets(cached.tickets);
+        setMissions(cached.missions);
+        setVtvlMap(cached.vtvlMap);
+        setExpandedMissions(new Set());
+        setLoading(false);
+        return;
+      }
+    }
     setLoading(true); setError('');
     try {
       const res = await fetch(`/api/tickets?unitCode=${encodeURIComponent(unitCode)}`, {
@@ -69,10 +81,11 @@ export function BghSchoolTicketsView() {
         if (code && !nextVtvlMap[code]) nextVtvlMap[code] = code;
       }
 
+      setCachedBghUnitTickets(unitCode, { tickets: loadedTickets, missions: parsedMissions, vtvlMap: nextVtvlMap });
       setTickets(loadedTickets);
       setMissions(parsedMissions);
       setVtvlMap(nextVtvlMap);
-      setExpandedMissions(new Set(parsedMissions.map((m) => m.code)));
+      setExpandedMissions(new Set());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Lỗi kết nối máy chủ.');
       setTickets([]); setMissions([]);
@@ -138,7 +151,7 @@ export function BghSchoolTicketsView() {
   const selectedUnitInfo = selectedUnit ? findHcmuteUnit(selectedUnit) : null;
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
       <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -163,7 +176,7 @@ export function BghSchoolTicketsView() {
               <input type="text" role="searchbox" aria-label="Tìm theo tên công việc hoặc người kê khai" disabled={!selectedUnit} value={nameQuery} onChange={(e) => setNameQuery(e.target.value)} placeholder="Tìm theo tên công việc, họ tên người kê khai…" className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#cbd5e1] bg-white text-xs font-medium text-[#004776] disabled:bg-[#f8fafc] disabled:text-[#94a3b8] outline-none focus:border-[#006cee]" />
             </div>
             {selectedUnit && (
-              <button type="button" onClick={() => void loadUnitTickets(selectedUnit)} disabled={loading} aria-label="Làm mới dữ liệu đơn vị" title="Làm mới dữ liệu đơn vị" className="min-h-[40px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+              <button type="button" onClick={() => void loadUnitTickets(selectedUnit, true)} disabled={loading} aria-label="Làm mới dữ liệu đơn vị" title="Làm mới dữ liệu đơn vị" className="min-h-[40px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0">
                 <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${loading ? 'animate-spin' : ''}`} />
               </button>
             )}

@@ -88,12 +88,27 @@ function buildAuthHeaders(session?: OperatorSession | null): Record<string, stri
   return headers;
 }
 
+let lastAccountSyncKey = '';
+let lastAccountSyncAt = 0;
+let lastAccountSyncResult: { account: UserAccountRecord | null; isAdmin: boolean } | null = null;
+let inFlightAccountClientSync: Promise<{ account: UserAccountRecord | null; isAdmin: boolean }> | null = null;
+
 export async function syncOperatorAccountWithServer(
   session: OperatorSession | null
 ): Promise<{ account: UserAccountRecord | null; isAdmin: boolean }> {
   if (!session?.email) return { account: null, isAdmin: false };
-  try {
-    const res = await fetch('/api/accounts', {
+  const syncKey = `${session.email.toLowerCase()}::${session.role || ''}::${session.unitCode || ''}`;
+  const now = Date.now();
+  if (lastAccountSyncResult && lastAccountSyncKey === syncKey && now - lastAccountSyncAt < 30_000) {
+    return lastAccountSyncResult;
+  }
+  if (inFlightAccountClientSync && lastAccountSyncKey === syncKey) {
+    return inFlightAccountClientSync;
+  }
+  lastAccountSyncKey = syncKey;
+  inFlightAccountClientSync = (async () => {
+    try {
+      const res = await fetch('/api/accounts', {
       method: 'POST',
       headers: buildAuthHeaders(session),
       body: JSON.stringify({
@@ -133,12 +148,22 @@ export async function syncOperatorAccountWithServer(
           hasSelectedUnit: account.hasSelectedUnit ?? true
         });
       }
-      return { account, isAdmin: Boolean(json.isAdmin) };
+        const out = { account, isAdmin: Boolean(json.isAdmin) };
+        lastAccountSyncResult = out;
+        lastAccountSyncAt = Date.now();
+        return out;
+      }
+      const fallback = { account: null, isAdmin: Boolean(json.isAdmin) };
+      lastAccountSyncResult = fallback;
+      lastAccountSyncAt = Date.now();
+      return fallback;
+    } catch {
+      return { account: null, isAdmin: false };
+    } finally {
+      inFlightAccountClientSync = null;
     }
-    return { account: null, isAdmin: Boolean(json.isAdmin) };
-  } catch {
-    return { account: null, isAdmin: false };
-  }
+  })();
+  return inFlightAccountClientSync;
 }
 
 export async function updateMyAccountOnServer(

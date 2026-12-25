@@ -3,8 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { ArrowUpDown, Download, RefreshCw, Search } from 'lucide-react';
-import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
-import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-queue';
+import { fetchBghAnalyticsClient, getCachedBghAnalytics } from '@/services/bgh/bgh-client-cache';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
 import { TableRowsSkeleton } from '@/components/ui/Skeleton';
 import { UNIT_GROUPS } from '@/configs/hcmute-units';
@@ -30,8 +29,8 @@ function computeReviewProgress(units: AnalyticsUnitRow[]): SchoolReviewProgressS
 }
 
 export function BghSchoolOverviewHome() {
-  const [payload, setPayload] = useState<AnalyticsPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [payload, setPayload] = useState<AnalyticsPayload | null>(() => getCachedBghAnalytics(false));
+  const [loading, setLoading] = useState(() => !getCachedBghAnalytics(false));
   const [error, setError] = useState('');
   const [groupFilter, setGroupFilter] = useState('ALL');
   const [query, setQuery] = useState('');
@@ -41,11 +40,8 @@ export function BghSchoolOverviewHome() {
   const loadData = useCallback(async (forceRefresh = false) => {
     setLoading(true); setError('');
     try {
-      const url = forceRefresh ? '/api/admin/analytics?refresh=1' : '/api/admin/analytics';
-      const res = await fetch(url, { headers: buildWorkbookAuthHeaders(getCurrentOperatorSession()), cache: 'no-store' });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `Không tải được dữ liệu tổng quan (HTTP ${res.status}).`);
-      setPayload(json as AnalyticsPayload);
+      const next = await fetchBghAnalyticsClient({ includeSheets: false, forceRefresh });
+      setPayload(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ.');
     } finally { setLoading(false); }
@@ -103,9 +99,13 @@ export function BghSchoolOverviewHome() {
   };
 
   const renderSortHeader = (k: SortField, label: string, align: 'left' | 'right' = 'right') => (
-    <th className={`py-2.5 px-3 font-semibold whitespace-nowrap ${align === 'left' ? 'text-left' : 'text-right'}`}>
-      <button type="button" onClick={() => toggleSort(k)} className={`inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#004776]'}`}>
-        <span>{label}</span>
+    <th className={`py-2.5 px-2 font-semibold align-middle whitespace-nowrap md:whitespace-normal leading-snug ${align === 'left' ? 'text-left' : 'text-right'}`}>
+      <button
+        type="button"
+        onClick={() => toggleSort(k)}
+        className={`w-full inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${align === 'left' ? 'justify-start text-left' : 'justify-end text-right'} ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#004776]'}`}
+      >
+        <span className="leading-snug">{label}</span>
         <ArrowUpDown className="w-3 h-3 opacity-70 shrink-0" />
       </button>
     </th>
@@ -154,8 +154,18 @@ export function BghSchoolOverviewHome() {
         {loading && !payload ? (
           <div className="p-4"><TableRowsSkeleton rows={8} /></div>
         ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
+          <div className="w-full overflow-x-auto md:overflow-x-visible">
+            <table className="w-full md:table-fixed text-xs border-collapse">
+              <colgroup className="hidden md:table-column-group">
+                <col className="w-[24%]" />
+                <col className="w-[10.5%]" />
+                <col className="w-[10.5%]" />
+                <col className="w-[9.5%]" />
+                <col className="w-[10.5%]" />
+                <col className="w-[9.5%]" />
+                <col className="w-[11.5%]" />
+                <col className="w-[14%]" />
+              </colgroup>
               <thead className="bg-[#f8fbff] border-b border-[#dbe4ef] text-[#004776]">
                 <tr>
                   {renderSortHeader('unitCode', 'Đơn vị', 'left')}
@@ -165,19 +175,19 @@ export function BghSchoolOverviewHome() {
                   {renderSortHeader('staffConvertedPp2', 'Số lượt người quy đổi')}
                   {renderSortHeader('staffCurrent', 'Số nhân sự hiện có')}
                   {renderSortHeader('staffNeeded', 'Nhu cầu năm 2026 (C3.NhuCau)')}
-                  <th className="py-2.5 px-3 text-left font-semibold text-[#004776] whitespace-nowrap">Tiến độ thẩm định</th>
+                  <th className="py-2.5 px-2 text-left font-semibold text-[#004776] align-middle whitespace-nowrap md:whitespace-normal leading-snug">Tiến độ thẩm định</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#eef2f7] bg-white text-[#004776]">
                 <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] border-l-[3px] border-l-[#0072BC] font-extrabold text-[#004776]">
-                  <td className="py-2.5 px-3">{totalLabel}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(totals.missions)}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(totals.tasks)}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(totals.vtvls)}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.converted)}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(totals.current)}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.needed)}</td>
-                  <td className="py-2.5 px-3 text-left font-bold text-[#13653f] whitespace-nowrap">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</td>
+                  <td className="py-2.5 px-2 break-words leading-snug">{totalLabel}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.missions)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.tasks)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.vtvls)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.converted)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.current)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.needed)}</td>
+                  <td className="py-2.5 px-2 text-left font-bold text-[#13653f] break-words leading-snug">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</td>
                 </tr>
                 {filteredUnits.length === 0 ? (
                   <tr><td colSpan={8} className="py-8 text-center text-[#476885]">Không có đơn vị nào khớp điều kiện lọc.</td></tr>
@@ -186,14 +196,14 @@ export function BghSchoolOverviewHome() {
                     const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
                     return (
                       <tr key={u.unitCode} className="hover:bg-[#f5f9ff] transition-colors">
-                        <td className="py-2.5 px-3 min-w-[230px]"><span className="font-bold text-[#0072BC]">[{u.unitCode}]</span> <span className="font-medium text-[#004776]">{u.unitNameVi}</span></td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(u.missionCount)}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">{formatNumber(u.taskCount)}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold">{formatNumber(u.vtvlCount)}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-[#20446c]">{formatNumber(u.staffConvertedPp2 || 0)}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold">{formatNumber(u.staffCurrent)}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0072BC]">{formatNumber(u.staffNeeded)}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td className="py-2 px-2 break-words leading-snug"><span className="font-bold text-[#0072BC]">[{u.unitCode}]</span> <span className="font-medium text-[#004776]">{u.unitNameVi}</span></td>
+                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(u.missionCount)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(u.taskCount)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{formatNumber(u.vtvlCount)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums text-[#20446c]">{formatNumber(u.staffConvertedPp2 || 0)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{formatNumber(u.staffCurrent)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-bold text-[#0072BC]">{formatNumber(u.staffNeeded)}</td>
+                        <td className="py-2 px-2 break-words leading-snug">
                           <span className="inline-flex items-center gap-1.5 text-[#20446c] font-medium">
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st?.color || '#cbd5e1' }} /><span>{u.reviewStatusLabel}</span>
                           </span>

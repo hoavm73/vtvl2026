@@ -127,7 +127,7 @@ export default function HomePage() {
 
   if (operator?.role === 'bgh') {
     return (
-      <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-6">
+      <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-6">
         <OverviewWelcomeBanner session={operator} />
         <BghSchoolOverviewHome />
       </div>

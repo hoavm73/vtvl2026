@@ -45,14 +45,14 @@ export default function BghOrgTreePage() {
   }
 
   return (
-    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
-      <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 text-[#004776]">
+      <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-3.5 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-base sm:text-lg font-bold text-[#0072BC]">Sơ đồ vị trí việc làm toàn trường</h1>
           <p className="text-xs text-[#476885]">Chọn đơn vị để hiển thị sơ đồ phân cấp vị trí việc làm và danh sách công việc dự kiến</p>
         </div>
 
-        <div className="w-full sm:w-80">
+        <div className="w-full md:w-80 shrink-0">
           <ShadcnSelect
             ariaLabel="Chọn đơn vị để xem sơ đồ vị trí việc làm"
             value={selectedUnit}

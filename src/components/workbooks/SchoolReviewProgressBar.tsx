@@ -154,10 +154,11 @@ export function SchoolReviewProgressBar({
 
       {/* Dải 5 khối phẳng ngăn bằng divider, nền gradient pastel đồng bộ với Các con số trọng yếu */}
       <div className="border-y border-[#e2e8f0] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y lg:divide-y-0 divide-x divide-[#e2e8f0]">
-        {tiles.map((t) => {
+        {tiles.map((t, idx) => {
           const Icon = t.icon;
           const clickable = Boolean(onSelectFilter);
           const isSelected = Boolean(clickable && activeFilter && t.matchStatuses.includes(activeFilter));
+          const spanCls = idx === tiles.length - 1 ? 'col-span-2 sm:col-span-1' : '';
           return (
             <button
               key={t.key}
@@ -165,14 +166,14 @@ export function SchoolReviewProgressBar({
               disabled={!clickable}
               aria-pressed={clickable ? isSelected : undefined}
               onClick={() => onSelectFilter?.(t.key)}
-              className={`text-left p-3.5 sm:p-4 space-y-1.5 transition-colors ${t.bg} ${clickable ? 'cursor-pointer hover:brightness-[0.98]' : 'cursor-default'} ${isSelected ? 'ring-1 ring-inset ring-[#006cee] bg-[#eef5ff]/75' : ''}`}
+              className={`text-left p-3 sm:p-4 space-y-1.5 transition-colors ${spanCls} ${t.bg} ${clickable ? 'cursor-pointer hover:brightness-[0.98]' : 'cursor-default'} ${isSelected ? 'ring-1 ring-inset ring-[#006cee] bg-[#eef5ff]/75' : ''}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`text-xs font-medium truncate ${t.labelCls}`}>{t.label}</span>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className={`text-[11.5px] sm:text-xs font-medium truncate ${t.labelCls}`}>{t.label}</span>
                 <Icon className={`w-4 h-4 shrink-0 ${t.iconCls}`} />
               </div>
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${t.numCls}`}>
+                <span className={`text-xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${t.numCls}`}>
                   {loading ? '—' : t.count}
                 </span>
                 <span className={`text-xs font-semibold ${t.unitCls}`}>đơn vị</span>

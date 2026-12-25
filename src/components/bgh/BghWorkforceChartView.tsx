@@ -186,7 +186,7 @@ export function BghWorkforceChartView() {
   }
 
   return (
-    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 text-[#004776]">
       {error && (
         <div role="alert" className="px-4 py-3 rounded-[12px] border border-[#f8b4af] bg-[#fdeceb] text-xs font-semibold text-[#b42318]">
           {error}
@@ -194,8 +194,8 @@ export function BghWorkforceChartView() {
       )}
 
       <section className="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden flex flex-col">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2.5">
-          <div>
+        <div className="px-3.5 sm:px-5 py-3.5 border-b border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0 flex-1">
             <h1 className="text-base sm:text-lg font-bold text-[#0072BC]">Biểu đồ cơ cấu nhân lực</h1>
             <p className="text-xs text-[#476885]">
               {selectedUnit === 'ALL'
@@ -207,14 +207,14 @@ export function BghWorkforceChartView() {
             type="button"
             onClick={() => void loadData(true)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] cursor-pointer disabled:opacity-50 transition-colors shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${loading ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
           </button>
         </div>
 
-        <div className="px-4 sm:px-5 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
+        <div className="px-3.5 sm:px-5 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
           <div className="lg:col-span-4">
             <ShadcnSelect
               ariaLabel="Chọn toàn trường hoặc từng đơn vị"
@@ -234,7 +234,7 @@ export function BghWorkforceChartView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm mã hoặc tên vị trí việc làm…"
-              className="w-full min-h-[36px] pl-9 pr-3 text-xs rounded-[8px] border border-[#cbd5e1] bg-white text-[#004776] outline-none focus:border-[#006cee]"
+              className="w-full min-h-[38px] sm:min-h-[36px] pl-9 pr-3 text-xs rounded-[8px] border border-[#cbd5e1] bg-white text-[#004776] leading-normal outline-none focus:border-[#006cee]"
             />
           </div>
           <div className="lg:col-span-3">

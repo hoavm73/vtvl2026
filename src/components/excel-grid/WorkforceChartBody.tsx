@@ -72,17 +72,17 @@ export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyP
   ];
 
   return (
-    <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 min-h-0 bg-white">
+    <div className="p-3.5 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 flex-1 min-h-0 bg-white">
       {/* Dải 4 KPI nền gradient pastel đồng bộ Các con số trọng yếu */}
       <div className="border-y border-[#e2e8f0] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#e2e8f0]">
         {kpiItems.map((s) => (
-          <div key={s.label} className={`p-3.5 sm:p-4 space-y-1.5 ${s.bg}`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className={`text-xs font-medium ${s.labelCls}`}>{s.label}</span>
+          <div key={s.label} className={`p-3 sm:p-4 space-y-1.5 ${s.bg}`}>
+            <div className="flex items-center justify-between gap-1.5">
+              <span className={`text-[11.5px] sm:text-xs font-medium ${s.labelCls}`}>{s.label}</span>
               {s.icon}
             </div>
             <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${s.numCls}`}>{s.value}</span>
+              <span className={`text-xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${s.numCls}`}>{s.value}</span>
               <span className={`text-xs font-semibold ${s.unitCls}`}>{s.unit}</span>
             </div>
             <p className="text-[11px] text-[#476885] leading-snug">{s.desc}</p>
@@ -153,14 +153,14 @@ export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyP
                   ? 'bg-[#fff6e5] text-[#8f4f00] border border-[#fcd34d]'
                   : 'bg-[#e8fbf2] text-[#13653f] border border-[#a7f3d0]';
               return (
-                <div key={item.maVtvl} className="py-3 px-2 hover:bg-[#f8fafc] transition-colors space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
+                <div key={item.maVtvl} className="py-3 px-1.5 sm:px-2 hover:bg-[#f8fafc] transition-colors space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-xs">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
                       <span className="px-2 py-0.5 rounded-full bg-[#eef5ff] text-[#0072BC] font-bold text-[11px] shrink-0 tabular-nums">{item.maVtvl}</span>
-                      <span className="font-bold text-[#004776] truncate" title={item.tenVtvl}>{item.tenVtvl}</span>
-                      <span className="text-[#476885] hidden sm:inline text-[11px]">· {item.loaiNhanLuc}</span>
+                      <span className="font-bold text-[#004776] break-words sm:truncate leading-snug" title={item.tenVtvl}>{item.tenVtvl}</span>
+                      <span className="text-[#476885] hidden md:inline text-[11px] shrink-0">· {item.loaiNhanLuc}</span>
                     </div>
-                    <div className="flex items-center gap-2.5 tabular-nums shrink-0 text-xs">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-2.5 tabular-nums shrink-0 text-xs">
                       <span className="text-[#476885]">Cần: <strong className="text-[#0072BC]">{item.canBoTri}</strong> · Có: <strong className="text-[#004776]">{item.coTheBoTri}</strong></span>
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${adjBadgeCls}`}>
                         {item.deNghiDieuChinh > 0 ? `+${item.deNghiDieuChinh} bổ sung` : item.deNghiDieuChinh < 0 ? `${item.deNghiDieuChinh} dôi dư` : 'Cân đối (0)'}
@@ -170,11 +170,11 @@ export function WorkforceChartBody({ stats, filteredItems }: WorkforceChartBodyP
                   <div className="space-y-1 text-[11px]">
                     {bars.map((b) => (
                       <div key={b.label} className="flex items-center gap-2">
-                        <span className="w-24 text-[#476885] shrink-0">{b.label}</span>
+                        <span className="w-20 sm:w-24 text-[#476885] shrink-0">{b.label}</span>
                         <div className={`flex-1 ${b.h} bg-[#f1f5f9] rounded-full overflow-hidden`}>
                           <div className={`h-full ${b.color} rounded-full transition-all`} style={{ width: `${Math.max(b.val > 0 ? 6 : 0, b.pct)}%` }} />
                         </div>
-                        <span className={`w-7 text-right font-bold ${b.text} tabular-nums`}>{b.val}</span>
+                        <span className={`w-8 text-right font-bold ${b.text} tabular-nums`}>{b.val}</span>
                       </div>
                     ))}
                   </div>

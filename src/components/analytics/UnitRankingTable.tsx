@@ -62,7 +62,7 @@ export function UnitRankingTable({
   }, [units, hotspot, sortKey, asc]);
 
   const thBtn = (k: SortKey, label: string, align: 'left' | 'right' = 'right') => (
-    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-1.5 align-middle whitespace-nowrap md:whitespace-normal leading-tight`}>
+    <th className={`${align === 'left' ? 'text-left' : 'text-right'} font-semibold py-2 px-1 lg:px-1.5 align-middle whitespace-normal leading-tight`}>
       <button
         type="button"
         onClick={() => toggleSort(k)}
@@ -78,7 +78,7 @@ export function UnitRankingTable({
     <div className="space-y-2.5">
       {onHotspotChange && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-[11.5px]">
             {HOTSPOT_TABS.map((t) => {
               const count = units.filter((u) => matchesHotspot(u, t.key)).length;
               const active = hotspot === t.key;
@@ -102,9 +102,45 @@ export function UnitRankingTable({
         </div>
       )}
 
-      <div className="w-full overflow-x-auto md:overflow-x-visible">
-        <table className="w-full md:table-fixed text-[11.5px] border-collapse">
-          <colgroup className="hidden md:table-column-group">
+      {/* Giao diện thẻ dọc trên điện thoại (< 768px) — không cuộn ngang */}
+      <div className="md:hidden divide-y divide-[#eef2f7]">
+        {rows.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[#476885]">Không có đơn vị nào thuộc nhóm lọc này.</div>
+        ) : (
+          rows.map((u) => {
+            const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
+            return (
+              <div key={`m-${u.unitCode}`} className="py-2.5 px-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2 text-xs">
+                  <button type="button" onClick={() => onSelect(u.unitCode)} className="text-left leading-snug cursor-pointer min-w-0">
+                    <span className="font-bold text-[#006cee]">[{u.unitCode}]</span>{' '}
+                    <span className="font-semibold text-[#004776]">{u.unitNameVi}</span>
+                  </button>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#20446c] shrink-0">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: st?.color || '#cbd5e1' }} />
+                    <span>{u.reviewStatusLabel}</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 text-[10.5px] tabular-nums bg-[#f8fbff] rounded-[8px] p-2">
+                  <div><span className="text-[#476885] block">Tiến độ</span><strong className="text-[#004776]">{u.progressPercent}%</strong></div>
+                  <div><span className="text-[#476885] block">VTVL (C1)</span><strong className="text-[#004776]">{formatNumber(u.vtvlCount)}</strong></div>
+                  <div><span className="text-[#476885] block">Hiện có</span><strong className="text-[#004776]">{formatNumber(u.staffCurrent)}</strong></div>
+                  <div><span className="text-[#476885] block">Nhu cầu</span><strong className="text-[#0072BC]">{formatNumber(u.staffNeeded)}</strong></div>
+                  <div><span className="text-[#476885] block">Chênh lệch</span><strong className={u.gap < 0 ? 'text-[#b42318]' : u.gap > 0 ? 'text-[#13653f]' : 'text-[#476885]'}>{u.gap > 0 ? '+' : ''}{formatNumber(u.gap)}</strong></div>
+                  <div><span className="text-[#476885] block">Giờ B1</span><strong className="text-[#004776]">{formatNumber(u.b1Hours)}</strong></div>
+                  <div><span className="text-[#476885] block">Phiếu duyệt</span><strong className="text-[#004776]">{formatNumber(u.tickets.approved)}/{formatNumber(u.tickets.total)}</strong></div>
+                  <div><span className="text-[#476885] block">Cảnh báo</span><strong className={u.errorCount > 0 ? 'text-[#b42318]' : 'text-[#13653f]'}>{formatNumber(u.errorCount)}</strong></div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Giao diện bảng 100% bề ngang trên Tablet & Desktop (>= 768px) — không cuộn ngang */}
+      <div className="hidden md:block w-full">
+        <table className="w-full table-fixed text-[10.5px] lg:text-[11.5px] border-collapse">
+          <colgroup>
             <col className={isBghViewer ? 'w-[18%]' : 'w-[16%]'} />
             <col className={isBghViewer ? 'w-[10%]' : 'w-[9.5%]'} />
             <col className={isBghViewer ? 'w-[8%]' : 'w-[7.5%]'} />
@@ -122,7 +158,7 @@ export function UnitRankingTable({
           <thead className="border-b border-[#dbe4ef]">
             <tr>
               {thBtn('unitCode', 'Đơn vị', 'left')}
-              <th className="text-left font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Thẩm định</th>
+              <th className="text-left font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Thẩm định</th>
               {thBtn('progressPercent', 'Tiến độ')}
               {thBtn('vtvlCount', 'VTVL (C1)')}
               {thBtn('staffCurrent', 'Hiện có (D1)')}
@@ -131,9 +167,9 @@ export function UnitRankingTable({
               {thBtn('b1Hours', 'Giờ B1')}
               {thBtn('b1HoursPerStaff', 'Giờ B1/người')}
               {thBtn('b2NetHours', 'Tác động B2')}
-              <th className="text-right font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Phiếu duyệt</th>
+              <th className="text-right font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Phiếu duyệt</th>
               {thBtn('errorCount', 'Cảnh báo')}
-              {!isBghViewer && <th className="text-center font-semibold py-2 px-1.5 text-[#476885] align-middle whitespace-nowrap md:whitespace-normal leading-tight">Gốc</th>}
+              {!isBghViewer && <th className="text-center font-semibold py-2 px-1 lg:px-1.5 text-[#476885] align-middle whitespace-normal leading-tight">Gốc</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f7] bg-white">

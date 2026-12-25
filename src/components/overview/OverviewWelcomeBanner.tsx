@@ -64,7 +64,7 @@ export function OverviewWelcomeBanner({ session }: OverviewWelcomeBannerProps) {
   const roleBadgeLabel = role === 'admin' ? 'Quản trị viên' : getRoleLabel(role);
 
   const baseActionCls =
-    'inline-flex items-center justify-center gap-2 min-h-[44px] sm:h-[46px] px-3.5 sm:px-[18px] rounded-[12px] text-[13px] sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#004776] aria-disabled:opacity-50 aria-disabled:pointer-events-none active:scale-[0.99]';
+    'inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] sm:h-[46px] px-2.5 sm:px-[18px] rounded-[12px] text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#004776] aria-disabled:opacity-50 aria-disabled:pointer-events-none active:scale-[0.99]';
   const whiteBtnCls = 'bg-white hover:bg-[#eef6fc] text-[#004776] font-bold shadow-xs';
   const outlineBtnCls =
     'bg-transparent hover:bg-white/12 text-white border border-white/40 hover:border-white/65';

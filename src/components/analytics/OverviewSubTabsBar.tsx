@@ -32,11 +32,25 @@ export function OverviewSubTabsBar({
   const visibleTabs = TABS.filter((t) => !(isSingleUnit && t.unitHide));
   const activeLabel = TABS.find((t) => t.key === activeTab)?.label || '';
   return (
-    <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px]">
+    <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2 sm:py-0 bg-[#f8fbff] border-b border-[#e8eef5] rounded-t-[16px]">
+      <div className="sm:hidden flex-1 min-w-0">
+        <label htmlFor="bgh-overview-subtab-mobile" className="sr-only">Chọn chuyên đề phân tích chi tiết</label>
+        <select
+          id="bgh-overview-subtab-mobile"
+          value={activeTab}
+          onChange={(e) => onSelectTab(e.target.value as OverviewSubTab)}
+          className="w-full min-h-[38px] px-2.5 rounded-[8px] border border-[#cbd5e1] bg-white text-xs font-bold text-[#004776]"
+        >
+          {visibleTabs.map((t) => (
+            <option key={t.key} value={t.key}>{t.label}</option>
+          ))}
+        </select>
+      </div>
+
       <div
         role="tablist"
         aria-label="Chuyên đề phân tích chi tiết"
-        className="flex items-center gap-1 sm:gap-2 min-w-0 overflow-x-auto"
+        className="hidden sm:flex items-center gap-1 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar"
       >
         {visibleTabs.map((t) => {
           const Icon = t.icon;
@@ -66,7 +80,7 @@ export function OverviewSubTabsBar({
           type="button"
           onClick={onExportExcel}
           title={`Xuất tệp Excel chuyên đề: ${activeLabel}`}
-          className="h-7 px-2.5 rounded-[7px] border border-[#cbd5e1] bg-white hover:bg-[#eef6ff] hover:border-[#006cee] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+          className="min-h-[38px] sm:min-h-0 sm:h-7 px-2.5 rounded-[7px] border border-[#cbd5e1] bg-white hover:bg-[#eef6ff] hover:border-[#006cee] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
         >
           <Download className="w-3.5 h-3.5 text-[#006cee] shrink-0" />
           <span>Xuất Excel</span>

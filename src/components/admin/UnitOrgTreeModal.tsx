@@ -126,7 +126,7 @@ export function UnitOrgTreeModal({
   const currentViewingNode = selectedNode || treeData.rootNode;
 
   const cardCls = inline && !isFullscreen
-    ? 'bg-white rounded-[16px] border border-[#cbd5e1] overflow-hidden flex flex-col min-h-[680px] shadow-xs'
+    ? 'bg-white rounded-[16px] border border-[#cbd5e1] overflow-hidden flex flex-col lg:min-h-[680px] shadow-xs'
     : `bg-white overflow-hidden flex flex-col transition-all duration-150 ${
         isFullscreen ? 'w-screen h-screen max-w-none max-h-none rounded-none' : 'relative w-full max-w-7xl h-[100dvh] sm:h-[92dvh] rounded-none sm:rounded-2xl shadow-2xl border border-[#cbd5e1]'
       }`;
@@ -136,8 +136,8 @@ export function UnitOrgTreeModal({
   const treeCard = (
     <div className={cardCls} onClick={(e) => e.stopPropagation()}>
       {/* Thanh công cụ & điều khiển sơ đồ */}
-      <div className="px-3.5 sm:px-5 py-2.5 bg-[#f8fafc] border-b border-[#cbd5e1] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+      <div className="px-3 sm:px-5 py-2.5 bg-[#f8fafc] border-b border-[#cbd5e1] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {(!inline || isFullscreen) && (
             <button type="button" onClick={closeOrShrink} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0072BC] hover:bg-[#005c96] text-white text-xs font-bold transition-colors cursor-pointer shrink-0" title="Trở lại giao diện trước">
               <ArrowLeft className="w-4 h-4" /><span>Trở lại</span>
@@ -163,7 +163,7 @@ export function UnitOrgTreeModal({
             </span>
           )}
 
-          <div className="hidden lg:flex items-center gap-1.5 text-xs font-semibold text-[#64748b]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#64748b]">
             <span className="px-2 py-0.5 rounded-md bg-white border border-[#cbd5e1] text-[#0072BC] font-bold">
               {treeData.totalPositions} VTVL
             </span>
@@ -176,7 +176,7 @@ export function UnitOrgTreeModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setIsCompact(!isCompact)}
@@ -188,7 +188,7 @@ export function UnitOrgTreeModal({
             title={isCompact ? 'Chuyển sang chế độ chi tiết' : 'Thu nhỏ để xem tổng quan hơn'}
           >
             {isCompact ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
-            <span>{isCompact ? 'Thu nhỏ tổng quan' : 'Chế độ chuẩn'}</span>
+            <span>{isCompact ? 'Thu gọn thẻ' : 'Chi tiết thẻ'}</span>
           </button>
 
           <button
@@ -219,14 +219,14 @@ export function UnitOrgTreeModal({
       </div>
 
       {/* Nội dung chính */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-0 divide-y md:divide-y-0 md:divide-x divide-[#cbd5e1]">
-        <div className="md:col-span-6 p-3 sm:p-4 overflow-y-auto space-y-2 bg-[#f8fafc]/50">
-          <div className="flex items-center justify-between pb-1 border-b border-[#e2e8f0]">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden min-h-0 divide-y lg:divide-y-0 lg:divide-x divide-[#cbd5e1]">
+        <div className="lg:col-span-6 p-3 sm:p-4 max-h-[420px] lg:max-h-none overflow-y-auto space-y-2 bg-[#f8fafc]/50">
+          <div className="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-[#e2e8f0]">
             <h4 className="text-xs font-bold text-[#0072BC] uppercase tracking-wide">
               Sơ đồ phân cấp thứ bậc VTVL
             </h4>
             <span className="text-[11px] text-[#64748b] italic">
-              Bấm vào thẻ để xem công việc bên phải
+              Bấm vào thẻ vị trí để xem chi tiết công việc
             </span>
           </div>
 
@@ -245,7 +245,7 @@ export function UnitOrgTreeModal({
           )}
         </div>
 
-        <div className="md:col-span-6 flex flex-col overflow-hidden bg-white">
+        <div className="lg:col-span-6 flex flex-col min-h-[340px] lg:min-h-0 overflow-hidden bg-white">
           <UnitOrgNodeDetailPane node={currentViewingNode} />
         </div>
       </div>

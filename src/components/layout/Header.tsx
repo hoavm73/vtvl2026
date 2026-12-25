@@ -24,6 +24,7 @@ const BREADCRUMB_ICONS: Record<BreadcrumbIconKey, React.ComponentType<{ classNam
   chart: BarChart3
 };
 import { UserProfilePopover } from '@/components/auth/UserProfilePopover';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { getCurrentOperatorSession, OperatorSession } from '@/services/telemetry/operator-session';
 
 const BGH_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -195,86 +196,88 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
         </div>
       </div>
 
-      {/* Drawer menu điều hướng trên thiết bị di động & máy tính bảng */}
+      {/* Drawer menu điều hướng trên thiết bị di động & máy tính bảng (Portal ra body để không bị backdrop-blur của Header giới hạn chiều cao) */}
       {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Danh mục điều hướng di động"
-          className="lg:hidden fixed inset-0 z-[100] bg-[#004776]/35 backdrop-blur-xs flex justify-end"
-          onClick={() => setMobileOpen(false)}
-        >
+        <ModalPortal>
           <div
-            className="w-[min(22rem,88vw)] h-dvh bg-white border-l border-[#d8e3ef] p-5 flex flex-col justify-between shadow-2xl overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Danh mục điều hướng di động"
+            className="lg:hidden fixed inset-0 z-[100] bg-[#004776]/35 backdrop-blur-xs flex justify-end"
+            onClick={() => setMobileOpen(false)}
           >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#e2ecf7]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Image src="/ute_logo.png" alt="HCM-UTE Logo" width={32} height={32} sizes="32px" className="h-8 w-auto object-contain shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-base font-bold text-[#004776]">VTVL HCM-UTE</div>
+            <div
+              className="w-[min(22rem,88vw)] h-dvh bg-white border-l border-[#d8e3ef] p-5 flex flex-col justify-between shadow-2xl overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#e2ecf7]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Image src="/ute_logo.png" alt="HCM-UTE Logo" width={32} height={32} sizes="32px" className="h-8 w-auto object-contain shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-base font-bold text-[#004776]">VTVL HCM-UTE</div>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileOpen(false)}
+                    aria-label="Đóng menu"
+                    className="h-10 w-10 rounded-xl border border-[#d8e3ef] text-[#004776] inline-flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Đóng menu"
-                  className="h-10 w-10 rounded-xl border border-[#d8e3ef] text-[#004776] inline-flex items-center justify-center cursor-pointer shrink-0"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+                <nav aria-label="Menu di động" className="space-y-1.5">
+                  {mobileNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const currentTab = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('tab') || '') : '';
+                    const active = item.href === '/bang-tinh'
+                      ? pathname === '/bang-tinh'
+                      : item.href === '/nghiep-vu-don-vi?tab=org-tree'
+                        ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'org-tree'
+                        : item.href === '/nghiep-vu-don-vi?tab=workforce-chart'
+                          ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'workforce-chart'
+                          : item.href === '/nghiep-vu-don-vi'
+                            ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab !== 'org-tree' && currentTab !== 'workforce-chart'
+                            : item.href === '/admin/tham-dinh'
+                              ? pathname.startsWith('/admin/tham-dinh')
+                              : item.href === '/admin'
+                                ? pathname === '/admin'
+                                : item.href === '/'
+                                  ? pathname === '/'
+                                  : pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => {
+                          setMobileOpen(false);
+                          if (item.href.startsWith('/nghiep-vu-don-vi')) {
+                            const nextTab = item.href.includes('tab=org-tree') ? 'org-tree' : item.href.includes('tab=workforce-chart') ? 'workforce-chart' : 'overview';
+                            window.dispatchEvent(new CustomEvent('vtvl-unit-tab-changed', { detail: { tab: nextTab } }));
+                          }
+                        }}
+                        className={`flex items-center gap-3 px-3.5 min-h-[44px] rounded-xl text-sm transition-colors ${
+                          active
+                            ? 'bg-[#0072BC] text-white font-bold shadow-xs'
+                            : 'text-[#004776] font-semibold hover:bg-[#eef5ff]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
               </div>
 
-              <nav aria-label="Menu di động" className="space-y-1.5">
-                {mobileNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const currentTab = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('tab') || '') : '';
-                  const active = item.href === '/bang-tinh'
-                    ? pathname === '/bang-tinh'
-                    : item.href === '/nghiep-vu-don-vi?tab=org-tree'
-                      ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'org-tree'
-                      : item.href === '/nghiep-vu-don-vi?tab=workforce-chart'
-                        ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'workforce-chart'
-                        : item.href === '/nghiep-vu-don-vi'
-                          ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab !== 'org-tree' && currentTab !== 'workforce-chart'
-                          : item.href === '/admin/tham-dinh'
-                            ? pathname.startsWith('/admin/tham-dinh')
-                            : item.href === '/admin'
-                              ? pathname === '/admin'
-                              : item.href === '/'
-                                ? pathname === '/'
-                                : pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => {
-                        setMobileOpen(false);
-                        if (item.href.startsWith('/nghiep-vu-don-vi')) {
-                          const nextTab = item.href.includes('tab=org-tree') ? 'org-tree' : item.href.includes('tab=workforce-chart') ? 'workforce-chart' : 'overview';
-                          window.dispatchEvent(new CustomEvent('vtvl-unit-tab-changed', { detail: { tab: nextTab } }));
-                        }
-                      }}
-                      className={`flex items-center gap-3 px-3.5 min-h-[44px] rounded-xl text-sm transition-colors ${
-                        active
-                          ? 'bg-[#0072BC] text-white font-bold shadow-xs'
-                          : 'text-[#004776] font-semibold hover:bg-[#eef5ff]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div className="pt-3 border-t border-[#e2ecf7] text-[11px] font-medium text-[#476885] leading-relaxed">
-              Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)
+              <div className="pt-3 border-t border-[#e2ecf7] text-[11px] font-medium text-[#476885] leading-relaxed">
+                Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </header>
   );

@@ -34,19 +34,8 @@ export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRo
       let row = byVtvl.get(k);
       if (!row) {
         row = {
-          key: `${u.unitCode}__${k}`,
-          unitCode: u.unitCode,
-          unitNameVi: u.unitNameVi,
-          maVtvl: code,
-          tenVtvl: name,
-          pl1Code: pl1 || code,
-          d1_2026: 0,
-          c3_2026: 0,
-          d2_2027: null,
-          d2_2028: null,
-          d2_2029: null,
-          d2_2030: null,
-          d2_2031: null
+          key: `${u.unitCode}__${k}`, unitCode: u.unitCode, unitNameVi: u.unitNameVi, maVtvl: code, tenVtvl: name, pl1Code: pl1 || code,
+          d1_2026: 0, c3_2026: 0, d2_2027: null, d2_2028: null, d2_2029: null, d2_2030: null, d2_2031: null
         };
         byVtvl.set(k, row);
       }
@@ -73,20 +62,8 @@ export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRo
 
     if (byVtvl.size === 0) {
       out.push({
-        key: `${u.unitCode}__EMPTY`,
-        unitCode: u.unitCode,
-        unitNameVi: u.unitNameVi,
-        maVtvl: '',
-        tenVtvl: '',
-        pl1Code: '',
-        isEmptyUnit: true,
-        d1_2026: 0,
-        c3_2026: 0,
-        d2_2027: null,
-        d2_2028: null,
-        d2_2029: null,
-        d2_2030: null,
-        d2_2031: null
+        key: `${u.unitCode}__EMPTY`, unitCode: u.unitCode, unitNameVi: u.unitNameVi, maVtvl: '', tenVtvl: '', pl1Code: '', isEmptyUnit: true,
+        d1_2026: 0, c3_2026: 0, d2_2027: null, d2_2028: null, d2_2029: null, d2_2030: null, d2_2031: null
       });
     } else {
       out.push(...byVtvl.values());
@@ -148,15 +125,9 @@ export function AnalyticsYearlyPersonnelTable({
       acc.d2_2031 += r.d2_2031 ?? 0;
     }
     return {
-      unitCount: unitSet.size,
-      vtvlRowCount,
-      d1_2026: r2(acc.d1_2026),
-      c3_2026: r2(acc.c3_2026),
-      d2_2027: r2(acc.d2_2027),
-      d2_2028: r2(acc.d2_2028),
-      d2_2029: r2(acc.d2_2029),
-      d2_2030: r2(acc.d2_2030),
-      d2_2031: r2(acc.d2_2031)
+      unitCount: unitSet.size, vtvlRowCount,
+      d1_2026: r2(acc.d1_2026), c3_2026: r2(acc.c3_2026), d2_2027: r2(acc.d2_2027),
+      d2_2028: r2(acc.d2_2028), d2_2029: r2(acc.d2_2029), d2_2030: r2(acc.d2_2030), d2_2031: r2(acc.d2_2031)
     };
   }, [rows]);
 
@@ -170,7 +141,7 @@ export function AnalyticsYearlyPersonnelTable({
       <th
         onClick={() => toggleSort(k)}
         title="Bấm để sắp xếp"
-        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-2 text-[11.5px] font-semibold align-middle whitespace-nowrap md:whitespace-normal leading-snug select-none cursor-pointer transition-colors ${
+        className={`${align === 'left' ? 'text-left' : 'text-right'} py-2.5 px-1.5 lg:px-2 text-[10.5px] lg:text-[11.5px] font-semibold align-middle whitespace-normal leading-snug select-none cursor-pointer transition-colors ${
           active ? 'text-[#006cee]' : 'text-[#476885] hover:text-[#004776]'
         }`}
       >
@@ -189,9 +160,52 @@ export function AnalyticsYearlyPersonnelTable({
   const groupedByUnit = sortKey === 'unitCode';
 
   return (
-    <div className="w-full overflow-x-auto md:overflow-x-visible">
-      <table className="w-full md:table-fixed text-[12px] border-collapse">
-        <colgroup className="hidden md:table-column-group">
+    <div className="w-full">
+      {/* Giao diện thẻ dọc trên điện thoại (< 768px) — không cuộn ngang */}
+      <div className="md:hidden divide-y divide-[#eef2f7]">
+        <div className="p-3 bg-[#dfeeff] border-y border-[#9fc4ee] border-l-[3px] border-l-[#0072BC] space-y-2">
+          <div className="flex items-center justify-between text-xs font-extrabold text-[#004776]">
+            <span>Tổng cộng ({totals.unitCount} đơn vị)</span>
+            <span className="text-[11px] font-bold text-[#20446c]">{formatNumber(totals.vtvlRowCount)} vị trí</span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 text-[10.5px] tabular-nums">
+            <div><span className="text-[#476885] block">2026 (D1)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.d1_2026)}</strong></div>
+            <div><span className="text-[#476885] block">2026 (C3)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.c3_2026)}</strong></div>
+            <div><span className="text-[#476885] block">2027 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2027)}</strong></div>
+            <div><span className="text-[#476885] block">2028 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2028)}</strong></div>
+            <div><span className="text-[#476885] block">2029 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2029)}</strong></div>
+            <div><span className="text-[#476885] block">2030 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2030)}</strong></div>
+            <div className="col-span-2"><span className="text-[#476885] block">2031 (D2)</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.d2_2031)}</strong></div>
+          </div>
+        </div>
+        {sortedRows.map((r) => (
+          <div key={`m-${r.key}`} className="py-2.5 px-2 space-y-1.5">
+            <div className="flex items-start justify-between gap-2 text-xs">
+              <div className="min-w-0 leading-snug">
+                <button type="button" onClick={onSelectUnit ? () => onSelectUnit(r.unitCode) : undefined} className="font-bold text-[#0072BC] hover:underline">{r.unitCode}</button>
+                <span className="text-[#476885] ml-1 text-[11px]">{r.unitNameVi}</span>
+                {!r.isEmptyUnit && <div className="font-semibold text-[#004776] mt-0.5">{r.maVtvl}{r.tenVtvl && r.tenVtvl !== r.maVtvl ? ` · ${r.tenVtvl}` : ''}</div>}
+              </div>
+              {r.isEmptyUnit && <span className="text-[11px] text-[#94a3b8] shrink-0">Chưa kê khai</span>}
+            </div>
+            {!r.isEmptyUnit && (
+              <div className="grid grid-cols-4 gap-1.5 text-[10.5px] tabular-nums bg-[#f8fbff] rounded-[8px] p-2">
+                <div><span className="text-[#476885] block">2026 D1</span><strong className="text-[#004776]">{formatNumber(r.d1_2026)}</strong></div>
+                <div><span className="text-[#476885] block">2026 C3</span><strong className={r.c3_2026 > r.d1_2026 ? 'text-[#b42318]' : 'text-[#004776]'}>{formatNumber(r.c3_2026)}</strong></div>
+                <div><span className="text-[#476885] block">2027</span>{renderD2Cell(r.d2_2027, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">2028</span>{renderD2Cell(r.d2_2028, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">2029</span>{renderD2Cell(r.d2_2029, r.d1_2026)}</div>
+                <div><span className="text-[#476885] block">2030</span>{renderD2Cell(r.d2_2030, r.d1_2026)}</div>
+                <div className="col-span-2"><span className="text-[#476885] block">2031</span>{renderD2Cell(r.d2_2031, r.d1_2026)}</div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Giao diện bảng 100% bề ngang trên Tablet & Desktop (>= 768px) — không cuộn ngang */}
+      <table className="hidden md:table w-full table-fixed text-[11px] lg:text-[12px] border-collapse">
+        <colgroup>
           <col className="w-[19%]" />
           <col className="w-[25%]" />
           <col className="w-[8%]" />
@@ -214,16 +228,16 @@ export function AnalyticsYearlyPersonnelTable({
             {thCell('d2_2030', 'Năm 2030 (D2)')}
             {thCell('d2_2031', 'Năm 2031 (D2)')}
           </tr>
-          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[12.5px] font-extrabold text-[#004776]">
-            <td className="py-2.5 px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug">Tổng cộng ({totals.unitCount} đơn vị)</td>
-            <td className="py-2.5 px-2 text-[12px] font-bold text-[#20446c] break-words leading-snug">{formatNumber(totals.vtvlRowCount)} vị trí</td>
-            <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
-            <td className="py-2.5 px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
+          <tr className="bg-[#dfeeff] border-y border-[#9fc4ee] text-[11.5px] lg:text-[12.5px] font-extrabold text-[#004776]">
+            <td className="py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug">Tổng cộng ({totals.unitCount} đơn vị)</td>
+            <td className="py-2.5 px-1.5 lg:px-2 text-[11px] lg:text-[12px] font-bold text-[#20446c] break-words leading-snug">{formatNumber(totals.vtvlRowCount)} vị trí</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums">{formatNumber(totals.d1_2026)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums">{formatNumber(totals.c3_2026)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2027)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2028)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2029)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2030)}</td>
+            <td className="py-2.5 px-1 lg:px-2 text-right tabular-nums text-[#0060b6]">{formatNumber(totals.d2_2031)}</td>
           </tr>
         </thead>
         <tbody>

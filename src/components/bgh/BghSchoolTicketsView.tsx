@@ -151,27 +151,27 @@ export function BghSchoolTicketsView() {
   const selectedUnitInfo = selectedUnit ? findHcmuteUnit(selectedUnit) : null;
 
   return (
-    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-4 text-[#004776]">
-      <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 text-[#004776]">
+      <section className="bg-white rounded-[16px] border border-[#e2e8f0] p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <h1 className="text-base sm:text-lg font-bold text-[#0072BC]">Quản lý phiếu công việc toàn trường</h1>
             <p className="text-xs text-[#476885]">Tra cứu danh sách nhiệm vụ và phiếu khảo sát khối lượng công việc của các đơn vị</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef5ff] border border-[#bfdbfe] text-xs font-semibold text-[#004776]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef5ff] border border-[#bfdbfe] text-[11px] sm:text-xs font-semibold text-[#004776] shrink-0">
             <Lock className="w-3.5 h-3.5 text-[#006cee]" /><span>Chế độ chỉ xem (Ban Giám hiệu)</span>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-1">
-          <div className="md:col-span-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 pt-1">
+          <div className="sm:col-span-1 xl:col-span-4">
             <ShadcnSelect ariaLabel="Chọn đơn vị cần tra cứu" value={selectedUnit} onValueChange={setSelectedUnit} options={unitOptions} searchable={true} placeholder="-- Chọn đơn vị để hiển thị nhiệm vụ & phiếu --" size="md" />
           </div>
-          <div className="md:col-span-4">
+          <div className="sm:col-span-1 xl:col-span-4">
             <ShadcnSelect ariaLabel="Lọc theo vị trí việc làm" value={vtvlFilter} onValueChange={setVtvlFilter} options={vtvlOptions} searchable={true} disabled={!selectedUnit} placeholder="Chọn vị trí việc làm" size="md" />
           </div>
-          <div className="md:col-span-4 flex items-center gap-2">
-            <div className="relative flex-1">
+          <div className="sm:col-span-2 xl:col-span-4 flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 text-[#476885] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input type="text" role="searchbox" aria-label="Tìm theo tên công việc hoặc người kê khai" disabled={!selectedUnit} value={nameQuery} onChange={(e) => setNameQuery(e.target.value)} placeholder="Tìm theo tên công việc, họ tên người kê khai…" className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#cbd5e1] bg-white text-xs font-medium text-[#004776] disabled:bg-[#f8fafc] disabled:text-[#94a3b8] outline-none focus:border-[#006cee]" />
             </div>

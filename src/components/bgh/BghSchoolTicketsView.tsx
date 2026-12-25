@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, Lock, RefreshCw, Search } from 'lucide-react';
 import { findHcmuteUnit, getFlatHcmuteUnitOptions } from '@/configs/hcmute-units';
+import { findPl1Item } from '@/configs/hcmute-pl1-builder';
 import { useActiveHcmuteUnits } from '@/services/units/use-active-units';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { buildWorkbookAuthHeaders } from '@/components/excel-grid/workbook-sync-queue';
@@ -12,6 +13,7 @@ import { TicketListSkeleton } from '@/components/ui/Skeleton';
 import { StaffTicketDetailModal } from '@/components/staff-portal/StaffTicketDetailModal';
 import { StaffTicketPrintModal } from '@/components/staff-portal/StaffTicketPrintModal';
 import { StaffWorkTicket } from '@/types/staff-ticket';
+import { getEffectiveTicketValues } from '@/services/tickets/leader-adjustment-helpers';
 import { normalizeSearchText } from '@/components/analytics/analytics-aggregate';
 import { BghMissionGroupItem, BghMissionTicketsAccordion, computeBghTicketHours } from './BghMissionTicketsAccordion';
 import { getCachedBghUnitTickets, setCachedBghUnitTickets } from '@/services/bgh/bgh-client-cache';
@@ -74,11 +76,15 @@ export function BghSchoolTicketsView() {
       const nextVtvlMap: Record<string, string> = {};
       for (const c of rawC1) {
         const code = String(c.maVtvl || '').trim();
-        if (code) nextVtvlMap[code] = String(c.tenVtvl || code).trim();
+        if (!code) continue;
+        const rawTitle = String(c.tenVtvl || '').trim();
+        nextVtvlMap[code] = (rawTitle && rawTitle.toUpperCase() !== code.toUpperCase() ? rawTitle : findPl1Item(code)?.positionName) || code;
       }
       for (const t of loadedTickets) {
-        const code = String(t.maVtvl || '').trim();
-        if (code && !nextVtvlMap[code]) nextVtvlMap[code] = code;
+        const code = String(getEffectiveTicketValues(t).maVtvl || '').trim();
+        if (code && (!nextVtvlMap[code] || nextVtvlMap[code].toUpperCase() === code.toUpperCase())) {
+          nextVtvlMap[code] = findPl1Item(code)?.positionName || code;
+        }
       }
 
       setCachedBghUnitTickets(unitCode, { tickets: loadedTickets, missions: parsedMissions, vtvlMap: nextVtvlMap });
@@ -109,17 +115,20 @@ export function BghSchoolTicketsView() {
   const filteredTickets = useMemo(() => {
     const q = normalizeSearchText(nameQuery);
     return tickets.filter((t) => {
-      if (vtvlFilter !== 'ALL' && String(t.maVtvl || '').trim().toUpperCase() !== vtvlFilter.toUpperCase()) return false;
-      return !q || normalizeSearchText(`${t.tenCongViec} ${t.maCongViec} ${t.ownerName || ''} ${t.ownerEmail || ''}`).includes(q);
+      const eff = getEffectiveTicketValues(t);
+      const code = String(eff.maVtvl || '').trim();
+      if (vtvlFilter !== 'ALL' && code.toUpperCase() !== vtvlFilter.toUpperCase()) return false;
+      const vtvlTitle = vtvlMap[code] || findPl1Item(code)?.positionName || '';
+      return !q || normalizeSearchText(`${eff.tenCongViec} ${t.maCongViec} ${eff.sanPham || ''} ${code} ${vtvlTitle}`).includes(q);
     });
-  }, [tickets, vtvlFilter, nameQuery]);
+  }, [tickets, vtvlFilter, nameQuery, vtvlMap]);
 
   const missionGroups = useMemo<BghMissionGroupItem[]>(() => {
     const byMission = new Map<string, StaffWorkTicket[]>();
     for (const m of missions) byMission.set(m.code, []);
     const unassigned: StaffWorkTicket[] = [];
     for (const t of filteredTickets) {
-      const mc = String(t.maNhiemVu || '').trim();
+      const mc = String(getEffectiveTicketValues(t).maNhiemVu || '').trim();
       if (mc) {
         if (!byMission.has(mc)) byMission.set(mc, []);
         byMission.get(mc)!.push(t);
@@ -173,7 +182,7 @@ export function BghSchoolTicketsView() {
           <div className="sm:col-span-2 xl:col-span-4 flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 text-[#476885] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input type="text" role="searchbox" aria-label="Tìm theo tên công việc hoặc người kê khai" disabled={!selectedUnit} value={nameQuery} onChange={(e) => setNameQuery(e.target.value)} placeholder="Tìm theo tên công việc, họ tên người kê khai…" className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#cbd5e1] bg-white text-xs font-medium text-[#004776] disabled:bg-[#f8fafc] disabled:text-[#94a3b8] outline-none focus:border-[#006cee]" />
+              <input type="text" role="searchbox" aria-label="Tìm theo tên công việc, sản phẩm đầu ra hoặc vị trí việc làm" disabled={!selectedUnit} value={nameQuery} onChange={(e) => setNameQuery(e.target.value)} placeholder="Tìm tên công việc, sản phẩm đầu ra, mã/tên VTVL…" className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#cbd5e1] bg-white text-xs font-medium text-[#004776] disabled:bg-[#f8fafc] disabled:text-[#94a3b8] outline-none focus:border-[#006cee]" />
             </div>
             {selectedUnit && (
               <button type="button" onClick={() => void loadUnitTickets(selectedUnit, true)} disabled={loading} aria-label="Làm mới dữ liệu đơn vị" title="Làm mới dữ liệu đơn vị" className="min-h-[40px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer shrink-0">
@@ -199,6 +208,7 @@ export function BghSchoolTicketsView() {
           unitCode={selectedUnitInfo?.code || selectedUnit}
           unitNameVi={selectedUnitInfo?.nameVi || selectedUnit}
           missionGroups={missionGroups}
+          vtvlMap={vtvlMap}
           totalTickets={filteredTickets.length}
           expandedMissions={expandedMissions}
           onToggleMission={toggleMission}

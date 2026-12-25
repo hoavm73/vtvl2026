@@ -2,48 +2,26 @@ import * as XLSX from 'xlsx';
 import type { AnalyticsD2Row, AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { VTVL_GROUP_META } from '@/types/bgh-analytics';
 import type { HotspotFilter, OverviewSubTab } from '@/components/analytics/analytics-aggregate';
-import { buildYearlyMatrixRows } from '@/components/analytics/AnalyticsYearlyPersonnelTable';
-import {
-  buildProgressWorkbook,
-  buildRankingWorkbook,
-  makeAnalyticsSheet,
-  r2,
-  sanitizeFileSlug
-} from './analytics-excel-sheets';
+import { buildYearlyMatrixRows, groupYearlyRowsByUnit } from '@/components/analytics/AnalyticsYearlyPersonnelTable';
+import { buildProgressWorkbook, buildRankingWorkbook, makeAnalyticsSheet, r2, sanitizeFileSlug } from './analytics-excel-sheets';
 
-export interface RoadmapFilterState {
-  unitCodes: string[];
-  vtvl: string;
-}
+export interface RoadmapFilterState { unitCodes: string[]; vtvl: string; }
 
 let roadmapFilter: RoadmapFilterState = { unitCodes: [], vtvl: 'ALL' };
 const roadmapListeners = new Set<() => void>();
 
-export function getRoadmapFilterState(): RoadmapFilterState {
-  return roadmapFilter;
-}
+export const getRoadmapFilterState = (): RoadmapFilterState => roadmapFilter;
 
 export function setRoadmapFilterState(patch: Partial<RoadmapFilterState>): void {
-  const next: RoadmapFilterState = {
-    unitCodes: patch.unitCodes ?? roadmapFilter.unitCodes,
-    vtvl: patch.vtvl ?? roadmapFilter.vtvl
-  };
-  if (
-    next.vtvl === roadmapFilter.vtvl &&
-    next.unitCodes.length === roadmapFilter.unitCodes.length &&
-    next.unitCodes.every((c, i) => c === roadmapFilter.unitCodes[i])
-  ) {
-    return;
-  }
+  const next: RoadmapFilterState = { unitCodes: patch.unitCodes ?? roadmapFilter.unitCodes, vtvl: patch.vtvl ?? roadmapFilter.vtvl };
+  if (next.vtvl === roadmapFilter.vtvl && next.unitCodes.length === roadmapFilter.unitCodes.length && next.unitCodes.every((c, i) => c === roadmapFilter.unitCodes[i])) return;
   roadmapFilter = next;
   for (const fn of roadmapListeners) fn();
 }
 
 export function subscribeRoadmapFilterState(listener: () => void): () => void {
   roadmapListeners.add(listener);
-  return () => {
-    roadmapListeners.delete(listener);
-  };
+  return () => { roadmapListeners.delete(listener); };
 }
 
 function buildRoadmapYearStats(units: AnalyticsUnitRow[], effectiveVtvl: string) {
@@ -124,24 +102,33 @@ function buildRoadmapWorkbook(wb: XLSX.WorkBook, scopedUnits: AnalyticsUnitRow[]
     'Hiện có 2026 (D1)', 'Nhu cầu 2026 (C3)', 'Chênh lệch 2026 (D1 − C3)',
     'Nhu cầu 2027 (D2)', 'Nhu cầu 2028 (D2)', 'Nhu cầu 2029 (D2)', 'Nhu cầu 2030 (D2)', 'Nhu cầu 2031 (D2)'
   ];
+  const grouped = groupYearlyRowsByUnit(rows, 'unitCode', true);
   const body: Array<Array<string | number | null>> = [
     [
       'TỔNG CỘNG', `${unitSet.size} đơn vị`, '', `${vtvlCount} vị trí`, '',
       r2(sum.d1), r2(sum.c3), r2(sum.d1 - sum.c3),
       r2(sum.y27), r2(sum.y28), r2(sum.y29), r2(sum.y30), r2(sum.y31)
-    ],
-    ...rows.map((r) => {
-      const u = unitMap.get(r.unitCode);
-      if (r.isEmptyUnit) {
-        return [r.unitCode, r.unitNameVi, u?.groupLabel || '', 'Chưa kê khai', '', null, null, null, null, null, null, null, null];
-      }
-      return [
-        r.unitCode, r.unitNameVi, u?.groupLabel || '', r.maVtvl, r.tenVtvl || r.maVtvl,
+    ]
+  ];
+  for (const g of grouped) {
+    const u = unitMap.get(g.unitCode);
+    if (g.isEmptyUnit) {
+      body.push([g.unitCode, g.unitNameVi, u?.groupLabel || '', 'Chưa kê khai', '', null, null, null, null, null, null, null, null]);
+      continue;
+    }
+    body.push([
+      g.unitCode, g.unitNameVi, u?.groupLabel || '', `Tổng đơn vị (${g.vtvlCount} vị trí)`, '',
+      g.d1_2026, g.c3_2026, r2(g.d1_2026 - g.c3_2026),
+      g.d2_2027, g.d2_2028, g.d2_2029, g.d2_2030, g.d2_2031
+    ]);
+    for (const r of g.rows) {
+      body.push([
+        '', '', u?.groupLabel || '', r.maVtvl, r.tenVtvl || r.maVtvl,
         r.d1_2026, r.c3_2026, r2(r.d1_2026 - r.c3_2026),
         r.d2_2027, r.d2_2028, r.d2_2029, r.d2_2030, r.d2_2031
-      ];
-    })
-  ];
+      ]);
+    }
+  }
   XLSX.utils.book_append_sheet(
     wb,
     makeAnalyticsSheet('CHUYÊN ĐỀ 1: LỘ TRÌNH NHÂN SỰ THEO TỪNG NĂM (2026–2031)', note, headers, body),

@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  const payload = await cacheGetOrSet('api:stats:overview:v2', ['units', 'tickets', 'workbooks', 'overview-stats'], 4000, async () => {
+  const payload = await cacheGetOrSet('api:stats:overview:v2', ['units', 'tickets', 'workbooks', 'overview-stats'], 45000, async () => {
     let syncedUnits = null;
     try {
       const [uRes] = await Promise.all([

@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   const includeTest = req.nextUrl.searchParams.get('includeTest') === 'true';
   const cacheKey = `api:unit-monitor:${filterUnit || 'ALL'}:${includeTest}`;
 
-  const payload = await cacheGetOrSet(cacheKey, ['units', 'tickets', 'workbooks', 'accounts', 'unit-monitor'], 3000, async () => {
+  const payload = await cacheGetOrSet(cacheKey, ['units', 'tickets', 'workbooks', 'accounts', 'unit-monitor'], 45000, async () => {
     const [syncedUnits] = await Promise.all([
       syncUnitsFromSupabase().catch(() => null),
       syncTicketsFromSupabase().catch(() => {}),

@@ -10,6 +10,7 @@ import { HCMUTE_UNITS, UNIT_GROUPS, getActiveHcmuteUnits, normalizeUnitGroup } f
 import { buildRecommendedC1Rows } from '@/configs/hcmute-pl1-builder';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
 import { UNITS_UPDATED_EVENT } from '@/services/units/unit-management';
+import { getSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
 
 interface OverviewUnitGroupStat {
   id: string;
@@ -34,25 +35,27 @@ const DEFAULT_C1_TOTAL = HCMUTE_UNITS.reduce(
   0
 );
 
-export function SchoolOverviewDashboard() {
-  const [stats, setStats] = useState<OverviewStats>({
+const DEFAULT_OVERVIEW_STATS: OverviewStats = {
+  totalUnits: HCMUTE_UNITS.length,
+  totalPositions: DEFAULT_C1_TOTAL,
+  appliedPositions: 0,
+  approvedPositions: 0,
+  pendingPositions: 0,
+  draftPositions: 0,
+  totalTickets: 0,
+  reviewProgress: {
     totalUnits: HCMUTE_UNITS.length,
-    totalPositions: DEFAULT_C1_TOTAL,
-    appliedPositions: 0,
-    approvedPositions: 0,
-    pendingPositions: 0,
-    draftPositions: 0,
-    totalTickets: 0,
-    reviewProgress: {
-      totalUnits: HCMUTE_UNITS.length,
-      chuaGui: HCMUTE_UNITS.length,
-      daGuiTcns: 0,
-      dangThamDinh: 0,
-      canBoSung: 0,
-      datVaKhoa: 0,
-      approvedPercent: 0
-    }
-  });
+    chuaGui: HCMUTE_UNITS.length,
+    daGuiTcns: 0,
+    dangThamDinh: 0,
+    canBoSung: 0,
+    datVaKhoa: 0,
+    approvedPercent: 0
+  }
+};
+
+export function SchoolOverviewDashboard() {
+  const [stats, setStats] = useState<OverviewStats>(() => getSystemReadCache<OverviewStats>('school-overview', 120_000) || DEFAULT_OVERVIEW_STATS);
 
   const fetchRealtimeStats = useCallback(async () => {
     try {
@@ -60,7 +63,7 @@ export function SchoolOverviewDashboard() {
       if (!res.ok) return;
       const data = await res.json();
       if (data) {
-        setStats({
+        const next: OverviewStats = {
           totalUnits: data.totalUnits || HCMUTE_UNITS.length,
           totalPositions: data.totalPositions || DEFAULT_C1_TOTAL,
           appliedPositions: data.appliedPositions ?? data.approvedPositions ?? 0,
@@ -78,7 +81,8 @@ export function SchoolOverviewDashboard() {
             approvedPercent: 0
           },
           unitGroups: Array.isArray(data.unitGroups) ? data.unitGroups : undefined
-        });
+        };
+        setStats(setSystemReadCache('school-overview', next));
       }
     } catch {
       // ignore network error
@@ -91,7 +95,7 @@ export function SchoolOverviewDashboard() {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
         fetchRealtimeStats();
       }
-    }, 10000);
+    }, 45000);
 
     const onRefresh = () => { void fetchRealtimeStats(); };
     window.addEventListener('focus', onRefresh);

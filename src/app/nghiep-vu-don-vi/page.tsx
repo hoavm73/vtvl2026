@@ -25,6 +25,12 @@ import { getCanonicalWorkbookId, persistUnitContextSelection, resolveSafeUnitCod
 import { StaffWorkTicket } from '@/types/staff-ticket';
 import { WorkbookReviewProgressStepper } from '@/components/workbooks/WorkbookReviewProgressStepper';
 import { PageHeaderActions, useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
+import { getSystemReadCache, invalidateSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
+
+interface CachedUnitWorkspacePayload {
+  summary: UnitSummaryRow | null; reviewMeta: WorkbookReviewMeta | null; recentEvents: WorkbookHistoryTimelineEvent[];
+  unitTickets: StaffWorkTicket[]; workbookData: Record<string, GenericGridRow[]>; liveWorkbookRev?: number;
+}
 
 type UnitWorkspaceTabKey = 'overview' | 'workbook' | 'tickets' | 'org-tree' | 'workforce-chart' | 'history' | 'check' | 'feedback';
 
@@ -48,17 +54,11 @@ export default function NghiepVuDonViPage() {
   const isAdmin = session?.role === 'admin';
   const userRole = session?.role || 'staff';
 
-  const [activeTab, setActiveTab] = useState<UnitWorkspaceTabKey>('overview');
-  const [selectedUnitCode, setSelectedUnitCode] = useState<string>('TCNS');
-  const [sheetParam, setSheetParam] = useState<ExcelSheetKey | undefined>(undefined);
-  const [summary, setSummary] = useState<UnitSummaryRow | null>(null);
-  const [reviewMeta, setReviewMeta] = useState<WorkbookReviewMeta | null>(null);
-  const [recentEvents, setRecentEvents] = useState<WorkbookHistoryTimelineEvent[]>([]);
-  const [unitTickets, setUnitTickets] = useState<StaffWorkTicket[]>([]);
-  const [workbookData, setWorkbookData] = useState<Record<string, GenericGridRow[]> | undefined>(undefined);
-  const [liveWorkbookRev, setLiveWorkbookRev] = useState<number | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<UnitWorkspaceTabKey>('overview'), [selectedUnitCode, setSelectedUnitCode] = useState<string>('TCNS');
+  const [sheetParam, setSheetParam] = useState<ExcelSheetKey | undefined>(undefined), [summary, setSummary] = useState<UnitSummaryRow | null>(null);
+  const [reviewMeta, setReviewMeta] = useState<WorkbookReviewMeta | null>(null), [recentEvents, setRecentEvents] = useState<WorkbookHistoryTimelineEvent[]>([]);
+  const [unitTickets, setUnitTickets] = useState<StaffWorkTicket[]>([]), [workbookData, setWorkbookData] = useState<Record<string, GenericGridRow[]> | undefined>(undefined);
+  const [liveWorkbookRev, setLiveWorkbookRev] = useState<number | undefined>(undefined), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null);
   const isSyncingTokenRef = useRef(false);
 
   useEffect(() => {
@@ -91,21 +91,24 @@ export default function NghiepVuDonViPage() {
   ]);
   const groupLabel = UNIT_GROUPS.find((g) => g.id === activeUnit.group)?.label || activeUnit.group;
 
-  const loadUnitWorkspaceData = useCallback(async () => {
-    setLoading(true);
+  const loadUnitWorkspaceData = useCallback(async (forceFresh = false) => {
+    const cacheKey = `unit-ws:${selectedUnitCode}`;
+    const cached = !forceFresh ? getSystemReadCache<CachedUnitWorkspacePayload>(cacheKey, 90_000) : null;
+    if (cached) {
+      setSummary(cached.summary); setReviewMeta(cached.reviewMeta); setRecentEvents(cached.recentEvents);
+      setUnitTickets(cached.unitTickets); setWorkbookData(cached.workbookData); setLiveWorkbookRev(cached.liveWorkbookRev);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const curOp = session || getCurrentOperatorSession();
       let activeToken = curOp?.accessToken || '';
       if (curOp && !activeToken && !isSyncingTokenRef.current) {
         isSyncingTokenRef.current = true;
-        try {
-          await syncOperatorAccountWithServer(curOp);
-          const refreshed = getCurrentOperatorSession();
-          if (refreshed?.accessToken) activeToken = refreshed.accessToken;
-        } finally {
-          isSyncingTokenRef.current = false;
-        }
+        try { await syncOperatorAccountWithServer(curOp); activeToken = getCurrentOperatorSession()?.accessToken || activeToken; }
+        finally { isSyncingTokenRef.current = false; }
       }
       const headers: Record<string, string> = {};
       if (curOp?.email) headers['x-actor-email'] = curOp.email;
@@ -117,25 +120,28 @@ export default function NghiepVuDonViPage() {
         fetch(`/api/workbooks/${encodeURIComponent(canonicalWbId)}`, { headers, cache: 'no-store' })
       ]);
       const histJson = await histRes.json();
+      let nextSummary: UnitSummaryRow | null = null, nextMeta: WorkbookReviewMeta | null = null, nextEvents: WorkbookHistoryTimelineEvent[] = [];
       if (!histRes.ok) {
         setError(histJson.error || 'Không thể tải thông tin hồ sơ đơn vị.');
       } else {
-        setSummary(histJson.unitSummary || null);
-        setReviewMeta(histJson.reviewMeta || null);
-        setRecentEvents(Array.isArray(histJson.timeline) ? histJson.timeline : []);
+        nextSummary = histJson.unitSummary || null; nextMeta = histJson.reviewMeta || null;
+        nextEvents = Array.isArray(histJson.timeline) ? histJson.timeline : [];
+        setSummary(nextSummary); setReviewMeta(nextMeta); setRecentEvents(nextEvents);
       }
+      let nextTickets: StaffWorkTicket[] = [];
       if (ticketRes.ok) {
         const tJson = await ticketRes.json();
-        setUnitTickets(Array.isArray(tJson.unitTickets) ? tJson.unitTickets : Array.isArray(tJson.tickets) ? tJson.tickets : []);
+        nextTickets = Array.isArray(tJson.unitTickets) ? tJson.unitTickets : Array.isArray(tJson.tickets) ? tJson.tickets : [];
+        setUnitTickets(nextTickets);
       }
-      let nextWb: Record<string, GenericGridRow[]> | undefined;
-      let resolvedRev: number | undefined;
+      let nextWb: Record<string, GenericGridRow[]> | undefined, resolvedRev: number | undefined;
       if (wbRes.ok) {
         const wbJson = await wbRes.json().catch(() => null);
         if (wbJson?.workbook?.data) nextWb = normalizeDuplicateC1Data(wbJson.workbook.data);
         if (typeof wbJson?.workbook?.revision === 'number') {
           resolvedRev = wbJson.workbook.revision;
-          setSummary((prev) => (prev ? { ...prev, workbookRevision: wbJson.workbook.revision } : prev));
+          nextSummary = nextSummary ? { ...nextSummary, workbookRevision: wbJson.workbook.revision } : nextSummary;
+          setSummary(nextSummary);
         }
       }
       if (resolvedRev === undefined && typeof window !== 'undefined') {
@@ -144,12 +150,14 @@ export default function NghiepVuDonViPage() {
           if (revRaw !== null && revRaw !== '' && !Number.isNaN(Number(revRaw))) resolvedRev = Number(revRaw);
         } catch { /* ignore */ }
       }
-      if (resolvedRev !== undefined) setLiveWorkbookRev(resolvedRev);
-      else if (typeof histJson?.unitSummary?.workbookRevision === 'number') setLiveWorkbookRev(histJson.unitSummary.workbookRevision);
+      const finalRev = resolvedRev ?? (typeof histJson?.unitSummary?.workbookRevision === 'number' ? histJson.unitSummary.workbookRevision : undefined);
+      if (finalRev !== undefined) setLiveWorkbookRev(finalRev);
       if (!nextWb && typeof window !== 'undefined') {
         try { const raw = localStorage.getItem(`hcmute_vtvl_grid_${selectedUnitCode}`); if (raw) nextWb = normalizeDuplicateC1Data(JSON.parse(raw)); } catch { /* ignore */ }
       }
-      setWorkbookData(nextWb || buildDefaultGridWorkbook(selectedUnitCode));
+      const finalWb = nextWb || buildDefaultGridWorkbook(selectedUnitCode);
+      setWorkbookData(finalWb);
+      if (histRes.ok) setSystemReadCache(cacheKey, { summary: nextSummary, reviewMeta: nextMeta, recentEvents: nextEvents, unitTickets: nextTickets, workbookData: finalWb, liveWorkbookRev: finalRev });
     } catch {
       setError('Lỗi kết nối khi đồng bộ dữ liệu hồ sơ đơn vị.');
     } finally {
@@ -158,8 +166,8 @@ export default function NghiepVuDonViPage() {
   }, [canonicalWbId, selectedUnitCode, session]);
 
   useEffect(() => {
-    void loadUnitWorkspaceData();
-    const onSync = () => void loadUnitWorkspaceData();
+    void loadUnitWorkspaceData(false);
+    const onSync = () => { invalidateSystemReadCache(); void loadUnitWorkspaceData(true); };
     window.addEventListener('vtvl-unit-session-updated', onSync);
     return () => window.removeEventListener('vtvl-unit-session-updated', onSync);
   }, [loadUnitWorkspaceData]);
@@ -260,7 +268,7 @@ export default function NghiepVuDonViPage() {
         <ExcelWorkbookViewer initialUnitCode={selectedUnitCode} requestedUnitCode={selectedUnitCode} initialSheet={sheetParam} hideUnitSelector={true} />
       )}
       {activeTab === 'tickets' && (
-        <UnitWorkspaceTicketsPanel unitCode={selectedUnitCode} unitNameVi={activeUnit.nameVi} tickets={unitTickets} loading={loading} session={session || getCurrentOperatorSession()} onRefresh={() => void loadUnitWorkspaceData()} />
+        <UnitWorkspaceTicketsPanel unitCode={selectedUnitCode} unitNameVi={activeUnit.nameVi} tickets={unitTickets} loading={loading} session={session || getCurrentOperatorSession()} onRefresh={() => { invalidateSystemReadCache(); void loadUnitWorkspaceData(true); }} />
       )}
       {activeTab === 'org-tree' && (
         <UnitOrgTreeModal isOpen={true} inline={true} hideUnitSelector={true} onClose={() => handleSelectTab('overview')} defaultUnitCode={selectedUnitCode} workbookData={workbookData} />
@@ -269,12 +277,12 @@ export default function NghiepVuDonViPage() {
         <WorkforceStructureChartModal isOpen={true} inline={true} onClose={() => handleSelectTab('overview')} unitCode={selectedUnitCode} unitNameVi={activeUnit.nameVi} c1Rows={workbookData?.C1 || []} d2Rows={workbookData?.D2 || []} onSelectSheet={(sh) => { setSheetParam(sh); handleSelectTab('workbook'); }} />
       )}
       {activeTab === 'history' && (
-        <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => void loadUnitWorkspaceData()} />
+        <UnitWorkbookHistoryPanel unitCode={selectedUnitCode} workbookId={canonicalWbId} userRole={userRole} allowRollback={userRole !== 'staff'} onRestored={() => { invalidateSystemReadCache(); void loadUnitWorkspaceData(true); }} />
       )}
       {effectiveTab === 'check' && (
         <div className="space-y-4">
           <WorkbookReviewProgressStepper unitCode={activeUnit.code} unitNameVi={activeUnit.nameVi} status={summary?.reviewStatus} statusLabel={summary?.reviewStatusLabel} submittedBy={summary?.submittedBy} submittedByName={summary?.submittedByName} submittedAt={summary?.submittedAt} submittedRevision={summary?.submittedRevision} submissionCount={summary?.submissionCount} reviewerEmail={summary?.reviewerEmail} reviewerName={summary?.reviewerName} reviewedAt={summary?.reviewedAt} reviewNote={summary?.reviewNote} submissionLogs={reviewMeta?.submissionLogs} loading={loading} onOpenHistory={() => handleSelectTab('history')} />
-          <UnitWorkbookCheckPanel unitCode={activeUnit.code} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} isSubmissionLocked={Boolean(reviewMeta?.isLocked)} onSubmittedToTcns={() => void loadUnitWorkspaceData()} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
+          <UnitWorkbookCheckPanel unitCode={activeUnit.code} workbookId={canonicalWbId} revision={liveWorkbookRev ?? summary?.workbookRevision} mode="unit" userRole={userRole} reviewStatusLabel={summary?.reviewStatusLabel} isSubmissionLocked={Boolean(reviewMeta?.isLocked)} onSubmittedToTcns={() => { invalidateSystemReadCache(); void loadUnitWorkspaceData(true); }} onRevisionSynced={(rev) => { setLiveWorkbookRev(rev); setSummary((prev) => (prev ? { ...prev, workbookRevision: rev } : prev)); }} />
         </div>
       )}
       {effectiveTab === 'feedback' && isAdmin && workbookData && (

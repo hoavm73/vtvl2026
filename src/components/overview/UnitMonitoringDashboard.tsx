@@ -17,6 +17,14 @@ import { UnitMonitoringKpiStrip } from './UnitMonitoringKpiStrip';
 import { UnitMonitoringTable } from './UnitMonitoringTable';
 import { UnitMonitoringHistoryPanel } from './UnitMonitoringHistoryPanel';
 import { usePersistedListState } from '@/services/query/use-persisted-list-state';
+import { getSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
+
+interface CachedMonitorPayload {
+  totals?: MonitorTotals;
+  unitSummaries: UnitSummaryRow[];
+  tickets: MonitorTicketItem[];
+  history: MonitorHistoryItem[];
+}
 
 const STAGE_TO_TICKET_TAB: Record<StageFilterKey, string> = {
   ALL: 'ALL',
@@ -50,40 +58,35 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
   const setSearchQuery = (val: string) => setFilterField('q', val);
   const setIncludeTest = (val: boolean) => setFilterField('test', val);
 
-  const [loading, setLoading] = useState<boolean>(true);
+  const cacheKey = `unit-monitor:${selectedUnit}:${includeTest}`;
+  const initCache = getSystemReadCache<CachedMonitorPayload>(cacheKey, 90_000);
+  const [loading, setLoading] = useState<boolean>(() => !initCache);
   const [lastSyncedTime, setLastSyncedTime] = useState<string>('');
   const [error, setError] = useState<string>('');
-  const [totals, setTotals] = useState<MonitorTotals>({
-    totalUnits: 39,
-    unitsWithTickets: 0,
-    unitsWithApproved: 0,
-    totalTickets: 0,
-    draftCount: 0,
-    submittedCount: 0,
-    resubmittedCount: 0,
-    changesRequestedCount: 0,
-    approvedCount: 0,
-    mergedCount: 0,
-    testTicketCount: 0,
-    totalAccounts: 0
+  const [totals, setTotals] = useState<MonitorTotals>(() => initCache?.totals || {
+    totalUnits: 38, unitsWithTickets: 0, unitsWithApproved: 0, totalTickets: 0, draftCount: 0, submittedCount: 0,
+    resubmittedCount: 0, changesRequestedCount: 0, approvedCount: 0, mergedCount: 0, testTicketCount: 0, totalAccounts: 0
   });
-  const [unitSummaries, setUnitSummaries] = useState<UnitSummaryRow[]>([]);
-  const [tickets, setTickets] = useState<MonitorTicketItem[]>([]);
-  const [history, setHistory] = useState<MonitorHistoryItem[]>([]);
+  const [unitSummaries, setUnitSummaries] = useState<UnitSummaryRow[]>(() => initCache?.unitSummaries || []);
+  const [tickets, setTickets] = useState<MonitorTicketItem[]>(() => initCache?.tickets || []);
+  const [history, setHistory] = useState<MonitorHistoryItem[]>(() => initCache?.history || []);
 
-  const fetchMonitorData = useCallback(async () => {
-    setLoading(true);
+  const fetchMonitorData = useCallback(async (forceSpinner = false) => {
+    const hit = !forceSpinner ? getSystemReadCache<CachedMonitorPayload>(cacheKey, 90_000) : null;
+    if (hit) {
+      if (hit.totals) setTotals(hit.totals);
+      setUnitSummaries(hit.unitSummaries); setTickets(hit.tickets); setHistory(hit.history);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError('');
     try {
       const cur = getCurrentOperatorSession();
       const headers: Record<string, string> = {};
       let adminToken = '';
       if (typeof window !== 'undefined') {
-        try {
-          adminToken = sessionStorage.getItem('hcmute_vtvl_admin_token') || '';
-        } catch {
-          /* ignore */
-        }
+        try { adminToken = sessionStorage.getItem('hcmute_vtvl_admin_token') || ''; } catch { /* ignore */ }
       }
       if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
       else if (cur?.accessToken) headers.Authorization = `Bearer ${cur.accessToken}`;
@@ -93,20 +96,19 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
       if (selectedUnit !== 'ALL') params.set('unitCode', selectedUnit);
       if (includeTest) params.set('includeTest', 'true');
 
-      const res = await fetch(`/api/admin/unit-monitor?${params.toString()}`, {
-        headers,
-        cache: 'no-store'
-      });
+      const res = await fetch(`/api/admin/unit-monitor?${params.toString()}`, { headers, cache: 'no-store' });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         setError(errJson.error || 'Không thể tải dữ liệu theo dõi đơn vị.');
         return;
       }
       const data = await res.json();
-      if (data.totals) setTotals(data.totals);
-      setUnitSummaries(data.unitSummaries || []);
-      setTickets(data.tickets || []);
-      setHistory(data.history || []);
+      const next: CachedMonitorPayload = {
+        totals: data.totals, unitSummaries: data.unitSummaries || [], tickets: data.tickets || [], history: data.history || []
+      };
+      setSystemReadCache(cacheKey, next);
+      if (next.totals) setTotals(next.totals);
+      setUnitSummaries(next.unitSummaries); setTickets(next.tickets); setHistory(next.history);
       const now = new Date();
       setLastSyncedTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
     } catch {
@@ -114,10 +116,10 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
     } finally {
       setLoading(false);
     }
-  }, [selectedUnit, includeTest]);
+  }, [cacheKey, selectedUnit, includeTest]);
 
   useEffect(() => {
-    fetchMonitorData();
+    void fetchMonitorData(false);
   }, [fetchMonitorData]);
 
   const filteredUnitRows = useMemo(() => {
@@ -200,7 +202,7 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
 
           <button
             type="button"
-            onClick={fetchMonitorData}
+            onClick={() => void fetchMonitorData(true)}
             className="h-9.5 px-3.5 rounded-[10px] bg-white hover:bg-[#eef5ff] border border-[#cbd5e1] text-xs font-semibold text-[#004776] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${loading ? 'animate-spin' : ''}`} />
@@ -226,7 +228,7 @@ export function UnitMonitoringDashboard({ compactOverviewMode = false }: { compa
           <span>{error}</span>
           <button
             type="button"
-            onClick={fetchMonitorData}
+            onClick={() => void fetchMonitorData(true)}
             className="px-3 h-8 rounded-[8px] bg-[#b42318] hover:bg-[#991b1b] text-white text-xs font-semibold cursor-pointer shrink-0"
           >
             Thử lại

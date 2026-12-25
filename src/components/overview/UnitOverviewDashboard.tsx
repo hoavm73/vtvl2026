@@ -9,6 +9,7 @@ import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { InlineSkeleton } from '@/components/ui/Skeleton';
 import { computeUnitDashboardMetrics, UnitDashboardMetrics } from '@/services/workbooks/unit-dashboard-metrics';
+import { getSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
 import type { GenericGridRow } from '@/components/excel-grid/excel-grid-types';
 
 interface UnitDashboardResponse extends UnitDashboardMetrics {
@@ -28,8 +29,9 @@ interface UnitOverviewDashboardProps {
 
 export function UnitOverviewDashboard({ unitCode, role = 'staff', workbookData, compact = false }: UnitOverviewDashboardProps) {
   const unit = findHcmuteUnit(unitCode);
-  const [stats, setStats] = useState<UnitDashboardResponse | null>(null);
-  const [loading, setLoading] = useState(!workbookData);
+  const cacheKey = `unit-overview:${unit.code}`;
+  const [stats, setStats] = useState<UnitDashboardResponse | null>(() => getSystemReadCache<UnitDashboardResponse>(cacheKey, 120_000));
+  const [loading, setLoading] = useState(() => !workbookData && !getSystemReadCache<UnitDashboardResponse>(cacheKey, 120_000));
 
   const fetchUnitStats = useCallback(async () => {
     if (workbookData) return;
@@ -39,10 +41,10 @@ export function UnitOverviewDashboard({ unitCode, role = 'staff', workbookData, 
     if (cur.accessToken) headers.Authorization = `Bearer ${cur.accessToken}`;
     try {
       const res = await fetch(`/api/stats/unit?unitCode=${encodeURIComponent(unit.code)}`, { headers, cache: 'no-store' });
-      if (res.ok) setStats(await res.json());
+      if (res.ok) setStats(setSystemReadCache(cacheKey, await res.json()));
     } catch { /* bỏ qua lỗi mạng tạm thời */ }
     finally { setLoading(false); }
-  }, [unit.code, workbookData]);
+  }, [cacheKey, unit.code, workbookData]);
 
   useEffect(() => {
     if (workbookData) {
@@ -50,7 +52,13 @@ export function UnitOverviewDashboard({ unitCode, role = 'staff', workbookData, 
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const cached = getSystemReadCache<UnitDashboardResponse>(cacheKey, 120_000);
+    if (cached) {
+      setStats(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     void fetchUnitStats();
     const onRefresh = () => { void fetchUnitStats(); };
     window.addEventListener('vtvl-activity-updated', onRefresh);
@@ -59,7 +67,7 @@ export function UnitOverviewDashboard({ unitCode, role = 'staff', workbookData, 
       window.removeEventListener('vtvl-activity-updated', onRefresh);
       window.removeEventListener('vtvl-operator-changed', onRefresh);
     };
-  }, [fetchUnitStats, unit.code, unit.nameVi, workbookData]);
+  }, [cacheKey, fetchUnitStats, unit.code, unit.nameVi, workbookData]);
 
   const m = stats;
   const fmt = (n?: number) => (n ?? 0).toLocaleString('vi-VN');

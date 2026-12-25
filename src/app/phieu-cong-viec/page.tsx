@@ -22,6 +22,13 @@ import { syncContextQueryParams } from '@/services/context/workbook-context';
 import { PageWorkspaceSkeleton } from '@/components/ui/Skeleton';
 import { fetchWithRetry, readJsonSafe } from '@/services/network/resilient-fetch';
 import { useSystemReadOnly } from '@/services/context/use-system-readonly';
+import { getSystemReadCache, invalidateSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
+
+interface CachedStaffPortalPayload {
+  unitNameVi: string; myTickets: StaffWorkTicket[]; a1Missions: GenericGridRow[]; c1Vtvls: GenericGridRow[];
+  proposedItems: ProposedCoordinatedTaskItem[]; relationships: WorkRelationshipItem[];
+  myAssignments: { id: string; unitCode: string; maVtvl: string; tenVtvl?: string }[];
+}
 
 export default function StaffWorkTicketsPage() {
   const router = useRouter();
@@ -39,7 +46,15 @@ export default function StaffWorkTicketsPage() {
   const lastLoadedKeyRef = useRef<string>(''), isSyncingTokenRef = useRef(false);
 
   const loadData = useCallback(async (op: OperatorSession, isInitial = false) => {
-    if (isInitial) setLoading(true);
+    const cacheKey = `staff-portal:${op.email.toLowerCase()}:${op.unitCode.toUpperCase()}`;
+    const cached = getSystemReadCache<CachedStaffPortalPayload>(cacheKey, 90_000);
+    if (cached) {
+      setUnitNameVi(cached.unitNameVi); setMyTickets(cached.myTickets); setA1Missions(cached.a1Missions); setC1Vtvls(cached.c1Vtvls);
+      setProposedItems(cached.proposedItems); setRelationships(cached.relationships); setMyVtvlAssignments(cached.myAssignments);
+      setLoading(false);
+    } else if (isInitial) {
+      setLoading(true);
+    }
     try {
       let activeToken = op.accessToken;
       if (!activeToken && !isSyncingTokenRef.current) {
@@ -54,31 +69,30 @@ export default function StaffWorkTicketsPage() {
         fetch(`/api/tickets?email=${encodeURIComponent(op.email)}&unitCode=${encodeURIComponent(queryUnit)}`, { headers, cache: 'no-store' }),
         fetch('/api/tickets/coordinated?scope=unit', { headers, cache: 'no-store' })
       ]);
+      let nextUnitName = op.unitNameVi, loadedMy: StaffWorkTicket[] = [], nextA1: GenericGridRow[] = [], nextC1: GenericGridRow[] = [];
+      let nextProposed: ProposedCoordinatedTaskItem[] = [], nextRels: WorkRelationshipItem[] = [], nextAssign: CachedStaffPortalPayload['myAssignments'] = [];
       if (res.ok) {
         const json = await res.json();
-        setUnitNameVi(op.role === 'admin' ? op.unitNameVi : (json.unitNameVi || op.unitNameVi));
-        const loadedMy: StaffWorkTicket[] = json.myTickets || [], loadedUnit: StaffWorkTicket[] = json.unitTickets || [];
-        setMyTickets(loadedMy); setA1Missions(json.a1Missions || []); setC1Vtvls(json.c1Vtvls || []);
+        nextUnitName = op.role === 'admin' ? op.unitNameVi : (json.unitNameVi || op.unitNameVi);
+        loadedMy = json.myTickets || []; const loadedUnit: StaffWorkTicket[] = json.unitTickets || [];
+        nextA1 = json.a1Missions || []; nextC1 = json.c1Vtvls || [];
+        setUnitNameVi(nextUnitName); setMyTickets(loadedMy); setA1Missions(nextA1); setC1Vtvls(nextC1);
         const editId = isInitial && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('editId') : null;
         const foundEdit = editId ? (loadedMy.find((t) => t.id === editId) || loadedUnit.find((t) => t.id === editId)) : null;
         if (foundEdit) {
-          setEditingTicket(foundEdit);
-          setActiveTab('create');
+          setEditingTicket(foundEdit); setActiveTab('create');
           if (op.role === 'admin' && foundEdit.unitCode.toUpperCase() !== op.unitCode.toUpperCase()) {
             const uRes = await fetch(`/api/tickets?unitCode=${encodeURIComponent(foundEdit.unitCode)}`, { headers, cache: 'no-store' });
-            if (uRes.ok) {
-              const uJson = await uRes.json();
-              setA1Missions(uJson.a1Missions || []); setC1Vtvls(uJson.c1Vtvls || []);
-            }
+            if (uRes.ok) { const uJson = await uRes.json(); nextA1 = uJson.a1Missions || []; nextC1 = uJson.c1Vtvls || []; setA1Missions(nextA1); setC1Vtvls(nextC1); }
           }
         }
       }
       if (coordRes.ok) {
         const cJson = await coordRes.json();
-        setProposedItems(cJson.items || []);
-        setRelationships(cJson.relationships || []);
-        setMyVtvlAssignments(cJson.myAssignments || []);
+        nextProposed = cJson.items || []; nextRels = cJson.relationships || []; nextAssign = cJson.myAssignments || [];
+        setProposedItems(nextProposed); setRelationships(nextRels); setMyVtvlAssignments(nextAssign);
       }
+      if (res.ok) setSystemReadCache(cacheKey, { unitNameVi: nextUnitName, myTickets: loadedMy, a1Missions: nextA1, c1Vtvls: nextC1, proposedItems: nextProposed, relationships: nextRels, myAssignments: nextAssign });
     } finally {
       setLoading(false);
     }
@@ -153,7 +167,7 @@ export default function StaffWorkTicketsPage() {
     if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
     try {
       const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) });
-      if (res.ok) { loadData(session); return true; }
+      if (res.ok) { invalidateSystemReadCache(); loadData(session); return true; }
       const err = await readJsonSafe<{ error?: string }>(res);
       alert(err?.error || `Thao tác không thành công (HTTP ${res.status}).`);
       return false;
@@ -165,12 +179,9 @@ export default function StaffWorkTicketsPage() {
 
   const handleSubmitMyTicket = async (t: StaffWorkTicket, isResubmit: boolean) => {
     const missing: string[] = [];
-    if (!t.maNhiemVu) missing.push('Mã nhiệm vụ');
-    if (!t.tenCongViec?.trim()) missing.push('Tên công việc cụ thể');
-    if (!t.maVtvl) missing.push('Mã VTVL chính');
-    if (!t.sanPham?.trim()) missing.push('Sản phẩm đầu ra');
-    if (!t.chatLuong?.trim()) missing.push('Tiêu chuẩn chất lượng');
-    if (!t.canCu?.trim()) missing.push('Căn cứ pháp lý');
+    if (!t.maNhiemVu) missing.push('Mã nhiệm vụ'); if (!t.tenCongViec?.trim()) missing.push('Tên công việc cụ thể');
+    if (!t.maVtvl) missing.push('Mã VTVL chính'); if (!t.sanPham?.trim()) missing.push('Sản phẩm đầu ra');
+    if (!t.chatLuong?.trim()) missing.push('Tiêu chuẩn chất lượng'); if (!t.canCu?.trim()) missing.push('Căn cứ pháp lý');
     if (!t.soSpNam || Number(t.soSpNam) <= 0) missing.push('Số sản phẩm hoàn thành trong năm');
     if (!t.nguonSoLieu?.trim()) missing.push('Nguồn số liệu kiểm chứng');
     if (!t.phutThucTe || Number(t.phutThucTe) <= 0) missing.push('Thời gian thực tế (phút/SP)');
@@ -189,21 +200,12 @@ export default function StaffWorkTicketsPage() {
     const headers: Record<string, string> = { 'x-actor-email': session.email };
     if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
     const res = await fetch(`/api/tickets?id=${encodeURIComponent(ticket.id)}`, { method: 'DELETE', headers });
-    if (res.ok) { if (editingTicket?.id === ticket.id) setEditingTicket(null); loadData(session); }
+    if (res.ok) { if (editingTicket?.id === ticket.id) setEditingTicket(null); invalidateSystemReadCache(); loadData(session); }
   };
 
-  if (!session) {
-    return (
-      <div className="min-h-screen bg-[#f8fbff] p-3 sm:p-6">
-        <PageWorkspaceSkeleton statusText="Đang tải không gian phiếu công việc cá nhân..." />
-      </div>
-    );
-  }
+  if (!session) return <div className="min-h-screen bg-[#f8fbff] p-3 sm:p-6"><PageWorkspaceSkeleton statusText="Đang tải không gian phiếu công việc cá nhân..." /></div>;
 
-  const isTicketInputLocked = Boolean(
-    session.role !== 'admin' &&
-    (isSystemReadOnly || (session.role === 'staff' && systemLocks.ticketInput.staff) || (session.role === 'unit_leader' && systemLocks.ticketInput.unit_leader))
-  );
+  const isTicketInputLocked = Boolean(session.role !== 'admin' && (isSystemReadOnly || (session.role === 'staff' && systemLocks.ticketInput.staff) || (session.role === 'unit_leader' && systemLocks.ticketInput.unit_leader)));
 
   return (
     <div className="min-h-screen bg-[#f8fbff] text-[#004776] p-3 sm:p-6 print:p-0 print:m-0 print:bg-white print:min-h-0">
@@ -251,6 +253,7 @@ export default function StaffWorkTicketsPage() {
                   pickedVtvl={pickedVtvl} a1Missions={a1Missions} c1Vtvls={c1Vtvls}
                   onActiveVtvlChange={setActiveVtvlCode} onCancelEdit={() => setEditingTicket(null)}
                   onSaved={(st?: StaffWorkTicket) => {
+                    invalidateSystemReadCache();
                     if (st) {
                       setMyTickets((p) => p.some((t) => t.id === st.id) ? p.map((t) => t.id === st.id ? st : t) : [st, ...p]);
                       setEditingTicket((prev) => (prev && prev.id === st.id ? st : prev));
@@ -284,11 +287,9 @@ export default function StaffWorkTicketsPage() {
         {activeTab === 'relationships' && <div className="print:hidden"><WorkRelationshipsTab relationships={relationships} unitCode={session.unitCode} userRole={session.role || 'staff'} selectedVtvl={activeVtvlCode} loading={loading} onRefresh={() => loadData(session)} /></div>}
       </div>
 
-      <StaffTicketDetailModal
-        ticket={detailTicket} unitNameVi={unitNameVi} currentUserRole={session.role} currentUserEmail={session.email} onClose={() => setDetailTicket(null)}
-      />
+      <StaffTicketDetailModal ticket={detailTicket} unitNameVi={unitNameVi} currentUserRole={session.role} currentUserEmail={session.email} onClose={() => setDetailTicket(null)} />
       <StaffTicketPrintModal ticket={printTicket} unitNameVi={unitNameVi} onClose={() => setPrintTicket(null)} />
-      <CoordinatedTaskModal ticket={coordTicket} onClose={() => setCoordTicket(null)} onSaved={() => loadData(session)} />
+      <CoordinatedTaskModal ticket={coordTicket} onClose={() => setCoordTicket(null)} onSaved={() => { invalidateSystemReadCache(); loadData(session); }} />
     </div>
   );
 }

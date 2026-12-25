@@ -6,20 +6,32 @@ import { UnitSummaryRow } from '@/components/overview/UnitMonitoringTypes';
 import { SubmissionHistoryEntry } from '@/services/workbooks/workbook-history-service';
 import { getCanonicalWorkbookId } from '@/services/context/workbook-context';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
+import { getSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
 
 interface UnitReviewStatusWidgetProps {
   unitCode: string;
 }
 
 export function UnitReviewStatusWidget({ unitCode }: UnitReviewStatusWidgetProps) {
-  const [summary, setSummary] = useState<UnitSummaryRow | null>(null);
-  const [logs, setLogs] = useState<SubmissionHistoryEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cleanUnit = (unitCode || '').trim().toUpperCase();
+  const cacheKey = `wb-review-status:${cleanUnit}`;
+  const initCache = cleanUnit ? getSystemReadCache<{ summary: UnitSummaryRow | null; logs: SubmissionHistoryEntry[] }>(cacheKey, 90_000) : null;
+  const [summary, setSummary] = useState<UnitSummaryRow | null>(() => initCache?.summary || null);
+  const [logs, setLogs] = useState<SubmissionHistoryEntry[]>(() => initCache?.logs || []);
+  const [loading, setLoading] = useState(() => !initCache);
 
   const loadStatus = useCallback(async () => {
     const clean = (unitCode || '').trim().toUpperCase();
     if (!clean) return;
-    setLoading(true);
+    const key = `wb-review-status:${clean}`;
+    const hit = getSystemReadCache<{ summary: UnitSummaryRow | null; logs: SubmissionHistoryEntry[] }>(key, 90_000);
+    if (hit) {
+      setSummary(hit.summary);
+      setLogs(hit.logs);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const op = getCurrentOperatorSession();
       const headers: Record<string, string> = {};
@@ -32,8 +44,11 @@ export function UnitReviewStatusWidget({ unitCode }: UnitReviewStatusWidgetProps
       });
       if (!res.ok) return;
       const json = await res.json();
-      if (json?.unitSummary) setSummary(json.unitSummary);
-      if (Array.isArray(json?.reviewMeta?.submissionLogs)) setLogs(json.reviewMeta.submissionLogs);
+      const nextSummary = json?.unitSummary || null;
+      const nextLogs = Array.isArray(json?.reviewMeta?.submissionLogs) ? json.reviewMeta.submissionLogs : [];
+      if (nextSummary) setSummary(nextSummary);
+      setLogs(nextLogs);
+      setSystemReadCache(key, { summary: nextSummary, logs: nextLogs });
     } catch {
       // ignore network error
     } finally {

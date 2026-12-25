@@ -10,6 +10,7 @@ import { getCanonicalWorkbookId } from '@/services/context/workbook-context';
 import { TableRowsSkeleton } from '@/components/ui/Skeleton';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
 import { SchoolMasterExportBar } from '@/components/admin/SchoolMasterExportBar';
+import { getSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
 
 interface TcnsReviewListPanelProps {
   onSelectUnit: (unitCode: string, workbookId: string) => void;
@@ -40,8 +41,9 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) {
-  const [units, setUnits] = useState<UnitSummaryRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initMonitor = getSystemReadCache<{ unitSummaries?: UnitSummaryRow[] }>('unit-monitor:ALL:false', 90_000);
+  const [units, setUnits] = useState<UnitSummaryRow[]>(() => initMonitor?.unitSummaries || []);
+  const [loading, setLoading] = useState(() => !initMonitor?.unitSummaries);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState('ALL');
@@ -49,8 +51,14 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
   const [reviewerFilter, setReviewerFilter] = useState('ALL');
   const [onlyErrors, setOnlyErrors] = useState(false);
 
-  const loadUnits = useCallback(async () => {
-    setLoading(true);
+  const loadUnits = useCallback(async (forceSpinner = false) => {
+    const cached = !forceSpinner ? getSystemReadCache<{ unitSummaries?: UnitSummaryRow[] }>('unit-monitor:ALL:false', 90_000) : null;
+    if (cached?.unitSummaries) {
+      setUnits(cached.unitSummaries);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await fetch('/api/admin/unit-monitor', { headers: buildAdminHeaders(), cache: 'no-store' });
@@ -59,7 +67,11 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
         setError(json.error || 'Không thể tải danh sách hồ sơ đơn vị để thẩm định.');
         return;
       }
-      setUnits(Array.isArray(json.unitSummaries) ? json.unitSummaries : []);
+      const nextUnits: UnitSummaryRow[] = Array.isArray(json.unitSummaries) ? json.unitSummaries : [];
+      setUnits(nextUnits);
+      setSystemReadCache('unit-monitor:ALL:false', {
+        totals: json.totals, unitSummaries: nextUnits, tickets: json.tickets || [], history: json.history || []
+      });
     } catch {
       setError('Lỗi kết nối khi tải danh sách hồ sơ thẩm định.');
     } finally {
@@ -198,7 +210,7 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
           <input type="checkbox" checked={onlyErrors} onChange={(e) => setOnlyErrors(e.target.checked)} className="accent-[#006cee]" />
           <span>Chỉ đơn vị có lỗi ({countWithErr})</span>
         </label>
-        <button type="button" onClick={() => void loadUnits()} disabled={loading} className="inline-flex items-center gap-1 h-9 px-3 rounded-[8px] border border-[#cbd5e1] bg-white hover:bg-[#f8fafc] text-xs font-semibold text-[#004776] cursor-pointer">
+        <button type="button" onClick={() => void loadUnits(true)} disabled={loading} className="inline-flex items-center gap-1 h-9 px-3 rounded-[8px] border border-[#cbd5e1] bg-white hover:bg-[#f8fafc] text-xs font-semibold text-[#004776] cursor-pointer">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /><span>Làm mới</span>
         </button>
       </div>
@@ -208,7 +220,7 @@ export function TcnsReviewListPanel({ onSelectUnit }: TcnsReviewListPanelProps) 
       ) : error ? (
         <div className="p-4 rounded-[10px] bg-[#fdeceb] border border-[#f8b4af] flex items-center justify-between gap-2 text-xs text-[#b42318]">
           <span>{error}</span>
-          <button type="button" onClick={() => void loadUnits()} className="h-8 px-3 rounded-[8px] bg-white border border-[#f8b4af] font-semibold cursor-pointer">Thử lại</button>
+          <button type="button" onClick={() => void loadUnits(true)} className="h-8 px-3 rounded-[8px] bg-white border border-[#f8b4af] font-semibold cursor-pointer">Thử lại</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-8 text-center text-xs text-[#476885]">Không có hồ sơ đơn vị nào khớp bộ lọc.</div>

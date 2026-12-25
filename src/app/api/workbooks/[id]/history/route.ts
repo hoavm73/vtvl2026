@@ -57,20 +57,18 @@ export async function GET(req: Request, context: RouteContext) {
       return NextResponse.json({ error: 'Không có quyền xem lịch sử hồ sơ đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
     }
 
-    const key = buildScopedCacheKey('wb-history', { unitCode: requestedUnit || caller.unitCode, workbookId: id, role: caller.role });
-    const payload = await cacheGetOrSet(key, ['audit-history', 'review-submission', 'workbooks', 'tickets'], 3000, async () => {
+    const targetUnit = requestedUnit || caller.unitCode;
+    const key = buildScopedCacheKey('wb-history', { unitCode: targetUnit, workbookId: id });
+    const payload = await cacheGetOrSet(key, ['audit-history', 'review-submission', 'workbooks', 'tickets'], 45000, async () => {
       await Promise.all([
-        syncServerWorkbooksFromSupabase(true).catch(() => {}),
+        syncServerWorkbooksFromSupabase(false, targetUnit).catch(() => {}),
         syncAuditLogsFromSupabase(300).catch(() => {}),
         syncAccountsFromSupabase().catch(() => {})
       ]);
       let wb = getWorkbookById(id);
       if (!wb && requestedUnit) wb = getOrCreateWorkbook(requestedUnit, '01/10/2025–30/9/2026', caller.email);
       if (!wb) return null;
-      await Promise.all([
-        syncTicketsFromSupabase(wb.unitId).catch(() => {}),
-        syncAuditLogsFromSupabase(300).catch(() => {})
-      ]);
+      await syncTicketsFromSupabase(wb.unitId).catch(() => {});
 
       const revMap = new Map<number, ServerRevision>();
       for (const r of wb.revisions || []) revMap.set(r.revision, r);

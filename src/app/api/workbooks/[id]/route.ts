@@ -76,7 +76,7 @@ export async function GET(req: Request, context: RouteContext) {
     const projectedWorkbook = await cacheGetOrSet(
       `wb:proj:|u:${unitUpper}|r:${workbook.currentRevision}`,
       ['workbooks', 'tickets'],
-      10000,
+      45000,
       async () => {
         const delta = await syncPendingApprovedTicketsDelta(unitUpper, workbook.data, loadTickets()).catch(() => null);
         if (delta && delta.orphanIds.length === 0) {

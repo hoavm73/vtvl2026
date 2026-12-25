@@ -24,6 +24,7 @@ import { useUnitA1Missions } from '@/components/staff-portal/useUnitA1Missions';
 import { saveMissionTaskOrder } from '@/services/tickets/ticket-reorder-client';
 import { runBatchApproveRequest, runBatchDeleteRequest } from '@/services/tickets/ticket-batch-client';
 import { useSystemReadOnly } from '@/services/context/use-system-readonly';
+import { getSystemReadCache, invalidateSystemReadCache, setSystemReadCache } from '@/services/query/system-read-cache';
 export default function UnitTicketsManagementPage() {
   const router = useRouter();
   const [session, setSession] = useState<OperatorSession | null>(null);
@@ -56,24 +57,33 @@ export default function UnitTicketsManagementPage() {
   }, []);
   const loadAdminUnitCounts = useCallback(async (op: OperatorSession) => {
     if (op.role !== 'admin') return;
+    const cachedCounts = getSystemReadCache<{ unitCounts: Record<string, number>; totalCount: number }>('tickets-counts', 90_000);
+    if (cachedCounts) {
+      setServerUnitCounts(cachedCounts.unitCounts);
+      setServerTotalCount(cachedCounts.totalCount);
+    }
     try {
       const res = await fetch('/api/tickets?countsOnly=1', { headers: await resolveAuthHeaders(op), cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
       if (json.unitCounts && typeof json.unitCounts === 'object') setServerUnitCounts(json.unitCounts);
       if (typeof json.totalCount === 'number') setServerTotalCount(json.totalCount);
+      if (json.unitCounts && typeof json.totalCount === 'number') setSystemReadCache('tickets-counts', { unitCounts: json.unitCounts, totalCount: json.totalCount });
     } catch { /* bỏ qua lỗi mạng khi đếm tổng */ }
   }, [resolveAuthHeaders]);
 
   const loadTicketsData = useCallback(async (op: OperatorSession, showSpinner = false, unitOverride?: string) => {
     const seq = ++loadSeqRef.current;
-    if (showSpinner) setLoading(true);
+    const targetUnit = op.role === 'admin' ? (unitOverride || selectedUnitRef.current || op.unitCode || 'ALL') : op.unitCode;
+    const cacheKey = `tickets-mgmt:${op.role}:${targetUnit.toUpperCase()}`;
+    const cachedList = getSystemReadCache<StaffWorkTicket[]>(cacheKey, 90_000);
+    if (cachedList) { setTickets(cachedList); setLoading(false); }
+    else if (showSpinner) setLoading(true);
     try {
-      const targetUnit = op.role === 'admin' ? (unitOverride || selectedUnitRef.current || op.unitCode || 'ALL') : op.unitCode;
       const res = await fetch(`/api/tickets?email=${encodeURIComponent(op.email)}&unitCode=${encodeURIComponent(targetUnit)}`, { headers: await resolveAuthHeaders(op), cache: 'no-store' });
       if (res.ok && seq === loadSeqRef.current) {
         const list: StaffWorkTicket[] = (await res.json()).unitTickets || [];
-        setTickets(list);
+        setTickets(setSystemReadCache(cacheKey, list));
         if (op.role === 'admin' && targetUnit !== 'ALL') setServerUnitCounts((prev) => ({ ...prev, [targetUnit.toUpperCase()]: list.length }));
       }
     } finally {
@@ -157,7 +167,7 @@ export default function UnitTicketsManagementPage() {
     const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await resolveAuthHeaders(session)) };
     try {
       const res = await fetchWithRetry('/api/tickets', { method: 'PATCH', headers, body: JSON.stringify(payload) }, 2, 30000);
-      if (res.ok) { loadTicketsData(session, false); return true; }
+      if (res.ok) { invalidateSystemReadCache(); loadTicketsData(session, false); return true; }
       const err = await readJsonSafe<{ error?: string }>(res);
       alert(err?.error || `Thao tác xử lý phiếu không thành công (HTTP ${res.status}).`);
       return false;
@@ -168,23 +178,20 @@ export default function UnitTicketsManagementPage() {
   };
 
   const handleApprove = async (t: StaffWorkTicket) => {
-    if (!session) return;
-    if (!window.confirm(`Xác nhận phê duyệt phiếu [${t.maCongViec} - ${t.tenCongViec}] của đơn vị [${t.unitCode}] và tự động đưa vào Biểu A2 & B1?`)) return;
+    if (!session || !window.confirm(`Xác nhận phê duyệt phiếu [${t.maCongViec} - ${t.tenCongViec}] của đơn vị [${t.unitCode}] và tự động đưa vào Biểu A2 & B1?`)) return;
     await sendPatchAction({ ticketId: t.id, action: 'approve', unitCode: t.unitCode });
   };
 
   const handleBatchApprove = async (targetTickets: StaffWorkTicket[]) => {
     if (!session || targetTickets.length === 0) return;
     await runBatchApproveRequest(targetTickets, await resolveAuthHeaders(session), async () => {
-      await loadTicketsData(session, true);
-      if (isAdmin) await loadAdminUnitCounts(session);
+      invalidateSystemReadCache(); await loadTicketsData(session, true); if (isAdmin) await loadAdminUnitCounts(session);
     });
   };
   const handleBatchDelete = async (targetTickets: StaffWorkTicket[]) => {
     if (!session || targetTickets.length === 0) return;
     await runBatchDeleteRequest(targetTickets, await resolveAuthHeaders(session), async () => {
-      await loadTicketsData(session, true);
-      if (isAdmin) await loadAdminUnitCounts(session);
+      invalidateSystemReadCache(); await loadTicketsData(session, true); if (isAdmin) await loadAdminUnitCounts(session);
     });
   };
 
@@ -203,7 +210,7 @@ export default function UnitTicketsManagementPage() {
     if (toCanonicalStatus(t.status) === 'draft') {
       if (!session || !window.confirm(`Xác nhận xóa vĩnh viễn phiếu nháp [${t.maCongViec} - ${t.tenCongViec}] của ${t.ownerName || t.ownerEmail}?`)) return;
       const res = await fetch(`/api/tickets?id=${encodeURIComponent(t.id)}`, { method: 'DELETE', headers: await resolveAuthHeaders(session) });
-      if (res.ok) { loadTicketsData(session, false); return; }
+      if (res.ok) { invalidateSystemReadCache(); loadTicketsData(session, false); return; }
       const err = await readJsonSafe<{ error?: string }>(res);
       alert(err?.error || `Không thể xóa phiếu nháp (HTTP ${res.status}).`);
       return;
@@ -211,13 +218,7 @@ export default function UnitTicketsManagementPage() {
     handleRevisionSubmit(t, 'cancel_ticket');
   };
 
-  if (!session) {
-    return (
-      <div className="min-h-screen bg-[#f8fbff] p-3 sm:p-6">
-        <PageWorkspaceSkeleton statusText="Đang tải không gian quản lý phiếu đơn vị..." />
-      </div>
-    );
-  }
+  if (!session) return <div className="min-h-screen bg-[#f8fbff] p-3 sm:p-6"><PageWorkspaceSkeleton statusText="Đang tải không gian quản lý phiếu đơn vị..." /></div>;
 
   return (
     <div className="min-h-screen bg-[#f8fbff] text-[#004776] p-3 sm:p-6 print:p-0 print:m-0 print:bg-white print:min-h-0">
@@ -276,12 +277,12 @@ export default function UnitTicketsManagementPage() {
       <StaffTicketPrintModal ticket={printTicket} unitNameVi={printTicket ? findHcmuteUnit(printTicket.unitCode).nameVi : session.unitNameVi} onClose={() => setPrintTicket(null)} />
       {moderationModal && <StaffTicketRevisionModal key={`${moderationModal.ticket.id}-${moderationModal.mode}-${moderationModal.seq}`} ticket={moderationModal.ticket} mode={moderationModal.mode} onClose={() => setModerationModal(null)} onSubmit={handleModerationSubmit} />}
       <StaffTicketMergePreviewModal ticket={mergeTicket} onClose={() => setMergeTicket(null)} onConfirmMerge={handleMergeSubmit} />
-      {adjustTicket && <LeaderAdjustTicketModal key={adjustTicket.id} ticket={adjustTicket} authHeaders={authHeaders} onClose={() => setAdjustTicket(null)} onSaved={() => loadTicketsData(session, false, selectedUnit)} />}
-      {isAdmin && transferTicket && <TransferTicketUnitModal key={transferTicket.id} ticket={transferTicket} authHeaders={authHeaders} onClose={() => setTransferTicket(null)} onTransferred={() => { loadTicketsData(session, false, selectedUnit); loadAdminUnitCounts(session); }} />}
+      {adjustTicket && <LeaderAdjustTicketModal key={adjustTicket.id} ticket={adjustTicket} authHeaders={authHeaders} onClose={() => setAdjustTicket(null)} onSaved={() => { invalidateSystemReadCache(); loadTicketsData(session, false, selectedUnit); }} />}
+      {isAdmin && transferTicket && <TransferTicketUnitModal key={transferTicket.id} ticket={transferTicket} authHeaders={authHeaders} onClose={() => setTransferTicket(null)} onTransferred={() => { invalidateSystemReadCache(); loadTicketsData(session, false, selectedUnit); loadAdminUnitCounts(session); }} />}
       {isAdmin && (
         <AdminA2TicketImportModal
           isOpen={showBulkImport} defaultUnitCode={selectedUnit} allTickets={tickets} authHeaders={authHeaders}
-          onClose={() => setShowBulkImport(false)} onImported={() => loadTicketsData(session, false)}
+          onClose={() => setShowBulkImport(false)} onImported={() => { invalidateSystemReadCache(); loadTicketsData(session, false); }}
         />
       )}
     </div>

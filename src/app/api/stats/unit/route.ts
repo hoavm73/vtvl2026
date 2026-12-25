@@ -19,14 +19,14 @@ export async function GET(req: NextRequest) {
   if (rateErr) return rateErr;
 
   const reqUnit = (req.nextUrl.searchParams.get('unitCode') || '').trim().toUpperCase();
-  const targetCode = caller.isAdmin && reqUnit && reqUnit !== 'ALL' ? findHcmuteUnit(reqUnit).code : caller.unitCode;
+  const targetCode = (caller.isAdmin || caller.isBgh) && reqUnit && reqUnit !== 'ALL' ? findHcmuteUnit(reqUnit).code : caller.unitCode;
   const unit = findHcmuteUnit(targetCode);
 
   try {
     const payload = await cacheGetOrSet(
       `stats:unit-dashboard:${unit.code.toUpperCase()}`,
       ['workbooks', 'tickets', 'overview-stats'],
-      10000,
+      45000,
       async () => {
         await syncServerWorkbooksFromSupabase(false, unit.code);
         const wb = getWorkbookForUnitReadOnly(unit.code);

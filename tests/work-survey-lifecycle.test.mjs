@@ -294,6 +294,7 @@ runTest('Ca 11: Tách rõ 4 tab cá nhân tại /phieu-cong-viec và 3 tab duy�
 runTest('Ca 12: Banner Tổng quan VTVL dùng đúng ảnh cổng gốc, màu #004776/#D6EAF7, phân quyền nút và tab gọn chuẩn', () => {
   const bannerCode = fs.readFileSync(path.join(root, 'src/components/overview/OverviewWelcomeBanner.tsx'), 'utf8');
   const homeCode = fs.readFileSync(path.join(root, 'src/app/page.tsx'), 'utf8');
+  const tabsCode = fs.readFileSync(path.join(root, 'src/components/overview/OverviewModeTabs.tsx'), 'utf8');
 
   assert.ok(bannerCode.includes('Đề án vị trí việc làm 2026–2030'), 'Banner có dòng Đề án vị trí việc làm 2026–2030');
   assert.ok(bannerCode.includes('Hệ thống Vị trí việc làm 360'), 'Banner có tiêu đề Hệ thống Vị trí việc làm 360');
@@ -319,7 +320,7 @@ runTest('Ca 12: Banner Tổng quan VTVL dùng đúng ảnh cổng gốc, màu #0
     'Banner giữ nguyên phân quyền hiển thị 3 nút cho Admin/Lãnh đạo/Cán bộ'
   );
   assert.ok(
-    homeCode.includes('Tổng quan toàn trường') && homeCode.includes('Theo dõi đơn vị') && homeCode.includes('role="tablist"'),
+    homeCode.includes('OverviewModeTabs') && tabsCode.includes('Tổng quan toàn trường') && tabsCode.includes('Theo dõi đơn vị') && tabsCode.includes('role="tablist"'),
     'Trang chủ giữ đủ 2 tab Tổng quan toàn trường và Theo dõi đơn vị với role="tablist"'
   );
 });

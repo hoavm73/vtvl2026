@@ -45,6 +45,7 @@ import { NextRequest } from 'next/server';
 import { GET as getTickets, POST as postTicket, PATCH as patchTicket, DELETE as deleteTicket } from '@/app/api/tickets/route';
 import { GET as getWorkbookById, PUT as putWorkbook } from '@/app/api/workbooks/[id]/route';
 import { GET as getAdminAccounts, POST as postAdminAccount, PATCH as patchAdminAccount, DELETE as deleteAdminAccount } from '@/app/api/admin/accounts/route';
+import { GET as getAdminAnalytics } from '@/app/api/admin/analytics/route';
 import { POST as postAdminUnits } from '@/app/api/admin/units/route';
 import { generateUserSessionToken, verifyUserSessionToken } from '@/services/storage/server-auth-guard';
 import { verifyAdminToken, normalizeTokenExpirationMs } from '@/services/storage/server-admin-auth';
@@ -489,6 +490,38 @@ async function main() {
     assert.ok(sql.includes('REVOKE UPDATE, DELETE ON public.work_survey_versions FROM authenticated, anon;'), 'Phải REVOKE UPDATE, DELETE trên work_survey_versions');
     assert.ok(sql.includes('REVOKE UPDATE, DELETE ON public.work_survey_status_history FROM authenticated, anon;'), 'Phải REVOKE UPDATE, DELETE trên work_survey_status_history');
     assert.ok(sql.includes('REVOKE UPDATE, DELETE ON public.audit_logs FROM authenticated, anon;'), 'Phải REVOKE UPDATE, DELETE trên audit_logs');
+  });
+
+  // RBAC-09: Vai trò Ban Giám hiệu (bgh) — 4 email chính thức, đọc toàn trường (analytics/tickets/workbooks) nhưng chặn 403 mọi API ghi/quản trị
+  await runTest('RBAC-09', 'Vai trò Ban Giám hiệu (bgh): 4 email chuyển thẳng sang bgh, xem được dữ liệu toàn trường và bị chặn 403 mọi thao tác ghi/quản trị', async () => {
+    const allAccs = getAllUserAccounts();
+    for (const bghEmail of ['hientt@hcmute.edu.vn', 'haiqt@hcmute.edu.vn', 'gianglh@hcmute.edu.vn', 'chdthanh@hcmute.edu.vn']) {
+      const found = allAccs.find((a) => a.email === bghEmail);
+      assert.ok(found && found.role === 'bgh' && found.unitCode === 'BGH', \`\${bghEmail} phải có role=bgh và unitCode=BGH\`);
+    }
+    const tokenBgh = generateUserSessionToken({ email: 'hientt@hcmute.edu.vn', role: 'bgh', unitCode: 'BGH' });
+    const bghHeaders = { authorization: \`Bearer \${tokenBgh}\`, 'content-type': 'application/json' };
+
+    const resAnalytics = await getAdminAnalytics(new NextRequest('http://localhost:3360/api/admin/analytics', { headers: bghHeaders }));
+    assert.strictEqual(resAnalytics.status, 200, 'BGH phải xem được /api/admin/analytics');
+
+    const resTicketsSdh = await getTickets(new NextRequest('http://localhost:3360/api/tickets?unitCode=SDH', { headers: bghHeaders }));
+    assert.strictEqual(resTicketsSdh.status, 200, 'BGH phải xem được phiếu công việc của đơn vị bất kỳ (chỉ đọc)');
+
+    const resWbSdh = await getWorkbookById(new NextRequest('http://localhost:3360/api/workbooks/wb_SDH', { headers: bghHeaders }), { params: Promise.resolve({ id: 'wb_SDH' }) });
+    assert.strictEqual(resWbSdh.status, 200, 'BGH phải đọc được workbook đơn vị để vẽ Sơ đồ VTVL');
+
+    const resPostTicket = await postTicket(new NextRequest('http://localhost:3360/api/tickets', { method: 'POST', headers: bghHeaders, body: JSON.stringify({ maNhiemVu: 'SDH.NV01', tenCongViec: 'Test', maVtvl: 'SDH.CM76' }) }));
+    assert.strictEqual(resPostTicket.status, 403, 'BGH bị chặn 403 khi tạo phiếu');
+
+    const resPatchTicket = await patchTicket(new NextRequest('http://localhost:3360/api/tickets', { method: 'PATCH', headers: bghHeaders, body: JSON.stringify({ ticketId: 'any', action: 'approve', unitCode: 'SDH' }) }));
+    assert.strictEqual(resPatchTicket.status, 403, 'BGH bị chặn 403 khi duyệt phiếu');
+
+    const resPutWb = await putWorkbook(new NextRequest('http://localhost:3360/api/workbooks/wb_SDH', { method: 'PUT', headers: bghHeaders, body: JSON.stringify({ data: {} }) }), { params: Promise.resolve({ id: 'wb_SDH' }) });
+    assert.strictEqual(resPutWb.status, 403, 'BGH bị chặn 403 khi lưu bảng tính');
+
+    const resAdminAccs = await getAdminAccounts(new NextRequest('http://localhost:3360/api/admin/accounts', { headers: bghHeaders }));
+    assert.strictEqual(resAdminAccs.status, 403, 'BGH bị chặn 403 khi truy cập quản trị tài khoản');
   });
 
   console.log('----------------------------------------------------------------');

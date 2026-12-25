@@ -18,7 +18,7 @@ import { applyQuickFixToLiveWorkbook, runLiveWorkbookAudit } from '@/services/ra
 
 interface UnitWorkbookCheckPanelProps {
   unitCode: string; workbookId?: string; revision?: number; mode?: 'unit' | 'tcns';
-  userRole?: 'admin' | 'unit_leader' | 'staff'; reviewStatusLabel?: string; isSubmissionLocked?: boolean;
+  userRole?: 'admin' | 'bgh' | 'unit_leader' | 'staff'; reviewStatusLabel?: string; isSubmissionLocked?: boolean;
   onSubmittedToTcns?: () => void; onAuditCompleted?: (report: AuditReportResult) => void; onRevisionSynced?: (revision: number) => void;
 }
 

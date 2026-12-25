@@ -48,10 +48,10 @@ export function AdminAccountRow({
 }: AdminAccountRowProps) {
   const isLeader = currentUserRole === 'unit_leader';
   const isRootAdmin = acc.email === 'tcns@hcmute.edu.vn';
-  const cannotEdit = isRootAdmin || (isLeader && acc.role === 'admin');
+  const cannotEdit = isRootAdmin || (isLeader && (acc.role === 'admin' || acc.role === 'bgh'));
 
   const availableRoles = isLeader
-    ? ROLE_OPTIONS.filter((r) => r.value !== 'admin')
+    ? ROLE_OPTIONS.filter((r) => r.value !== 'admin' && r.value !== 'bgh')
     : ROLE_OPTIONS;
   const rowUnitOptions = acc.unitCode === 'BGH' && !unitOptions.some((o) => o.value === 'BGH')
     ? [{ value: 'BGH', label: '[BGH] Ban Giám hiệu' }, ...unitOptions]

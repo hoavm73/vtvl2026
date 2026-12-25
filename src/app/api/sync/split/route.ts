@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json({ error: 'Cán bộ – Giảng viên không có quyền ghi đè bảng đồng bộ đơn vị.', code: 'FORBIDDEN_VIEWER_WRITE' }, { status: 403 });
   }
   const roErr = await checkGlobalReadOnly(caller);

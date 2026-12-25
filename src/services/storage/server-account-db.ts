@@ -58,13 +58,13 @@ export async function fetchAccountsFromSupabase(): Promise<DbAccountRow[] | null
     });
     return rows.map((r) => {
       const email = normalizeEmail(r.email);
-      const isBgh = BGH_ACCOUNT_EMAILS.has(email) || (r.unit_name_vi || '').trim().toLowerCase() === 'ban giám hiệu' || (r.unit_code || '').trim().toUpperCase() === 'BGH';
+      const isBgh = r.role === 'bgh' || BGH_ACCOUNT_EMAILS.has(email) || (r.unit_name_vi || '').trim().toLowerCase() === 'ban giám hiệu' || (r.unit_code || '').trim().toUpperCase() === 'BGH';
       return {
         email: r.email,
         unit_code: isBgh ? 'BGH' : r.unit_code,
         unit_name_vi: isBgh ? 'Ban Giám hiệu' : r.unit_name_vi,
         display_name: r.display_name,
-        role: r.role,
+        role: BGH_ACCOUNT_EMAILS.has(email) && r.role === 'admin' ? 'bgh' : r.role,
         title: r.title,
         auth_provider: r.auth_provider,
         avatar_url: r.avatar_url,
@@ -89,11 +89,11 @@ export async function persistAccountToSupabase(a: UserAccountRecord): Promise<bo
   if (!assertAccountDbConfigured('persistAccount')) return false;
 
   const normEmail = normalizeEmail(a.email);
-  const isBgh = BGH_ACCOUNT_EMAILS.has(normEmail) || (a.unitCode || '').trim().toUpperCase() === 'BGH';
+  const isBghUnit = BGH_ACCOUNT_EMAILS.has(normEmail) || (a.unitCode || '').trim().toUpperCase() === 'BGH';
   const data = {
     email: normEmail,
-    unit_code: isBgh ? 'TCNS' : a.unitCode,
-    unit_name_vi: a.unitNameVi || (isBgh ? 'Ban Giám hiệu' : findHcmuteUnit(a.unitCode).nameVi),
+    unit_code: isBghUnit ? 'TCNS' : a.unitCode,
+    unit_name_vi: a.unitNameVi || (isBghUnit || a.role === 'bgh' ? 'Ban Giám hiệu' : findHcmuteUnit(a.unitCode).nameVi),
     display_name: a.displayName,
     role: a.role,
     title: a.title,

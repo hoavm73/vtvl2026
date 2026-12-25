@@ -13,7 +13,7 @@ import {
 import { getAuthSecret } from '@/services/storage/account-crypto';
 import { generateUserSessionToken } from '@/services/storage/server-auth-guard';
 import { normalizeEmail } from '@/services/storage/server-workbook-store';
-import { findHcmuteUnit } from '@/configs/hcmute-units';
+import { findHcmuteUnit, BGH_ACCOUNT_EMAILS } from '@/configs/hcmute-units';
 import { recordAuthAuditEvent } from '@/services/storage/server-audit-store';
 
 try {
@@ -34,8 +34,9 @@ export function isGoogleOAuthConfigured(): boolean {
   return Boolean((process.env.GOOGLE_CLIENT_ID || '').trim() && (process.env.GOOGLE_CLIENT_SECRET || '').trim());
 }
 
-function normalizeRole(role?: string | null, isTcnsAdmin = false): UserRole {
-  if (isTcnsAdmin || role === 'admin') return 'admin';
+function normalizeRole(role?: string | null, isTcnsAdmin = false, isBghEmail = false): UserRole {
+  if (isTcnsAdmin || (!isBghEmail && role === 'admin')) return 'admin';
+  if (isBghEmail || role === 'bgh') return 'bgh';
   if (role === 'unit_leader') return 'unit_leader';
   return 'staff';
 }
@@ -93,17 +94,18 @@ export function getAuthOptions(): NextAuthOptions {
       }
 
       const isTcns = email === 'tcns@hcmute.edu.vn';
-      const unitCode = (isTcns ? 'TCNS' : existing?.unitCode || 'CNTT').toUpperCase();
-      const role = normalizeRole(existing?.role, isTcns);
+      const isBgh = BGH_ACCOUNT_EMAILS.has(email);
+      const unitCode = (isTcns ? 'TCNS' : isBgh ? 'BGH' : existing?.unitCode || 'CNTT').toUpperCase();
+      const role = normalizeRole(existing?.role, isTcns, isBgh);
       await upsertUserAccount({
         email,
         displayName: user.name || existing?.displayName || email.split('@')[0],
         unitCode,
-        title: isTcns ? 'Phòng Tổ chức – Nhân sự' : existing?.title || 'Cán bộ – Giảng viên',
+        title: isTcns ? 'Phòng Tổ chức – Nhân sự' : isBgh ? 'Ban Giám hiệu' : existing?.title || 'Cán bộ – Giảng viên',
         role,
         authProvider: 'google',
         avatarUrl: user.image || existing?.avatarUrl || '',
-        hasSelectedUnit: isTcns ? true : Boolean(existing?.hasSelectedUnit)
+        hasSelectedUnit: isTcns || isBgh ? true : Boolean(existing?.hasSelectedUnit)
       });
 
       await recordAuthAuditEvent({
@@ -125,14 +127,15 @@ export function getAuthOptions(): NextAuthOptions {
       await syncAccountsFromSupabase();
       const acc = getUserAccountByEmail(email);
       const isTcns = email === 'tcns@hcmute.edu.vn';
-      const role = normalizeRole(acc?.role, isTcns);
-      const unitCode = (isTcns ? 'TCNS' : acc?.unitCode || 'CNTT').toUpperCase();
+      const isBgh = BGH_ACCOUNT_EMAILS.has(email);
+      const role = normalizeRole(acc?.role, isTcns, isBgh);
+      const unitCode = (isTcns ? 'TCNS' : isBgh ? 'BGH' : acc?.unitCode || 'CNTT').toUpperCase();
 
       token.email = email;
       token.role = role;
       token.unitCode = unitCode;
-      token.title = acc?.title || (isTcns ? 'Phòng Tổ chức – Nhân sự' : 'Cán bộ – Giảng viên');
-      token.hasSelectedUnit = isTcns ? true : Boolean(acc?.hasSelectedUnit);
+      token.title = acc?.title || (isTcns ? 'Phòng Tổ chức – Nhân sự' : isBgh ? 'Ban Giám hiệu' : 'Cán bộ – Giảng viên');
+      token.hasSelectedUnit = isTcns || isBgh ? true : Boolean(acc?.hasSelectedUnit);
       if (user?.image) token.picture = user.image;
       token.sessionToken = generateUserSessionToken({ email, role, unitCode, ttlHours: 24 });
       return token;

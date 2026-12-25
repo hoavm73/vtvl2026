@@ -13,7 +13,7 @@ export interface OperatorSession {
   avatarUrl?: string;
   authProvider?: 'google' | 'email';
   accessToken?: string;
-  role?: 'admin' | 'unit_leader' | 'staff';
+  role?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   hasSelectedUnit?: boolean;
 }
 
@@ -31,6 +31,16 @@ export interface EmailSessionRecord {
 
 const CURRENT_OPERATOR_KEY = 'hcmute_vtvl_current_operator_v1';
 const EMAIL_RECORDS_KEY = 'hcmute_vtvl_email_sessions_v1';
+const TCNS_PREVIEW_ROLE_KEY = 'hcmute_vtvl_tcns_preview_role';
+
+export function setTcnsPreviewRole(role: 'admin' | 'bgh' | 'unit_leader' | 'staff' | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!role || role === 'admin') sessionStorage.removeItem(TCNS_PREVIEW_ROLE_KEY);
+    else sessionStorage.setItem(TCNS_PREVIEW_ROLE_KEY, role);
+    window.dispatchEvent(new CustomEvent('vtvl-operator-changed', { detail: getCurrentOperatorSession() }));
+  } catch { /* ignore */ }
+}
 
 export function normalizeEmail(raw: string): string {
   let e = (raw || '').trim().toLowerCase();
@@ -56,7 +66,15 @@ export function getCurrentOperatorSession(): OperatorSession | null {
     const session: OperatorSession = JSON.parse(raw);
     if (session) {
       session.email = normalizeEmail(session.email);
-      if (session.email === 'tcns@hcmute.edu.vn') { const u = findHcmuteUnit('TCNS'); session.unitCode = u.code; session.unitNameVi = u.nameVi; session.role = 'admin'; }
+      if (session.email === 'tcns@hcmute.edu.vn') {
+        let previewRole: OperatorSession['role'] = 'admin';
+        try {
+          const saved = sessionStorage.getItem(TCNS_PREVIEW_ROLE_KEY);
+          if (saved === 'bgh' || saved === 'unit_leader' || saved === 'staff') previewRole = saved;
+        } catch { /* ignore */ }
+        const u = findHcmuteUnit(previewRole === 'bgh' ? 'BGH' : 'TCNS');
+        session.unitCode = u.code; session.unitNameVi = u.nameVi; session.role = previewRole;
+      }
     }
     return session;
   } catch {
@@ -87,7 +105,7 @@ export function registerOperatorSession(email: string, unitCode: string, title: 
 
 export function saveCurrentOperatorSession(
   email: string, unitCode: string, title: string,
-  meta?: { displayName?: string; avatarUrl?: string; authProvider?: 'google' | 'email'; accessToken?: string; role?: 'admin' | 'unit_leader' | 'staff'; hasSelectedUnit?: boolean }
+  meta?: { displayName?: string; avatarUrl?: string; authProvider?: 'google' | 'email'; accessToken?: string; role?: 'admin' | 'bgh' | 'unit_leader' | 'staff'; hasSelectedUnit?: boolean }
 ): OperatorSession {
   const normEmail = normalizeEmail(email);
   const unit = findHcmuteUnit(normEmail === 'tcns@hcmute.edu.vn' ? 'TCNS' : unitCode);
@@ -121,6 +139,7 @@ export function updateOperatorSessionUnit(unitCode: string): OperatorSession | n
 
 export function clearCurrentOperatorSession(): void {
   if (typeof window !== 'undefined') {
+    try { sessionStorage.removeItem(TCNS_PREVIEW_ROLE_KEY); } catch { /* ignore */ }
     localStorage.removeItem(CURRENT_OPERATOR_KEY);
     window.dispatchEvent(new CustomEvent('vtvl-operator-changed', { detail: null }));
   }

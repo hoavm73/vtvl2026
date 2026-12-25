@@ -11,7 +11,7 @@ import { GoogleLogoSvg, GoogleOAuthButton } from '@/components/auth/GoogleOAuthB
 import { AccountProfileModal } from '@/components/auth/AccountProfileModal';
 import { UnitSelectionModal } from '@/components/auth/UnitSelectionModal';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
-import { OperatorSession, getCurrentOperatorSession } from '@/services/telemetry/operator-session';
+import { OperatorSession, getCurrentOperatorSession, setTcnsPreviewRole } from '@/services/telemetry/operator-session';
 import { consumeGoogleOAuthCallback, performFullLogout } from '@/services/auth/google-auth';
 import {
   UserRole, getRoleLabel, getRoleFromTitle, syncOperatorAccountWithServer,
@@ -25,6 +25,7 @@ export interface UserProfilePopoverProps {
 
 const QUICK_ROLES: Array<{ value: UserRole; short: string }> = [
   { value: 'admin', short: 'Quản trị' },
+  { value: 'bgh', short: 'BGH' },
   { value: 'unit_leader', short: 'Lãnh đạo' },
   { value: 'staff', short: 'Cán bộ' }
 ];
@@ -48,7 +49,7 @@ export function UserProfilePopover({ placement = 'header', collapsed = false }: 
     setSession(active);
     if (!active) { setIsAdmin(false); setIsSyncing(false); return; }
     const synced = await syncOperatorAccountWithServer(active);
-    if (synced.account?.hasSelectedUnit || synced.account?.role === 'unit_leader' || synced.account?.role === 'admin') {
+    if (synced.account?.hasSelectedUnit || synced.account?.role === 'unit_leader' || synced.account?.role === 'admin' || synced.account?.role === 'bgh') {
       markEmailAsOnboarded(active.email);
     }
     setIsAdmin(synced.isAdmin || synced.account?.role === 'admin' || active.email === 'tcns@hcmute.edu.vn');
@@ -76,9 +77,18 @@ export function UserProfilePopover({ placement = 'header', collapsed = false }: 
 
   const handleQuickRoleUpdate = async (newRole: UserRole) => {
     if (!session || roleUpdating || (session.role || 'staff') === newRole) return;
+    if (session.email === 'tcns@hcmute.edu.vn') {
+      setTcnsPreviewRole(newRole);
+      setSession(getCurrentOperatorSession());
+      if (newRole === 'bgh') router.push('/');
+      return;
+    }
     setRoleUpdating(true);
     const res = await updateMyAccountOnServer(session, { role: newRole });
-    if (res.ok) setSession(getCurrentOperatorSession());
+    if (res.ok) {
+      setSession(getCurrentOperatorSession());
+      if (newRole === 'bgh') router.push('/');
+    }
     setRoleUpdating(false);
   };
 
@@ -92,7 +102,7 @@ export function UserProfilePopover({ placement = 'header', collapsed = false }: 
 
   const isAlreadyOnboarded = Boolean(
     session?.hasSelectedUnit || isEmailAlreadyOnboarded(session?.email || '') ||
-    session?.role === 'admin' || session?.role === 'unit_leader' || session?.email === 'tcns@hcmute.edu.vn'
+    session?.role === 'admin' || session?.role === 'bgh' || session?.role === 'unit_leader' || session?.email === 'tcns@hcmute.edu.vn'
   );
   const needsUnitSelection = Boolean(!isSyncing && session && !isAlreadyOnboarded);
 
@@ -208,7 +218,7 @@ export function UserProfilePopover({ placement = 'header', collapsed = false }: 
                 <span>Chế độ vai trò</span>
                 {roleUpdating && <span className="text-[#006cee]">Đang lưu…</span>}
               </div>
-              <div role="radiogroup" aria-label="Vai trò hệ thống" className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#eef3f9]">
+              <div role="radiogroup" aria-label="Vai trò hệ thống" className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg bg-[#eef3f9]">
                 {QUICK_ROLES.map((r) => {
                   const selected = activeRole === r.value;
                   return (
@@ -244,9 +254,9 @@ export function UserProfilePopover({ placement = 'header', collapsed = false }: 
                   <span className={ITEM_CLS}><RefreshCw className="w-4 h-4 text-[#476885] shrink-0" /><span>Chuyển đổi xem bảng tính đơn vị</span></span>
                 </PopoverClose>
               </>
-            ) : (
+            ) : activeRole !== 'bgh' ? (
               <PopoverClose><Link href="/login?redirect=/admin&admin=true" className={ITEM_CLS}><ShieldCheck className="w-4 h-4 text-[#0072BC] shrink-0" /><span>Đăng nhập quản trị hệ thống</span></Link></PopoverClose>
-            )}
+            ) : null}
           </div>
 
           {/* 4. Đăng xuất tách riêng bằng đường phân cách mảnh */}

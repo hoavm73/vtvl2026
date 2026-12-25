@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { OverviewModeTabs } from '@/components/overview/OverviewModeTabs';
 import { OverviewWelcomeBanner } from '@/components/overview/OverviewWelcomeBanner';
+import { BghSchoolOverviewHome } from '@/components/bgh/BghSchoolOverviewHome';
 import { SchoolOverviewDashboard } from '@/components/overview/SchoolOverviewDashboard';
 import { UnitOverviewDashboard } from '@/components/overview/UnitOverviewDashboard';
 import { OverviewRoleActionCards } from '@/components/overview/OverviewRoleActionCards';
@@ -120,6 +121,15 @@ export default function HomePage() {
     return (
       <div className="w-full min-h-[60vh]">
         <PageWorkspaceSkeleton statusText="Đang chuyển hướng tới cổng đăng nhập HCM-UTE…" />
+      </div>
+    );
+  }
+
+  if (operator?.role === 'bgh') {
+    return (
+      <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-6">
+        <OverviewWelcomeBanner session={operator} />
+        <BghSchoolOverviewHome />
       </div>
     );
   }

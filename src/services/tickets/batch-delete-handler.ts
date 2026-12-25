@@ -95,7 +95,7 @@ export async function executeBatchDeleteTickets(
   caller: CallerAuthContext,
   body: Record<string, unknown>
 ): Promise<NextResponse> {
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json({ error: 'Cán bộ không có quyền xóa hàng loạt phiếu đơn vị.', code: 'FORBIDDEN_STAFF_REVIEW' }, { status: 403 });
   }
 

@@ -15,7 +15,7 @@ import { TicketApprovalHistoryTimeline } from './TicketApprovalHistoryTimeline';
 interface StaffTicketDetailModalProps {
   ticket: StaffWorkTicket | null;
   unitNameVi?: string;
-  currentUserRole?: 'admin' | 'unit_leader' | 'staff';
+  currentUserRole?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   currentUserEmail?: string;
   onClose: () => void;
   onPrint?: (t: StaffWorkTicket) => void;

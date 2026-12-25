@@ -7,6 +7,7 @@ import type { AnalyticsUnitRow } from '@/types/bgh-analytics';
 import { REVIEW_STATUS_ORDER } from '@/types/bgh-analytics';
 import { formatNumber } from './charts/ChartCard';
 import type { HotspotFilter } from './analytics-aggregate';
+import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 
 type SortKey = 'unitCode' | 'progressPercent' | 'vtvlCount' | 'staffCurrent' | 'staffNeeded' | 'gap' | 'b1Hours' | 'b1HoursPerStaff' | 'b2NetHours' | 'errorCount';
 
@@ -40,6 +41,7 @@ export function UnitRankingTable({
 }) {
   const [sortKey, setSortKey] = useState<SortKey>('progressPercent');
   const [asc, setAsc] = useState(false);
+  const isBghViewer = typeof window !== 'undefined' && getCurrentOperatorSession()?.role === 'bgh';
 
   const toggleSort = (k: SortKey) => {
     if (sortKey === k) setAsc((p) => !p);
@@ -94,7 +96,9 @@ export function UnitRankingTable({
               );
             })}
           </div>
-          <span className="text-[11px] text-[#476885]">Bấm mã đơn vị để lọc Dashboard · bấm biểu tượng cuối dòng để mở dữ liệu gốc</span>
+          <span className="text-[11px] text-[#476885]">
+            {isBghViewer ? 'Bấm mã đơn vị để lọc Dashboard chi tiết theo đơn vị' : 'Bấm mã đơn vị để lọc Dashboard · bấm biểu tượng cuối dòng để mở dữ liệu gốc'}
+          </span>
         </div>
       )}
 
@@ -114,7 +118,7 @@ export function UnitRankingTable({
               {thBtn('b2NetHours', 'Tác động B2')}
               <th className="text-right font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Phiếu duyệt</th>
               {thBtn('errorCount', 'Cảnh báo')}
-              <th className="text-center font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Gốc</th>
+              {!isBghViewer && <th className="text-center font-semibold py-2 px-2 text-[#476885] whitespace-nowrap">Gốc</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eef2f7] bg-white">
@@ -161,24 +165,26 @@ export function UnitRankingTable({
                     <td className={`py-2 px-2 text-right tabular-nums font-bold ${u.errorCount > 0 ? 'text-[#b42318]' : 'text-[#13653f]'}`}>
                       {formatNumber(u.errorCount)}
                     </td>
-                    <td className="py-2 px-2 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <Link
-                          href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`}
-                          title={`Mở bảng tính gốc đơn vị ${u.unitCode}`}
-                          className="p-1 rounded-md text-[#0072BC] hover:bg-[#e8f2ff]"
-                        >
-                          <FileSpreadsheet className="w-3.5 h-3.5" />
-                        </Link>
-                        <Link
-                          href={`/admin/tham-dinh?unit=${encodeURIComponent(u.unitCode)}`}
-                          title={`Mở hồ sơ thẩm định đơn vị ${u.unitCode}`}
-                          className="p-1 rounded-md text-[#004776] hover:bg-[#e8f2ff]"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </td>
+                    {!isBghViewer && (
+                      <td className="py-2 px-2 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <Link
+                            href={`/bang-tinh?unit=${encodeURIComponent(u.unitCode)}`}
+                            title={`Mở bảng tính gốc đơn vị ${u.unitCode}`}
+                            className="p-1 rounded-md text-[#0072BC] hover:bg-[#e8f2ff]"
+                          >
+                            <FileSpreadsheet className="w-3.5 h-3.5" />
+                          </Link>
+                          <Link
+                            href={`/admin/tham-dinh?unit=${encodeURIComponent(u.unitCode)}`}
+                            title={`Mở hồ sơ thẩm định đơn vị ${u.unitCode}`}
+                            className="p-1 rounded-md text-[#004776] hover:bg-[#e8f2ff]"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })

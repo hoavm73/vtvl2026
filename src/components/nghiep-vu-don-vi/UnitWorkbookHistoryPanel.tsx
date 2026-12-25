@@ -45,7 +45,7 @@ interface HistoryApiResponse {
 interface UnitWorkbookHistoryPanelProps {
   unitCode: string;
   workbookId?: string;
-  userRole?: 'admin' | 'unit_leader' | 'staff';
+  userRole?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   allowRollback?: boolean;
   onRestored?: () => void;
 }

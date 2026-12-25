@@ -16,6 +16,7 @@ export interface AnalyticsTotals {
   taskCount: number;
   vtvlCount: number;
   vtvlByGroup: { ql: number; cm: number; ht: number; pv: number };
+  staffConvertedPp2: number;
   staffCurrent: number;
   staffNeeded: number;
   gap: number;
@@ -40,7 +41,7 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
     unitCount: units.length, submittedUnits: 0, approvedUnits: 0,
     notSubmittedUnits: 0, shortageUnits: 0, errorUnits: 0, backlogUnits: 0,
     missionCount: 0, taskCount: 0, vtvlCount: 0,
-    vtvlByGroup: { ql: 0, cm: 0, ht: 0, pv: 0 }, staffCurrent: 0, staffNeeded: 0, gap: 0,
+    vtvlByGroup: { ql: 0, cm: 0, ht: 0, pv: 0 }, staffConvertedPp2: 0, staffCurrent: 0, staffNeeded: 0, gap: 0,
     b1Hours: 0, b1HoursPerStaff: 0, b2ReducedHours: 0, b2NewWorkHours: 0, b2NetHours: 0,
     ticketHours: 0, approvedTicketHours: 0,
     personnelTypes: {}, tickets: { total: 0, draft: 0, pending: 0, changes: 0, approved: 0 }, statusCounts: {},
@@ -59,6 +60,7 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
     t.taskCount += u.taskCount;
     t.vtvlCount += u.vtvlCount;
     (Object.keys(t.vtvlByGroup) as Array<keyof AnalyticsTotals['vtvlByGroup']>).forEach((k) => { t.vtvlByGroup[k] += u.vtvlByGroup[k]; });
+    t.staffConvertedPp2 += u.staffConvertedPp2 || 0;
     t.staffCurrent += u.staffCurrent;
     t.staffNeeded += u.staffNeeded;
     t.b1Hours += u.b1Hours;
@@ -78,6 +80,7 @@ export function aggregateUnits(units: AnalyticsUnitRow[]): AnalyticsTotals {
       t.forecast[i].adjust += f.adjust || 0;
     });
   }
+  t.staffConvertedPp2 = r2(t.staffConvertedPp2);
   t.staffNeeded = r2(t.staffNeeded);
   t.gap = r2(t.staffCurrent - t.staffNeeded);
   t.b1Hours = r2(t.b1Hours);

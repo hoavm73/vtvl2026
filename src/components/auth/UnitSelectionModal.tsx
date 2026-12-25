@@ -31,6 +31,7 @@ export function UnitSelectionModal({ isOpen, session, onConfirmed }: UnitSelecti
     !session ||
     session.hasSelectedUnit ||
     session.role === 'admin' ||
+    session.role === 'bgh' ||
     session.role === 'unit_leader' ||
     session.email === 'tcns@hcmute.edu.vn' ||
     isEmailAlreadyOnboarded(session.email)

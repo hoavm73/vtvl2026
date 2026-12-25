@@ -160,7 +160,7 @@ export async function executePatchTicketAction(caller: CallerAuthContext, body: 
   }
 
   // Các thao tác xét duyệt / gộp đòi hỏi quyền Lãnh đạo đơn vị hoặc Admin
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json({ error: 'Cán bộ không có quyền duyệt, trả lại hoặc gộp phiếu.', code: 'FORBIDDEN_STAFF_REVIEW' }, { status: 403 });
   }
   if (!caller.isAdmin && target.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) {

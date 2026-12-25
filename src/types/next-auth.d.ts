@@ -1,7 +1,7 @@
 import 'next-auth';
 import 'next-auth/jwt';
 
-export type VtvlUserRole = 'admin' | 'unit_leader' | 'staff';
+export type VtvlUserRole = 'admin' | 'bgh' | 'unit_leader' | 'staff';
 
 declare module 'next-auth' {
   interface Session {

@@ -30,7 +30,7 @@ interface UnitTicketCardProps extends UnitTicketCardHandlers {
   ticket: StaffWorkTicket;
   missionName?: string;
   isLeader: boolean;
-  currentUserRole?: 'admin' | 'unit_leader' | 'staff';
+  currentUserRole?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   currentUserEmail?: string;
   selectable: boolean;
   selected: boolean;

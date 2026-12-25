@@ -10,9 +10,10 @@ import { getAdminOverviewSqlAggregate, paginateTicketsWithCursor, queryTicketsFr
 import { MAX_STANDARD_PAYLOAD_BYTES, readBoundedJsonBody } from '@/services/auth/payload-limiter';
 
 export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAuthContext): Promise<NextResponse> {
+  const canReadAll = caller.isAdmin || caller.isBgh;
   if (req.nextUrl.searchParams.get('countsOnly') === '1') {
-    if (!caller.isAdmin) {
-      return NextResponse.json({ error: 'Chỉ Quản trị viên mới được xem thống kê toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+    if (!canReadAll) {
+      return NextResponse.json({ error: 'Chỉ Ban Giám hiệu và Quản trị viên mới được xem thống kê toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
     }
     const agg = await getAdminOverviewSqlAggregate('ALL');
     const unitCounts: Record<string, number> = {};
@@ -25,18 +26,18 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
     await fetchTicketVersionsFromSupabase(singleTicketId).catch(() => []);
     let found = getTicketById(singleTicketId);
     if (!found) { await syncTicketsFromSupabase().catch(() => {}); found = getTicketById(singleTicketId); }
-    if (!found || (found.isArchived && !caller.isAdmin)) return NextResponse.json({ error: 'Không tìm thấy phiếu.', code: 'TICKET_NOT_FOUND' }, { status: 404 });
-    if (!caller.isAdmin && found.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền xem phiếu hoặc lịch sử phiên bản của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-    if (!caller.isAdmin && !caller.isUnitLeader && toCanonicalStatus(found.status) === 'draft' && normalizeEmail(found.ownerEmail) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Phiếu Nháp chỉ chủ sở hữu, Lãnh đạo đơn vị và Quản trị viên mới được xem.', code: 'FORBIDDEN_DRAFT_ACCESS' }, { status: 403 });
+    if (!found || (found.isArchived && !canReadAll)) return NextResponse.json({ error: 'Không tìm thấy phiếu.', code: 'TICKET_NOT_FOUND' }, { status: 404 });
+    if (!canReadAll && found.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền xem phiếu hoặc lịch sử phiên bản của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+    if (!canReadAll && !caller.isUnitLeader && toCanonicalStatus(found.status) === 'draft' && normalizeEmail(found.ownerEmail) !== normalizeEmail(caller.email)) return NextResponse.json({ error: 'Phiếu Nháp chỉ chủ sở hữu, Lãnh đạo đơn vị và Quản trị viên mới được xem.', code: 'FORBIDDEN_DRAFT_ACCESS' }, { status: 403 });
     return NextResponse.json({ ticket: found, versions: ensureLegacyBaselineVersion(found) });
   }
 
   const unitCodeParam = (req.nextUrl.searchParams.get('unitCode') || '').trim().toUpperCase();
-  if (!caller.isAdmin && unitCodeParam && unitCodeParam !== caller.unitCode) return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-  const isAllUnits = caller.isAdmin && unitCodeParam === 'ALL';
-  const requestedCode = caller.isAdmin && unitCodeParam && !isAllUnits ? resolveUnitCodeSafe(unitCodeParam) : caller.unitCode;
+  if (!canReadAll && unitCodeParam && unitCodeParam !== caller.unitCode) return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+  const isAllUnits = canReadAll && unitCodeParam === 'ALL';
+  const requestedCode = canReadAll && unitCodeParam && !isAllUnits ? resolveUnitCodeSafe(unitCodeParam) : caller.unitCode;
   const unit = findHcmuteUnit(requestedCode);
-  const queryCode = isAllUnits ? 'ALL' : (caller.isAdmin && unitCodeParam ? requestedCode : unit.code);
+  const queryCode = isAllUnits ? 'ALL' : (canReadAll && unitCodeParam ? requestedCode : unit.code);
   const isKnownUnit = isAllUnits || unit.code.toUpperCase() === queryCode.toUpperCase();
 
   const cursorParam = req.nextUrl.searchParams.get('cursor');
@@ -47,7 +48,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
 
   if (isPaginatedQuery) {
     const dbPage = await queryTicketsFromPostgresPaginated({
-      unitCode: queryCode, callerEmail: caller.email, includeDraftsOfOthers: caller.isAdmin || caller.isUnitLeader,
+      unitCode: queryCode, callerEmail: caller.email, includeDraftsOfOthers: canReadAll || caller.isUnitLeader,
       status: statusParam ? (toCanonicalStatus(statusParam) as CanonicalTicketStatus) : undefined,
       cursor: cursorParam, limit: limitParam ? Number(limitParam) : 50, view: viewParam
     });
@@ -69,7 +70,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
       if (t.isTestData || t.isArchived) return false;
       if (uc !== 'ALL' && t.unitCode.toUpperCase() !== uc) return false;
       if (activeCodes && !activeCodes.has(t.unitCode.toUpperCase())) return false;
-      if (!caller.isAdmin && !caller.isUnitLeader && normalizeEmail(t.ownerEmail) !== normCaller && toCanonicalStatus(t.status) === 'draft') return false;
+      if (!canReadAll && !caller.isUnitLeader && normalizeEmail(t.ownerEmail) !== normCaller && toCanonicalStatus(t.status) === 'draft') return false;
       if (statusParam && toCanonicalStatus(t.status) !== toCanonicalStatus(statusParam)) return false;
       return true;
     });
@@ -90,7 +91,7 @@ export async function executeGetTicketsRoute(req: NextRequest, caller: CallerAut
   const latestWb = isKnownUnit ? getWorkbookForUnitReadOnly(unit.code) : null;
   const rawMyTickets = getTicketsByOwner(caller.email, queryCode === 'ALL' ? unit.code : queryCode);
   const rawUnitTickets = getTicketsByUnit(queryCode);
-  const visibleUnitTickets = (caller.isAdmin || caller.isUnitLeader)
+  const visibleUnitTickets = (canReadAll || caller.isUnitLeader)
     ? rawUnitTickets
     : rawUnitTickets.filter((t) => normalizeEmail(t.ownerEmail) === normalizeEmail(caller.email) || toCanonicalStatus(t.status) !== 'draft');
 

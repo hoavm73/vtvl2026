@@ -83,7 +83,11 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     authenticated: false,
     role: caller.role,
-    error: caller.isStaff ? 'Tài khoản Cán bộ không có quyền truy cập trang Quản trị.' : undefined
+    error: caller.isStaff
+      ? 'Tài khoản Cán bộ không có quyền truy cập trang Quản trị.'
+      : caller.isBgh
+        ? 'Tài khoản Ban Giám hiệu không truy cập trang Quản trị hệ thống.'
+        : undefined
   });
 }
 

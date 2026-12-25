@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-export type UserRole = 'admin' | 'unit_leader' | 'staff';
+export type UserRole = 'admin' | 'bgh' | 'unit_leader' | 'staff';
 
 export interface UserAccountRecord {
   email: string; displayName: string; unitCode: string; unitNameVi: string; title: string;
@@ -8,15 +8,18 @@ export interface UserAccountRecord {
   hasSelectedUnit?: boolean; passwordHash?: string; createdAt: string; lastActiveAt: string;
 }
 
-export const VALID_ROLES: UserRole[] = ['admin', 'unit_leader', 'staff'];
+export const VALID_ROLES: UserRole[] = ['admin', 'bgh', 'unit_leader', 'staff'];
 
 export function getRoleTitle(role: UserRole): string {
-  return role === 'admin' ? 'Phòng Tổ chức – Nhân sự' : role === 'unit_leader' ? 'Lãnh đạo đơn vị' : 'Cán bộ – Giảng viên';
+  if (role === 'admin') return 'Phòng Tổ chức – Nhân sự';
+  if (role === 'bgh') return 'Ban Giám hiệu';
+  return role === 'unit_leader' ? 'Lãnh đạo đơn vị' : 'Cán bộ – Giảng viên';
 }
 
 export function getRoleFromTitle(title?: string): UserRole {
   const t = (title || '').trim().toLowerCase();
   if (t.includes('tổ chức') || t.includes('nhân sự') || t === 'admin') return 'admin';
+  if (t.includes('ban giám hiệu') || t.includes('hiệu trưởng') || t.includes('phó hiệu trưởng') || t === 'bgh') return 'bgh';
   return (t.includes('lãnh đạo') || t.includes('trưởng') || t.includes('phó') || t === 'unit_leader') ? 'unit_leader' : 'staff';
 }
 

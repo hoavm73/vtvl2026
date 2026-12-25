@@ -104,7 +104,7 @@ export async function executeRevokeOrCancelTicket(
       { status: 400 }
     );
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json(
       { error: 'Cán bộ không có quyền thu hồi phê duyệt hoặc hủy phiếu đã nộp/duyệt.', code: 'FORBIDDEN_STAFF_REVIEW' },
       { status: 403 }

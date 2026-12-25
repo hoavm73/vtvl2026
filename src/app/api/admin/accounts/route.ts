@@ -23,8 +23,8 @@ export async function GET(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
-    return NextResponse.json({ error: 'Cán bộ – Giảng viên không có quyền truy cập trang quản trị tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
+  if (caller.isStaff || caller.isBgh) {
+    return NextResponse.json({ error: 'Tài khoản của bạn không có quyền truy cập trang quản trị tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
   }
 
   try {
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     ]);
     const activeCodes = new Set(getActiveHcmuteUnits().map((u) => u.code.toUpperCase()));
     let accounts = getAllUserAccounts().filter(
-      (a) => a.role === 'admin' || BGH_ACCOUNT_EMAILS.has(a.email.toLowerCase()) || activeCodes.has(a.unitCode.toUpperCase())
+      (a) => a.role === 'admin' || a.role === 'bgh' || BGH_ACCOUNT_EMAILS.has(a.email.toLowerCase()) || activeCodes.has(a.unitCode.toUpperCase())
     );
     // Lãnh đạo đơn vị chỉ xem danh sách tài khoản thuộc đơn vị mình
     if (!caller.isAdmin) {
@@ -58,8 +58,8 @@ export async function POST(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
-    return NextResponse.json({ error: 'Cán bộ không có quyền tạo tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
+  if (caller.isStaff || caller.isBgh) {
+    return NextResponse.json({ error: 'Tài khoản của bạn không có quyền tạo tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
   }
 
   try {
@@ -75,11 +75,11 @@ export async function POST(req: NextRequest) {
       if (targetUnit !== caller.unitCode.toUpperCase()) {
         return NextResponse.json({ error: 'Lãnh đạo đơn vị chỉ có quyền tạo tài khoản trong đơn vị mình.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
       }
-      if (body.role === 'admin') {
-        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể cấp quyền Quản trị viên.', code: 'FORBIDDEN_GRANT_ADMIN' }, { status: 403 });
+      if (body.role === 'admin' || body.role === 'bgh') {
+        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể cấp quyền Quản trị viên hoặc Ban Giám hiệu.', code: 'FORBIDDEN_GRANT_ADMIN' }, { status: 403 });
       }
-      if (existing && (existing.role === 'admin' || existing.email === 'tcns@hcmute.edu.vn')) {
-        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể sửa tài khoản Quản trị viên.', code: 'FORBIDDEN_EDIT_ADMIN' }, { status: 403 });
+      if (existing && (existing.role === 'admin' || existing.role === 'bgh' || existing.email === 'tcns@hcmute.edu.vn')) {
+        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể sửa tài khoản Quản trị viên hoặc Ban Giám hiệu.', code: 'FORBIDDEN_EDIT_ADMIN' }, { status: 403 });
       }
     }
 
@@ -141,8 +141,8 @@ export async function PATCH(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
-    return NextResponse.json({ error: 'Cán bộ không có quyền thay đổi phân quyền tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
+  if (caller.isStaff || caller.isBgh) {
+    return NextResponse.json({ error: 'Tài khoản của bạn không có quyền thay đổi phân quyền tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
   }
 
   try {
@@ -159,11 +159,11 @@ export async function PATCH(req: NextRequest) {
       if (existing.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) {
         return NextResponse.json({ error: 'Lãnh đạo đơn vị chỉ có quyền quản lý tài khoản thuộc đơn vị mình.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
       }
-      if (existing.role === 'admin' || existing.email === 'tcns@hcmute.edu.vn') {
-        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể sửa hoặc khóa tài khoản Quản trị viên.', code: 'FORBIDDEN_EDIT_ADMIN' }, { status: 403 });
+      if (existing.role === 'admin' || existing.role === 'bgh' || existing.email === 'tcns@hcmute.edu.vn') {
+        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể sửa hoặc khóa tài khoản Quản trị viên hoặc Ban Giám hiệu.', code: 'FORBIDDEN_EDIT_ADMIN' }, { status: 403 });
       }
-      if (role === 'admin') {
-        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể cấp quyền Quản trị viên.', code: 'FORBIDDEN_GRANT_ADMIN' }, { status: 403 });
+      if (role === 'admin' || role === 'bgh') {
+        return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể cấp quyền Quản trị viên hoặc Ban Giám hiệu.', code: 'FORBIDDEN_GRANT_ADMIN' }, { status: 403 });
       }
       if (body.unitCode && body.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) {
         return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể chuyển tài khoản sang đơn vị khác.', code: 'FORBIDDEN_CHANGE_UNIT' }, { status: 403 });
@@ -226,8 +226,8 @@ export async function DELETE(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
-    return NextResponse.json({ error: 'Cán bộ không có quyền xóa tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
+  if (caller.isStaff || caller.isBgh) {
+    return NextResponse.json({ error: 'Tài khoản của bạn không có quyền xóa tài khoản.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
   }
 
   const email = normalizeEmail(req.nextUrl.searchParams.get('email') || '');
@@ -241,8 +241,8 @@ export async function DELETE(req: NextRequest) {
     if (existing.unitCode.toUpperCase() !== caller.unitCode.toUpperCase()) {
       return NextResponse.json({ error: 'Lãnh đạo đơn vị chỉ có quyền xóa tài khoản thuộc đơn vị mình.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
     }
-    if (existing.role === 'admin') {
-      return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể xóa tài khoản Quản trị viên.', code: 'FORBIDDEN_DELETE_ADMIN' }, { status: 403 });
+    if (existing.role === 'admin' || existing.role === 'bgh') {
+      return NextResponse.json({ error: 'Lãnh đạo đơn vị không thể xóa tài khoản Quản trị viên hoặc Ban Giám hiệu.', code: 'FORBIDDEN_DELETE_ADMIN' }, { status: 403 });
     }
   }
 

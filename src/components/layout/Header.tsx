@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   FileSpreadsheet, FileText, ClipboardCheck, Home, ChevronRight,
-  Menu, X, ShieldCheck, Building2, BookOpen, Settings, Network, BarChart3, Package
+  Menu, X, ShieldCheck, Building2, BookOpen, Settings, Network, BarChart3, Package, PieChart
 } from 'lucide-react';
 import { InfoTip } from './MilestonesBar';
 import { BreadcrumbIconKey, getDefaultBreadcrumbs, HEADER_ACTIONS_SLOT_ID, usePageBreadcrumbs } from './PageHeaderContext';
@@ -26,7 +26,15 @@ const BREADCRUMB_ICONS: Record<BreadcrumbIconKey, React.ComponentType<{ classNam
 import { UserProfilePopover } from '@/components/auth/UserProfilePopover';
 import { getCurrentOperatorSession, OperatorSession } from '@/services/telemetry/operator-session';
 
-const MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; roles?: ('admin' | 'unit_leader' | 'staff')[] }[] = [
+const BGH_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { href: '/', label: 'Tổng quan toàn trường', icon: Home },
+  { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart },
+  { href: '/bgh/phieu-cong-viec', label: 'Quản lý phiếu công việc toàn trường', icon: ClipboardCheck },
+  { href: '/bgh/so-do-vtvl', label: 'Sơ đồ VTVL toàn trường', icon: Network },
+  { href: '/bgh/co-cau-nhan-luc', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 }
+];
+
+const MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; roles?: ('admin' | 'bgh' | 'unit_leader' | 'staff')[] }[] = [
   { href: '/', label: 'Tổng quan hệ thống', icon: Home },
   { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
   { href: '/nghiep-vu-don-vi', label: 'Hồ sơ đơn vị', icon: Building2, roles: ['admin', 'unit_leader'] },
@@ -61,7 +69,9 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
 
   const mobileNavItems = !isLoggedIn
     ? []
-    : MOBILE_NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(currentRole));
+    : currentRole === 'bgh'
+      ? BGH_MOBILE_NAV_ITEMS
+      : MOBILE_NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(currentRole));
 
   useEffect(() => {
     setMobileOpen(false);

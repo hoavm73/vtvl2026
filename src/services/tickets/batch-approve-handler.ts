@@ -19,7 +19,7 @@ export async function executeBatchApproveTickets(
   caller: CallerAuthContext,
   body: Record<string, unknown>
 ): Promise<NextResponse> {
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json(
       { error: 'Cán bộ không có quyền duyệt hàng loạt phiếu.', code: 'FORBIDDEN_STAFF_REVIEW' },
       { status: 403 }

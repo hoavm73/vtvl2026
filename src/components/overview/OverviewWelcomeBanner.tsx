@@ -46,15 +46,18 @@ export function OverviewWelcomeBanner({ session }: OverviewWelcomeBannerProps) {
     (unitNameVi && lowerName === unitNameVi.toLowerCase()) ||
     (unitCode && lowerName === unitCode.toLowerCase()) ||
     lowerName === 'phòng tổ chức – nhân sự' ||
-    lowerName === 'phòng tổ chức - nhân sự'
+    lowerName === 'phòng tổ chức - nhân sự' ||
+    lowerName === 'ban giám hiệu'
   );
 
   const greetingName = isDuplicateOfUnit
     ? role === 'admin'
       ? 'Quản trị viên'
-      : role === 'unit_leader'
-        ? 'Lãnh đạo đơn vị'
-        : session?.email?.split('@')[0] || 'Thầy/Cô'
+      : role === 'bgh'
+        ? 'Ban Giám hiệu'
+        : role === 'unit_leader'
+          ? 'Lãnh đạo đơn vị'
+          : session?.email?.split('@')[0] || 'Thầy/Cô'
     : rawName;
 
   const initials = computeAvatarInitials(rawName, isDuplicateOfUnit);
@@ -199,30 +202,46 @@ export function OverviewWelcomeBanner({ session }: OverviewWelcomeBannerProps) {
 
           <div className="flex flex-col gap-2 w-full md:w-auto min-w-0 max-w-full [--primary:#ffffff]">
             <div className={`grid ${role !== 'staff' ? 'grid-cols-2' : 'grid-cols-1'} sm:flex sm:flex-wrap items-center gap-2 sm:gap-3`}>
-              {role === 'admin' && (
-                <Link href="/admin" className={`${baseActionCls} ${whiteBtnCls}`}>
-                  <ShieldCheck className="w-4 h-4 stroke-[2] shrink-0" />
-                  <span>Trang quản trị</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2] shrink-0 hidden sm:inline" />
-                </Link>
-              )}
+              {role === 'bgh' ? (
+                <>
+                  <Link href="/thong-ke-dieu-hanh" className={`${baseActionCls} ${whiteBtnCls}`}>
+                    <LayoutGrid className="w-4 h-4 stroke-[2] shrink-0" />
+                    <span>Thống kê điều hành</span>
+                    <ArrowRight className="w-4 h-4 stroke-[2] shrink-0 hidden sm:inline" />
+                  </Link>
+                  <Link href="/bgh/co-cau-nhan-luc" className={`${baseActionCls} ${outlineBtnCls}`}>
+                    <ShieldCheck className="w-4 h-4 stroke-[2] shrink-0" />
+                    <span>Cơ cấu nhân lực</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  {role === 'admin' && (
+                    <Link href="/admin" className={`${baseActionCls} ${whiteBtnCls}`}>
+                      <ShieldCheck className="w-4 h-4 stroke-[2] shrink-0" />
+                      <span>Trang quản trị</span>
+                      <ArrowRight className="w-4 h-4 stroke-[2] shrink-0 hidden sm:inline" />
+                    </Link>
+                  )}
 
-              <Link
-                href="/phieu-cong-viec"
-                className={`${baseActionCls} ${role === 'admin' ? outlineBtnCls : whiteBtnCls}`}
-              >
-                <FileText className="w-4 h-4 stroke-[2] shrink-0" />
-                <span>Phiếu công việc</span>
-              </Link>
+                  <Link
+                    href="/phieu-cong-viec"
+                    className={`${baseActionCls} ${role === 'admin' ? outlineBtnCls : whiteBtnCls}`}
+                  >
+                    <FileText className="w-4 h-4 stroke-[2] shrink-0" />
+                    <span>Phiếu công việc</span>
+                  </Link>
 
-              {role !== 'staff' && (
-                <Link
-                  href="/bang-tinh"
-                  className={`${baseActionCls} ${outlineBtnCls} ${role === 'admin' ? '!hidden md:!inline-flex' : ''}`}
-                >
-                  <LayoutGrid className="w-4 h-4 stroke-[2] shrink-0" />
-                  <span>Bảng tính 10 biểu</span>
-                </Link>
+                  {role !== 'staff' && (
+                    <Link
+                      href="/bang-tinh"
+                      className={`${baseActionCls} ${outlineBtnCls} ${role === 'admin' ? '!hidden md:!inline-flex' : ''}`}
+                    >
+                      <LayoutGrid className="w-4 h-4 stroke-[2] shrink-0" />
+                      <span>Bảng tính 10 biểu</span>
+                    </Link>
+                  )}
+                </>
               )}
             </div>
 

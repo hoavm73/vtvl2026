@@ -13,7 +13,7 @@ export default function ThongKeDieuHanhPage() {
   useEffect(() => {
     const op = getCurrentOperatorSession();
     if (!op) { router.replace('/login'); return; }
-    const ok = op.role === 'admin' || op.email?.toLowerCase() === 'tcns@hcmute.edu.vn';
+    const ok = op.role === 'admin' || op.role === 'bgh' || op.email?.toLowerCase() === 'tcns@hcmute.edu.vn';
     if (!ok) { router.replace('/'); return; }
     setAllowed(true);
   }, [router]);

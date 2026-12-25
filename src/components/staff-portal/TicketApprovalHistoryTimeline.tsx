@@ -66,6 +66,7 @@ function normalizeActionType(rawAction?: string, toStatus?: string): ApprovalAct
 
 function getRoleLabel(role?: string): string {
   if (role === 'admin') return 'Quản trị viên TCNS';
+  if (role === 'bgh') return 'Ban Giám hiệu';
   if (role === 'unit_leader') return 'Lãnh đạo đơn vị';
   return 'Cán bộ kê khai';
 }

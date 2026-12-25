@@ -68,14 +68,23 @@ function persistDeletedAccountEmails(): void {
 function normalizeRecord(item: Partial<UserAccountRecord> & { email: string }): UserAccountRecord {
   const email = normalizeEmail(item.email), now = new Date().toLocaleString('vi-VN');
   const isTcns = email === 'tcns@hcmute.edu.vn';
-  const isBgh = BGH_ACCOUNT_EMAILS.has(email) || (item.unitCode || '').trim().toUpperCase() === 'BGH' || (item.unitNameVi || '').trim().toLowerCase() === 'ban giám hiệu';
-  const unit = isBgh ? BGH_VIRTUAL_UNIT : findHcmuteUnit(isTcns ? 'TCNS' : (item.unitCode || 'CNTT'));
-  const role: UserRole = (isTcns || isBgh) ? 'admin' : isValidRole(item.role) ? item.role : (item.title ? getRoleFromTitle(item.title) : undefined) || 'staff';
+  const isBghEmail = BGH_ACCOUNT_EMAILS.has(email);
+  const isBghUnit = isBghEmail || (item.unitCode || '').trim().toUpperCase() === 'BGH' || (item.unitNameVi || '').trim().toLowerCase() === 'ban giám hiệu';
+  const role: UserRole = isTcns
+    ? 'admin'
+    : isBghEmail
+      ? (isValidRole(item.role) && item.role !== 'admin' ? item.role : 'bgh')
+      : isValidRole(item.role)
+        ? item.role
+        : (item.title ? getRoleFromTitle(item.title) : undefined) || 'staff';
+  const unit = (isBghUnit || role === 'bgh') && (!item.unitCode || item.unitCode.trim().toUpperCase() === 'BGH' || isBghEmail)
+    ? BGH_VIRTUAL_UNIT
+    : findHcmuteUnit(isTcns ? 'TCNS' : (item.unitCode || 'CNTT'));
   return {
     email, displayName: (item.displayName || email.split('@')[0]).trim(), unitCode: unit.code, unitNameVi: unit.nameVi,
     title: getRoleTitle(role), role, authProvider: item.authProvider === 'google' ? 'google' : 'email',
     avatarUrl: item.avatarUrl, status: item.status === 'suspended' ? 'suspended' : 'active',
-    hasSelectedUnit: item.hasSelectedUnit !== undefined ? Boolean(item.hasSelectedUnit) : (isTcns || role === 'admin' || role === 'unit_leader' || (Boolean(item.unitCode) && item.unitCode !== 'CNTT' && item.unitCode !== 'FIT')),
+    hasSelectedUnit: item.hasSelectedUnit !== undefined ? Boolean(item.hasSelectedUnit) : (isTcns || role === 'admin' || role === 'bgh' || role === 'unit_leader' || (Boolean(item.unitCode) && item.unitCode !== 'CNTT' && item.unitCode !== 'FIT')),
     passwordHash: item.passwordHash, createdAt: item.createdAt || now, lastActiveAt: item.lastActiveAt || now
   };
 }
@@ -107,6 +116,20 @@ function seedFromWorkbooks(store: Map<string, UserAccountRecord>): boolean {
     }));
     changed = true;
   }
+    for (const [bghEmail, bghName] of [
+      ['hientt@hcmute.edu.vn', 'Ban Giám hiệu (hientt)'],
+      ['haiqt@hcmute.edu.vn', 'Ban Giám hiệu (haiqt)'],
+      ['gianglh@hcmute.edu.vn', 'Ban Giám hiệu (gianglh)'],
+      ['chdthanh@hcmute.edu.vn', 'Ban Giám hiệu (chdthanh)']
+    ] as const) {
+      if (!store.has(bghEmail) && !deleted.has(bghEmail)) {
+        store.set(bghEmail, normalizeRecord({
+          email: bghEmail, displayName: bghName, unitCode: 'BGH', role: 'bgh',
+          authProvider: 'google', hasSelectedUnit: true, createdAt: now, lastActiveAt: now
+        }));
+        changed = true;
+      }
+    }
   return changed;
 }
 
@@ -185,7 +208,7 @@ export function syncAccountsFromSupabase(force = false): Promise<void> {
 }
 
 export function getAllUserAccounts(): UserAccountRecord[] {
-  const roleWeight: Record<UserRole, number> = { admin: 0, unit_leader: 1, staff: 2 };
+  const roleWeight: Record<UserRole, number> = { admin: 0, bgh: 1, unit_leader: 2, staff: 3 };
   return Array.from(loadStore().values()).sort((a, b) => roleWeight[a.role] - roleWeight[b.role] || a.email.localeCompare(b.email));
 }
 

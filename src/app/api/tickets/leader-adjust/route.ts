@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json({ error: 'Chỉ Lãnh đạo đơn vị hoặc Quản trị viên mới được điều chỉnh Cột 3.', code: 'FORBIDDEN_LEADER_ONLY' }, { status: 403 });
   }
   const roErr = await checkTicketReviewLock(caller);

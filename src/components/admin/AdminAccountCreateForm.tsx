@@ -32,7 +32,7 @@ export function AdminAccountCreateForm({
   const [creating, setCreating] = useState(false);
 
   const availableRoles = isLeader
-    ? ROLE_OPTIONS.filter((r) => r.value !== 'admin')
+    ? ROLE_OPTIONS.filter((r) => r.value !== 'admin' && r.value !== 'bgh')
     : ROLE_OPTIONS;
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -56,6 +56,14 @@ export function AppShell({ children }: AppShellProps) {
     setSessionChecked(true);
     if (isServerVerified && !serverAuthenticated && !cur && pathname !== '/login') {
       router.replace('/login');
+    } else if (
+      cur?.role === 'bgh' &&
+      pathname !== '/' &&
+      pathname !== '/login' &&
+      !pathname.startsWith('/thong-ke-dieu-hanh') &&
+      !pathname.startsWith('/bgh/')
+    ) {
+      router.replace('/');
     }
 
     const handleCustomChange = () => refreshSession();
@@ -127,7 +135,7 @@ export function AppShell({ children }: AppShellProps) {
             onToggle={handleToggleSidebar}
           />
           <main className="flex-1 w-full max-w-full min-w-0 flex flex-col overflow-x-clip print:block print:overflow-visible">
-            {isSystemReadOnly && session?.role !== 'admin' && (
+            {isSystemReadOnly && session?.role !== 'admin' && session?.role !== 'bgh' && (
               <div role="status" className="px-4 py-2 bg-[#fff8eb] border-b border-amber-200 text-xs font-semibold text-[#004776] flex items-center gap-2 print:hidden">
                 <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                 <span>{readOnlyMessage}</span>

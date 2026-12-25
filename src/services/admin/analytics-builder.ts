@@ -44,15 +44,15 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   const a2 = sheet('A2');
 
   const vtvlMap = new Map<string, AnalyticsVtvlRow>();
-  const makeRow = (code: string, pl1Code: string, name: string, group4: string, inC1: boolean): AnalyticsVtvlRow => ({
-    code, pl1Code, name, group: classifyVtvl(code, group4), needed: 0, current: 0, b1Hours: 0, taskCount: 0, inC1
+  const makeRow = (code: string, pl1Code: string, name: string, group4: string, inC1: boolean, laborType = 'Viên chức'): AnalyticsVtvlRow => ({
+    code, pl1Code, name, group: classifyVtvl(code, group4), laborType, needed: 0, current: 0, b1Hours: 0, taskCount: 0, inC1
   });
   for (const r of c1) {
     const code = str(r.maVtvl);
     if (!code) continue;
     const pl1 = findPl1Item(code);
     // Giữ nguyên văn tên VTVL và nhóm VTVL lưu trong C1 (nếu ô trống mới tra danh mục chuẩn PL1).
-    vtvlMap.set(code.toUpperCase(), makeRow(code, pl1?.pl1Code || code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true));
+    vtvlMap.set(code.toUpperCase(), makeRow(code, pl1?.pl1Code || code, str(r.tenVtvl) || pl1?.positionName || code, str(r.nhomVtvl4) || pl1?.vtvlGroup4 || '', true, str(r.loaiNhanLuc) || 'Viên chức'));
   }
   const ensure = (rawCode: unknown): AnalyticsVtvlRow | null => {
     const code = str(rawCode);
@@ -144,12 +144,19 @@ function buildWorkbookMetrics(data: Record<string, Row[]> | undefined) {
   const b2NetHours = r2(b2.reduce((s, r) => s + num(r.gioTacDongRong ?? r.gioGiam), 0));
   const staffCurrent = staffKeys.size;
   const staffNeeded = r2(c3.reduce((s, r) => s + num(r.nguoiCanBoTri), 0));
+  const staffConvertedPp2 = r2(c3.reduce((s, r) => {
+    const raw = r.nguoiQuyDoi ?? r.nguoiQuyDoiPp2;
+    if (raw !== undefined && raw !== null && raw !== '') return s + num(raw);
+    const std = num(r.gioPp2 ?? r.gioChuanPp2) || 1904;
+    return s + (std > 0 ? num(r.gioRong ?? r.gioRongNam) / std : 0);
+  }, 0));
 
   return {
     missionCount: sheet('A1').length,
     taskCount: a2.length,
     vtvlCount: c1.filter((r) => str(r.maVtvl)).length,
     vtvlByGroup,
+    staffConvertedPp2,
     staffCurrent,
     staffNeeded,
     b1Hours,

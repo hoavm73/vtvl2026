@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!caller.isAuthenticated) {
     return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   }
-  if (caller.isSuspended || !caller.isAdmin) {
+  if (caller.isSuspended || (!caller.isAdmin && !caller.isBgh)) {
     return NextResponse.json({ error: 'Chỉ Ban Giám hiệu và Phòng TCNS được xem thống kê điều hành.', code: 'FORBIDDEN_ADMIN_ONLY' }, { status: 403 });
   }
   const rateErr = enforceApiRateLimit('read', caller.email);
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
 
     const payload = forceRefresh
       ? await computeFresh()
-      : await cacheGetOrSet('api:bgh-analytics:v5', ['tickets', 'workbooks', 'units', 'overview-stats'], 10000, computeFresh, { forceSingleFlight: true });
+      : await cacheGetOrSet('api:bgh-analytics:v6', ['tickets', 'workbooks', 'units', 'overview-stats'], 10000, computeFresh, { forceSingleFlight: true });
 
     return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (err) {

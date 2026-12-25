@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (mode === 'accounts') {
-    if (caller.isStaff) {
+    if (caller.isStaff || caller.isBgh) {
       return NextResponse.json({ error: 'Cán bộ không có quyền xem danh sách phân công toàn đơn vị.', code: 'FORBIDDEN_STAFF_ADMIN' }, { status: 403 });
     }
     const filterUnit = caller.isAdmin ? (sp.get('unitCode') || undefined) : caller.unitCode;
@@ -106,7 +106,7 @@ export async function PUT(req: NextRequest) {
   if (caller.isSuspended) {
     return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json({ error: 'Chỉ Quản trị viên hoặc Lãnh đạo đơn vị được phân công mã VTVL.', code: 'FORBIDDEN_STAFF_ASSIGN_VTVL' }, { status: 403 });
   }
   const roErr = await checkGlobalReadOnly(caller);

@@ -66,6 +66,11 @@ export function BghAnalyticsDashboard() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [urlReady, setUrlReady] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [isBghViewer, setIsBghViewer] = useState(false);
+
+  useEffect(() => {
+    setIsBghViewer(getCurrentOperatorSession()?.role === 'bgh');
+  }, []);
 
   useSetPageBreadcrumbs([{ label: 'Tổng quan', href: '/' }, { label: 'Thống kê điều hành', icon: 'chart' }]);
 
@@ -211,12 +216,12 @@ export function BghAnalyticsDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(selectedUnit || mode === 'sheets') && (
+            {!isBghViewer && (selectedUnit || mode === 'sheets') && (
               <Link href={`/bang-tinh?unit=${encodeURIComponent(selectedUnit?.unitCode || 'TCNS')}${mode === 'sheets' ? `&sheet=${encodeURIComponent(sheetKey)}` : ''}`} className="h-7 px-2.5 rounded-[7px] border border-[#dbe4ef] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#0072BC]" /> Bảng tính gốc
               </Link>
             )}
-            {selectedUnit && (
+            {!isBghViewer && selectedUnit && (
               <Link href={`/admin/tham-dinh?unit=${encodeURIComponent(selectedUnit.unitCode)}`} className="h-7 px-2.5 rounded-[7px] border border-[#dbe4ef] bg-white hover:bg-[#eef5ff] text-[11.5px] font-semibold text-[#004776] inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#006cee]" /> Hồ sơ thẩm định
               </Link>

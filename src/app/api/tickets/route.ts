@@ -16,12 +16,8 @@ import { executePatchTicketAction } from '@/services/tickets/ticket-workflow-han
 import { compensateRemoveCoordinationProjection, hasTicketOrTargetCoordination, syncSubmittedCoordinationProjection } from '@/services/tickets/vtvl-coordination-service';
 import { normalizeCoordinatedVtvls } from '@/services/tickets/vtvl-coordination-helpers';
 import { invalidateWorkRelationshipsCache } from '@/services/storage/server-work-relationship-store';
-import {
-  checkTicketOptimisticConcurrency, extractIdempotencyKey, getRecordedIdempotencyResponse, saveIdempotencyResponse
-} from '@/services/storage/server-mission-counter';
-import {
-  executeGetTicketsRoute, handleTicketRouteError, isSameEditablePayload, parseTicketJsonWithGuard, validateMutableTicket
-} from '@/services/tickets/ticket-route-helpers';
+import { checkTicketOptimisticConcurrency, extractIdempotencyKey, getRecordedIdempotencyResponse, saveIdempotencyResponse } from '@/services/storage/server-mission-counter';
+import { executeGetTicketsRoute, handleTicketRouteError, isSameEditablePayload, parseTicketJsonWithGuard, validateMutableTicket } from '@/services/tickets/ticket-route-helpers';
 import { checkUnitWorkbookApprovedLock } from '@/services/workbooks/workbook-lock-guard';
 import { enforceApiRateLimit } from '@/services/auth/api-rate-limiter';
 import { withHeavyMutationBudget } from '@/services/storage/heavy-mutation-gate';
@@ -31,8 +27,9 @@ export async function GET(req: NextRequest) {
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
   const unitCodeParam = (req.nextUrl.searchParams.get('unitCode') || '').trim().toUpperCase();
-  if (!caller.isAdmin && unitCodeParam === 'ALL') return NextResponse.json({ error: 'Chỉ Quản trị viên mới được phép lọc toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
-  if (!caller.isAdmin && unitCodeParam && unitCodeParam !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+  const canReadAll = caller.isAdmin || caller.isBgh;
+  if (!canReadAll && unitCodeParam === 'ALL') return NextResponse.json({ error: 'Chỉ Ban Giám hiệu và Quản trị viên mới được phép lọc toàn trường.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
+  if (!canReadAll && unitCodeParam && unitCodeParam !== caller.unitCode.toUpperCase()) return NextResponse.json({ error: 'Bạn không có quyền truy cập dữ liệu của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' }, { status: 403 });
   const rateErr = enforceApiRateLimit('read', caller.email);
   if (rateErr) return rateErr;
   return executeGetTicketsRoute(req, caller);
@@ -41,6 +38,7 @@ export async function POST(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  if (caller.isBgh) return NextResponse.json({ error: 'Tài khoản Ban Giám hiệu ở chế độ chỉ xem, không tạo hoặc sửa phiếu công việc.', code: 'FORBIDDEN_BGH_READ_ONLY' }, { status: 403 });
   const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   try {
     const parsed = await parseTicketJsonWithGuard(req);
@@ -89,12 +87,7 @@ export async function POST(req: NextRequest) {
       if (inLockGuardErr) return inLockGuardErr;
 
       const concurrency = checkTicketOptimisticConcurrency(latestExisting, body);
-      if (concurrency.conflict) {
-        return NextResponse.json({
-          error: concurrency.message, code: 'REVISION_CONFLICT', conflict: true,
-          currentVersionNo: concurrency.currentVersionNo, currentUpdatedAt: concurrency.currentUpdatedAt
-        }, { status: 409 });
-      }
+      if (concurrency.conflict) return NextResponse.json({ error: concurrency.message, code: 'REVISION_CONFLICT', conflict: true, currentVersionNo: concurrency.currentVersionNo, currentUpdatedAt: concurrency.currentUpdatedAt }, { status: 409 });
 
       const nowIso = new Date().toISOString();
       const curCanon = latestExisting ? toCanonicalStatus(latestExisting.status) : null;
@@ -208,9 +201,11 @@ export async function DELETE(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  if (caller.isBgh) return NextResponse.json({ error: 'Tài khoản Ban Giám hiệu ở chế độ chỉ xem, không tạo hoặc sửa phiếu công việc.', code: 'FORBIDDEN_BGH_READ_ONLY' }, { status: 403 });
   const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
+  if (caller.isBgh) return NextResponse.json({ error: 'Tài khoản Ban Giám hiệu ở chế độ chỉ xem, không xóa phiếu công việc.', code: 'FORBIDDEN_BGH_READ_ONLY' }, { status: 403 });
   const id = req.nextUrl.searchParams.get('id') || '';
   if (!id) return NextResponse.json({ error: 'Thiếu mã phiếu cần xóa.', code: 'MISSING_ID' }, { status: 400 });
 
@@ -248,6 +243,7 @@ export async function DELETE(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
+  if (caller.isBgh) return NextResponse.json({ error: 'Tài khoản Ban Giám hiệu ở chế độ chỉ xem.', code: 'FORBIDDEN_BGH_READ_ONLY' }, { status: 403 });
   const roErr = await checkTicketInputLock(caller); if (roErr) return roErr;
   const rateErr = enforceApiRateLimit('ticket_write', caller.email);
   if (rateErr) return rateErr;
@@ -272,6 +268,7 @@ export async function PATCH(req: NextRequest) {
   const caller = await getCallerSession(req);
   if (!caller.isAuthenticated) return NextResponse.json({ error: 'Yêu cầu đăng nhập.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (caller.isSuspended) return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  if (caller.isBgh) return NextResponse.json({ error: 'Tài khoản Ban Giám hiệu ở chế độ chỉ xem, không duyệt hoặc sửa phiếu.', code: 'FORBIDDEN_BGH_READ_ONLY' }, { status: 403 });
   const roErr = await checkGlobalReadOnly(caller); if (roErr) return roErr;
   try {
     const parsed = await parseTicketJsonWithGuard(req);

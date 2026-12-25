@@ -55,7 +55,7 @@ function CookieSessionSynchronizer({ children }: { children: React.ReactNode }) 
         const existing = getCurrentOperatorSession();
         const isTcns = acc.email === 'tcns@hcmute.edu.vn';
         const effectiveUnit = isTcns ? 'TCNS' : acc.unitCode;
-        const hasSelected = isTcns || Boolean(acc.hasSelectedUnit) || acc.role === 'admin' || acc.role === 'unit_leader';
+        const hasSelected = isTcns || Boolean(acc.hasSelectedUnit) || acc.role === 'admin' || acc.role === 'bgh' || acc.role === 'unit_leader';
 
         if (hasSelected) {
           markEmailAsOnboarded(acc.email);

@@ -5,6 +5,7 @@ export interface AnalyticsVtvlRow {
   pl1Code: string;
   name: string;
   group: 'ql' | 'cm' | 'ht' | 'pv';
+  laborType?: string;
   needed: number;
   current: number;
   b1Hours: number;
@@ -77,6 +78,7 @@ export interface AnalyticsUnitRow {
   taskCount: number;
   vtvlCount: number;
   vtvlByGroup: { ql: number; cm: number; ht: number; pv: number };
+  staffConvertedPp2?: number;
   staffCurrent: number;
   staffNeeded: number;
   gap: number;

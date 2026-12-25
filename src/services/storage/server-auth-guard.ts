@@ -34,6 +34,7 @@ export interface CallerAuthContext {
   role: UserRole;
   unitCode: string;
   isAdmin: boolean;
+  isBgh: boolean;
   isUnitLeader: boolean;
   isStaff: boolean;
 }
@@ -73,7 +74,7 @@ export function verifyUserSessionToken(token: string): UserSessionPayload | null
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const payload = parsed as Record<string, unknown>;
     if (typeof payload.email !== 'string' || !payload.email.includes('@')) return null;
-    if (payload.role !== 'admin' && payload.role !== 'unit_leader' && payload.role !== 'staff') return null;
+    if (payload.role !== 'admin' && payload.role !== 'bgh' && payload.role !== 'unit_leader' && payload.role !== 'staff') return null;
     if (typeof payload.unitCode !== 'string' || !payload.unitCode.trim()) return null;
 
     const nowMs = Date.now();
@@ -134,14 +135,8 @@ export async function getCallerSession(req?: Request | null): Promise<CallerAuth
 
 async function resolveCallerSession(req?: Request | null): Promise<CallerAuthContext> {
   const unauthContext: CallerAuthContext = {
-    isAuthenticated: false,
-    isSuspended: false,
-    email: '',
-    role: 'staff',
-    unitCode: '',
-    isAdmin: false,
-    isUnitLeader: false,
-    isStaff: false
+    isAuthenticated: false, isSuspended: false, email: '', role: 'staff', unitCode: '',
+    isAdmin: false, isBgh: false, isUnitLeader: false, isStaff: false
   };
 
   let tokenCandidate: string | null = extractBearer(req);
@@ -164,14 +159,8 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
     const adminPayload = verifyAdminToken(tokenCandidate);
     if (adminPayload && adminPayload.role === 'admin') {
       return {
-        isAuthenticated: true,
-        isSuspended: false,
-        email: 'tcns@hcmute.edu.vn',
-        role: 'admin',
-        unitCode: 'TCNS',
-        isAdmin: true,
-        isUnitLeader: false,
-        isStaff: false
+        isAuthenticated: true, isSuspended: false, email: 'tcns@hcmute.edu.vn', role: 'admin', unitCode: 'TCNS',
+        isAdmin: true, isBgh: false, isUnitLeader: false, isStaff: false
       };
     }
 
@@ -191,14 +180,8 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
       const effectiveUnit = (acc?.unitCode || userPayload.unitCode).toUpperCase();
       const isAdmin = effectiveRole === 'admin' || userPayload.email === 'tcns@hcmute.edu.vn';
       return {
-        isAuthenticated: true,
-        isSuspended: false,
-        email: userPayload.email,
-        role: effectiveRole,
-        unitCode: effectiveUnit,
-        isAdmin,
-        isUnitLeader: effectiveRole === 'unit_leader',
-        isStaff: effectiveRole === 'staff'
+        isAuthenticated: true, isSuspended: false, email: userPayload.email, role: effectiveRole, unitCode: effectiveUnit,
+        isAdmin, isBgh: effectiveRole === 'bgh', isUnitLeader: effectiveRole === 'unit_leader', isStaff: effectiveRole === 'staff'
       };
     }
 
@@ -214,14 +197,8 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
       const unitCode = (acc?.unitCode || 'CNTT').toUpperCase();
       const isAdmin = role === 'admin' || verifiedGoogleEmail === 'tcns@hcmute.edu.vn';
       return {
-        isAuthenticated: true,
-        isSuspended: false,
-        email: verifiedGoogleEmail,
-        role,
-        unitCode,
-        isAdmin,
-        isUnitLeader: role === 'unit_leader',
-        isStaff: role === 'staff'
+        isAuthenticated: true, isSuspended: false, email: verifiedGoogleEmail, role, unitCode,
+        isAdmin, isBgh: role === 'bgh', isUnitLeader: role === 'unit_leader', isStaff: role === 'staff'
       };
     }
   }
@@ -245,14 +222,8 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
       const unitCode = (acc?.unitCode || nextAuthSess.user.unitCode || 'CNTT').toUpperCase();
       const isAdmin = role === 'admin' || sessEmail === 'tcns@hcmute.edu.vn';
       return {
-        isAuthenticated: true,
-        isSuspended: false,
-        email: sessEmail,
-        role,
-        unitCode,
-        isAdmin,
-        isUnitLeader: role === 'unit_leader',
-        isStaff: role === 'staff'
+        isAuthenticated: true, isSuspended: false, email: sessEmail, role, unitCode,
+        isAdmin, isBgh: role === 'bgh', isUnitLeader: role === 'unit_leader', isStaff: role === 'staff'
       };
     }
   } catch { /* ignore outside request context */ }
@@ -264,7 +235,7 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
     if (adminToken && verifyAdminToken(adminToken) !== null) {
       return {
         isAuthenticated: true, isSuspended: false, email: 'tcns@hcmute.edu.vn',
-        role: 'admin', unitCode: 'TCNS', isAdmin: true, isUnitLeader: false, isStaff: false
+        role: 'admin', unitCode: 'TCNS', isAdmin: true, isBgh: false, isUnitLeader: false, isStaff: false
       };
     }
   } catch { /* ignore */ }
@@ -273,21 +244,21 @@ async function resolveCallerSession(req?: Request | null): Promise<CallerAuthCon
 
 export function canAccessUnit(caller: CallerAuthContext, targetUnitCode: string): boolean {
   if (!caller.isAuthenticated || caller.isSuspended) return false;
-  if (caller.isAdmin) return true;
+  if (caller.isAdmin || caller.isBgh) return true;
   return targetUnitCode.trim().toUpperCase() === caller.unitCode.trim().toUpperCase();
 }
 export function canEditUnitWorkbook(caller: CallerAuthContext, targetUnitCode: string): boolean {
-  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff) return false;
+  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff || caller.isBgh) return false;
   if (caller.isAdmin) return true;
   return caller.isUnitLeader && targetUnitCode.trim().toUpperCase() === caller.unitCode.trim().toUpperCase();
 }
 export function canReviewTicket(caller: CallerAuthContext, ticketUnitCode: string): boolean {
-  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff) return false;
+  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff || caller.isBgh) return false;
   if (caller.isAdmin) return true;
   return caller.isUnitLeader && ticketUnitCode.trim().toUpperCase() === caller.unitCode.trim().toUpperCase();
 }
 export function canManageUnitAccounts(caller: CallerAuthContext, targetUnitCode?: string): boolean {
-  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff) return false;
+  if (!caller.isAuthenticated || caller.isSuspended || caller.isStaff || caller.isBgh) return false;
   if (caller.isAdmin) return true;
   if (!targetUnitCode) return caller.isUnitLeader;
   return caller.isUnitLeader && targetUnitCode.trim().toUpperCase() === caller.unitCode.trim().toUpperCase();

@@ -16,7 +16,7 @@ import { buildMissionFilterOptions, buildMissionSummaries, createMissionNameReso
 interface UnitTicketsReviewListProps extends UnitTicketCardHandlers {
   tickets: StaffWorkTicket[];
   loading: boolean;
-  currentUserRole?: 'admin' | 'unit_leader' | 'staff';
+  currentUserRole?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   currentUserEmail?: string;
   mode?: UnitReviewMode;
   unitFilter?: string;

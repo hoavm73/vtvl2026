@@ -19,13 +19,26 @@ interface NavItemDef {
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
   badgeColor?: string;
-  roles?: ('admin' | 'unit_leader' | 'staff')[];
+  roles?: ('admin' | 'bgh' | 'unit_leader' | 'staff')[];
 }
 
 interface NavGroupDef {
   groupTitle: string;
   items: NavItemDef[];
 }
+
+const BGH_SIDEBAR_GROUPS: NavGroupDef[] = [
+  {
+    groupTitle: 'Điều hành Ban Giám hiệu',
+    items: [
+      { href: '/', label: 'Tổng quan toàn trường', icon: Home },
+      { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart },
+      { href: '/bgh/phieu-cong-viec', label: 'Quản lý phiếu công việc toàn trường', icon: ClipboardCheck },
+      { href: '/bgh/so-do-vtvl', label: 'Sơ đồ VTVL toàn trường', icon: Network },
+      { href: '/bgh/co-cau-nhan-luc', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 }
+    ]
+  }
+];
 
 const SIDEBAR_GROUPS: NavGroupDef[] = [
   {
@@ -80,6 +93,7 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
   const [activeQueryTab, setActiveQueryTab] = useState<string>('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [techDocExpanded, setTechDocExpanded] = useState<boolean>(false);
+  const sidebarGroups = currentRole === 'bgh' ? BGH_SIDEBAR_GROUPS : SIDEBAR_GROUPS;
 
   useEffect(() => {
     if (pathname.startsWith('/huong-dan')) setTechDocExpanded(true);
@@ -168,7 +182,7 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
 
       {/* Danh sách các nhóm nghiệp vụ chính */}
       <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-        {SIDEBAR_GROUPS.map((group) => {
+        {sidebarGroups.map((group) => {
           const visibleItems = group.items.filter(
             (item) => !item.roles || item.roles.includes(currentRole)
           );

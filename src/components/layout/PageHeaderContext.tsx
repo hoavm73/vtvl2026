@@ -101,6 +101,15 @@ export function getDefaultBreadcrumbs(pathname: string): BreadcrumbItem[] {
   if (pathname.startsWith('/thong-ke-dieu-hanh')) {
     return [{ label: 'Tổng quan', href: '/' }, { label: 'Thống kê điều hành', icon: 'chart' }];
   }
+  if (pathname.startsWith('/bgh/phieu-cong-viec')) {
+    return [{ label: 'Tổng quan toàn trường', href: '/' }, { label: 'Quản lý phiếu công việc toàn trường', icon: 'tickets' }];
+  }
+  if (pathname.startsWith('/bgh/so-do-vtvl')) {
+    return [{ label: 'Tổng quan toàn trường', href: '/' }, { label: 'Sơ đồ VTVL toàn trường', icon: 'org' }];
+  }
+  if (pathname.startsWith('/bgh/co-cau-nhan-luc')) {
+    return [{ label: 'Tổng quan toàn trường', href: '/' }, { label: 'Biểu đồ cơ cấu nhân lực', icon: 'chart' }];
+  }
   if (pathname.startsWith('/huong-dan')) {
     return [{ label: 'Tổng quan', href: '/' }, { label: 'Hướng dẫn nghiệp vụ', icon: 'book' }];
   }

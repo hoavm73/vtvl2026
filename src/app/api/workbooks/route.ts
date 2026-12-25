@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json(
       { error: 'Cán bộ – Giảng viên không có quyền khởi tạo hồ sơ bảng tính đơn vị.', code: 'FORBIDDEN_STAFF_WRITE' },
       { status: 403 }

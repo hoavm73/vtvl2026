@@ -59,6 +59,7 @@ function buildHeaders(): Record<string, string> {
 function getRoleLabel(role?: string): string {
   if (!role) return '';
   if (role === 'admin') return 'Quản trị viên';
+  if (role === 'bgh') return 'Ban Giám hiệu';
   if (role === 'unit_leader') return 'Lãnh đạo đơn vị';
   if (role === 'staff') return 'Cán bộ';
   if (role === 'guest') return 'Khách';

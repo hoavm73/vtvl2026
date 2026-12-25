@@ -12,7 +12,7 @@ type ApprovalFilterKey = 'all' | 'both_units' | 'tcns' | 'one_side';
 interface WorkRelationshipsTabProps {
   relationships: WorkRelationshipItem[];
   unitCode: string;
-  userRole: 'admin' | 'unit_leader' | 'staff';
+  userRole: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   selectedVtvl?: string;
   loading?: boolean;
   onRefresh: () => void;

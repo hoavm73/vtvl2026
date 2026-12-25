@@ -6,7 +6,7 @@ import {
   saveCurrentOperatorSession
 } from '@/services/telemetry/operator-session';
 
-export type UserRole = 'admin' | 'unit_leader' | 'staff';
+export type UserRole = 'admin' | 'bgh' | 'unit_leader' | 'staff';
 
 export interface UserAccountRecord {
   email: string;
@@ -24,13 +24,14 @@ export interface UserAccountRecord {
 }
 
 export const ROLE_OPTIONS: { value: UserRole; label: string; description: string }[] = [
-  { value: 'admin', label: 'Phòng Tổ chức – Nhân sự', description: 'Toàn quyền quản trị tất cả 39 đơn vị, mở khóa C1 và phân quyền tài khoản' },
+  { value: 'admin', label: 'Phòng Tổ chức – Nhân sự', description: 'Toàn quyền quản trị tất cả đơn vị, mở khóa C1 và phân quyền tài khoản' },
+  { value: 'bgh', label: 'Ban Giám hiệu', description: 'Theo dõi tổng quan, thống kê điều hành, tra cứu phiếu, sơ đồ VTVL và cơ cấu nhân lực toàn trường (chỉ xem)' },
   { value: 'unit_leader', label: 'Lãnh đạo đơn vị', description: 'Xem toàn bộ dữ liệu, phiếu công việc và toàn quyền chỉnh sửa trong đơn vị mình' },
   { value: 'staff', label: 'Cán bộ – Giảng viên', description: 'Tạo, quản lý Phiếu công việc cá nhân và xem bảng dữ liệu của đơn vị (chỉ đọc)' }
 ];
 
 export const STANDARD_USER_TITLES = ['Lãnh đạo đơn vị', 'Cán bộ – Giảng viên'];
-export const ADMIN_USER_TITLES = ['Phòng Tổ chức – Nhân sự', 'Lãnh đạo đơn vị', 'Cán bộ – Giảng viên'];
+export const ADMIN_USER_TITLES = ['Phòng Tổ chức – Nhân sự', 'Ban Giám hiệu', 'Lãnh đạo đơn vị', 'Cán bộ – Giảng viên'];
 
 export function getRoleLabel(role?: UserRole): string {
   const found = ROLE_OPTIONS.find((item) => item.value === role);
@@ -40,12 +41,13 @@ export function getRoleLabel(role?: UserRole): string {
 export function getRoleFromTitle(title?: string): UserRole {
   const t = (title || '').trim().toLowerCase();
   if (t.includes('tổ chức') || t.includes('nhân sự') || t === 'admin') return 'admin';
+  if (t.includes('ban giám hiệu') || t.includes('hiệu trưởng') || t.includes('phó hiệu trưởng') || t === 'bgh') return 'bgh';
   if (t.includes('lãnh đạo') || t.includes('trưởng') || t.includes('phó') || t === 'unit_leader') return 'unit_leader';
   return 'staff';
 }
 
 export function getRoleBadgeVariant(role?: UserRole): 'default' | 'secondary' | 'success' | 'warning' {
-  if (role === 'admin') return 'warning';
+  if (role === 'admin' || role === 'bgh') return 'warning';
   if (role === 'unit_leader') return 'success';
   return 'default';
 }
@@ -108,7 +110,7 @@ export async function syncOperatorAccountWithServer(
     const json = await res.json();
     const account = json.account as UserAccountRecord | undefined;
     if (account) {
-      if (account.hasSelectedUnit || account.role === 'unit_leader' || account.role === 'admin') {
+      if (account.hasSelectedUnit || account.role === 'unit_leader' || account.role === 'admin' || account.role === 'bgh') {
         markEmailAsOnboarded(account.email);
       }
       const latest = getCurrentOperatorSession();

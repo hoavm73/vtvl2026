@@ -22,6 +22,7 @@ import {
   DEFAULT_SESSION_MAX_AGE_SECONDS
 } from '@/services/storage/server-auth-guard';
 import { normalizeEmail } from '@/services/storage/server-workbook-store';
+import { BGH_ACCOUNT_EMAILS } from '@/configs/hcmute-units';
 
 function extractBearer(req: NextRequest): string | null {
   const authHeader = req.headers.get('authorization') || '';
@@ -99,6 +100,8 @@ export async function POST(req: NextRequest) {
       existing?.hasSelectedUnit ||
       existing?.role === 'unit_leader' ||
       existing?.role === 'admin' ||
+      existing?.role === 'bgh' ||
+      BGH_ACCOUNT_EMAILS.has(email) ||
       (Boolean(existing?.unitCode) && existing?.unitCode !== 'CNTT' && existing?.unitCode !== 'FIT')
     );
     const isTcns = email === 'tcns@hcmute.edu.vn';
@@ -191,9 +194,9 @@ export async function PATCH(req: NextRequest) {
     const isFirstTimeOnboarding = !existing || !existing.hasSelectedUnit;
     const requestedRole = body.role as UserRole | undefined;
 
-    if (requestedRole === 'admin' && !isAdmin && email !== 'tcns@hcmute.edu.vn') {
+    if ((requestedRole === 'admin' || requestedRole === 'bgh') && !isAdmin && email !== 'tcns@hcmute.edu.vn' && !(requestedRole === 'bgh' && BGH_ACCOUNT_EMAILS.has(email))) {
       return NextResponse.json(
-        { error: 'Chỉ Quản trị viên hệ thống mới có quyền thiết lập vai trò Quản trị.' },
+        { error: 'Chỉ Quản trị viên hệ thống mới có quyền thiết lập vai trò Quản trị hoặc Ban Giám hiệu.' },
         { status: 403 }
       );
     }

@@ -61,6 +61,15 @@ const ROLE_ACTIONS: Record<UserRole, { label: string; actions: ActionCardItem[] 
       }
     ]
   },
+  bgh: {
+    label: 'Ban Giám hiệu (Điều hành toàn trường)',
+    actions: [
+      { id: 'bgh-analytics', title: 'Xem Dashboard thống kê điều hành & lộ trình 2026–2031', href: '/thong-ke-dieu-hanh', btnLabel: 'Thống kê điều hành', icon: ShieldCheck, tag: 'Điều hành chiến lược' },
+      { id: 'bgh-tickets', title: 'Tra cứu nhiệm vụ & phiếu công việc toàn trường (chỉ xem)', href: '/bgh/phieu-cong-viec', btnLabel: 'Phiếu toàn trường', icon: FileText, tag: 'Tra cứu công việc' },
+      { id: 'bgh-org-tree', title: 'Xem sơ đồ phân cấp Vị trí việc làm theo từng đơn vị', href: '/bgh/so-do-vtvl', btnLabel: 'Sơ đồ VTVL', icon: Building2, tag: 'Cơ cấu tổ chức' },
+      { id: 'bgh-workforce', title: 'Phân tích biểu đồ cơ cấu nhân lực toàn trường & từng đơn vị', href: '/bgh/co-cau-nhan-luc', btnLabel: 'Cơ cấu nhân lực', icon: Users, tag: 'Phân bổ nguồn lực' }
+    ]
+  },
   unit_leader: {
     label: 'Lãnh đạo đơn vị (Trưởng/Phó Khoa, Phòng, Viện, TT)',
     actions: [

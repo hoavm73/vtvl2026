@@ -20,7 +20,7 @@ interface UnitDashboardResponse extends UnitDashboardMetrics {
 
 interface UnitOverviewDashboardProps {
   unitCode: string;
-  role?: 'admin' | 'unit_leader' | 'staff';
+  role?: 'admin' | 'bgh' | 'unit_leader' | 'staff';
   /** Khi đã có sẵn dữ liệu workbook (tại /nghiep-vu-don-vi), truyền vào để hiển thị tức thì không cần gọi thêm API. */
   workbookData?: Record<string, GenericGridRow[]> | null;
   compact?: boolean;

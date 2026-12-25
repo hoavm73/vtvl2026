@@ -64,8 +64,8 @@ export async function GET(req: Request, context: RouteContext) {
       return NextResponse.json({ error: 'Không tìm thấy hồ sơ.', code: 'WORKBOOK_NOT_FOUND' }, { status: 404 });
     }
 
-    // Độc lập dữ liệu đa đơn vị: Cán bộ/Lãnh đạo chỉ xem hồ sơ thuộc đơn vị của mình
-    if (!caller.isAdmin && workbook.unitId.toUpperCase() !== caller.unitCode.toUpperCase()) {
+    // Độc lập dữ liệu đa đơn vị: Cán bộ/Lãnh đạo chỉ xem hồ sơ thuộc đơn vị của mình (Admin & BGH xem toàn trường chỉ đọc)
+    if (!caller.isAdmin && !caller.isBgh && workbook.unitId.toUpperCase() !== caller.unitCode.toUpperCase()) {
       return NextResponse.json(
         { error: 'Bạn không có quyền truy cập hồ sơ của đơn vị khác.', code: 'FORBIDDEN_CROSS_UNIT' },
         { status: 403 }
@@ -117,9 +117,9 @@ export async function PUT(req: Request, context: RouteContext) {
       { status: 403 }
     );
   }
-  if (caller.isStaff) {
+  if (caller.isStaff || caller.isBgh) {
     return NextResponse.json(
-      { error: 'Cán bộ – Giảng viên kê khai qua Phiếu công việc, không trực tiếp sửa bảng đơn vị.', code: 'FORBIDDEN_VIEWER_WRITE' },
+      { error: 'Tài khoản của bạn ở chế độ chỉ xem, không trực tiếp sửa bảng đơn vị.', code: 'FORBIDDEN_VIEWER_WRITE' },
       { status: 403 }
     );
   }

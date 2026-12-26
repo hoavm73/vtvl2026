@@ -35,6 +35,17 @@ const BGH_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.Component
   { href: '/bgh/co-cau-nhan-luc', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 }
 ];
 
+const ADMIN_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { href: '/', label: 'Tổng quan toàn trường', icon: Home },
+  { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart },
+  { href: '/admin/tham-dinh', label: 'Thẩm định cấp trường', icon: ShieldCheck },
+  { href: '/phieu-don-vi', label: 'Quản lý phiếu công việc', icon: ClipboardCheck },
+  { href: '/nghiep-vu-don-vi', label: 'Hồ sơ & bảng tính đơn vị', icon: Building2 },
+  { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
+  { href: '/admin', label: 'Quản trị hệ thống', icon: Settings },
+  { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
+];
+
 const MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; roles?: ('admin' | 'bgh' | 'unit_leader' | 'staff')[] }[] = [
   { href: '/', label: 'Tổng quan hệ thống', icon: Home },
   { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
@@ -72,7 +83,9 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
     ? []
     : currentRole === 'bgh'
       ? BGH_MOBILE_NAV_ITEMS
-      : MOBILE_NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(currentRole));
+      : currentRole === 'admin'
+        ? ADMIN_MOBILE_NAV_ITEMS
+        : MOBILE_NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(currentRole));
 
   useEffect(() => {
     setMobileOpen(false);
@@ -103,33 +116,11 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
             sidebarCollapsed ? 'lg:w-[72px] lg:justify-center lg:px-2' : 'lg:w-[272px] lg:justify-between lg:px-4'
           }`}
         >
-          <Link
-            href="/"
-            aria-label="Trang chủ tổng quan Vị trí việc làm HCM-UTE"
-            className="flex items-center gap-2.5 py-1 min-w-0 cursor-pointer"
-          >
-            <Image
-              src="/ute_logo.png"
-              alt="HCM-UTE Logo"
-              width={36}
-              height={36}
-              sizes="36px"
-              priority
-              className={`block h-9 w-auto object-contain shrink-0 ${sidebarCollapsed ? '' : 'md:hidden'}`}
-            />
-            <span className="md:hidden text-base font-bold text-[#004776] truncate">
-              VTVL HCM-UTE
-            </span>
+          <Link href="/" aria-label="Trang chủ tổng quan Vị trí việc làm HCM-UTE" className="flex items-center gap-2.5 py-1 min-w-0 cursor-pointer">
+            <Image src="/ute_logo.png" alt="HCM-UTE Logo" width={36} height={36} sizes="36px" priority className={`block h-9 w-auto object-contain shrink-0 ${sidebarCollapsed ? '' : 'md:hidden'}`} />
+            <span className="md:hidden text-base font-bold text-[#004776] truncate">VTVL HCM-UTE</span>
             {!sidebarCollapsed && (
-              <Image
-                src="/horizontal-ute-logo.png"
-                alt="HCM-UTE Logo"
-                width={180}
-                height={44}
-                sizes="180px"
-                priority
-                className="hidden h-9 w-auto md:block object-contain shrink-0"
-              />
+              <Image src="/horizontal-ute-logo.png" alt="HCM-UTE Logo" width={180} height={44} sizes="180px" priority className="hidden h-9 w-auto md:block object-contain shrink-0" />
             )}
           </Link>
 
@@ -232,21 +223,23 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
                   {mobileNavItems.map((item) => {
                     const Icon = item.icon;
                     const currentTab = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('tab') || '') : '';
-                    const active = item.href === '/bang-tinh'
-                      ? pathname === '/bang-tinh'
-                      : item.href === '/nghiep-vu-don-vi?tab=org-tree'
-                        ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'org-tree'
-                        : item.href === '/nghiep-vu-don-vi?tab=workforce-chart'
-                          ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'workforce-chart'
-                          : item.href === '/nghiep-vu-don-vi'
-                            ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab !== 'org-tree' && currentTab !== 'workforce-chart'
-                            : item.href === '/admin/tham-dinh'
-                              ? pathname.startsWith('/admin/tham-dinh')
-                              : item.href === '/admin'
-                                ? pathname === '/admin'
-                                : item.href === '/'
-                                  ? pathname === '/'
-                                  : pathname.startsWith(item.href);
+                    const active = currentRole === 'admin' && item.href === '/nghiep-vu-don-vi'
+                      ? pathname.startsWith('/nghiep-vu-don-vi') || pathname === '/bang-tinh' || pathname === '/danh-muc-san-pham'
+                      : item.href === '/bang-tinh'
+                        ? pathname === '/bang-tinh'
+                        : item.href === '/nghiep-vu-don-vi?tab=org-tree'
+                          ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'org-tree'
+                          : item.href === '/nghiep-vu-don-vi?tab=workforce-chart'
+                            ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'workforce-chart'
+                            : item.href === '/nghiep-vu-don-vi'
+                              ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab !== 'org-tree' && currentTab !== 'workforce-chart'
+                              : item.href === '/admin/tham-dinh'
+                                ? pathname.startsWith('/admin/tham-dinh')
+                                : item.href === '/admin'
+                                  ? pathname === '/admin'
+                                  : item.href === '/'
+                                    ? pathname === '/'
+                                    : pathname.startsWith(item.href);
                     return (
                       <Link
                         key={item.href}

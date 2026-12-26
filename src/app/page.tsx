@@ -140,18 +140,26 @@ export default function HomePage() {
     operator?.email?.toLowerCase() === 'tcns@hcmute.edu.vn'
   );
 
+  if (isTcnsOrAdmin) {
+    return (
+      <div className="w-full px-3.5 sm:px-5 lg:px-6 py-5 space-y-5">
+        <OverviewWelcomeBanner session={operator} />
+        <OverviewModeTabs activeTab={activeTab} onSwitch={handleSwitchTab} />
+        {activeTab === 'unit-monitor' ? (
+          <UnitMonitoringDashboard />
+        ) : (
+          <BghSchoolOverviewHome isAdminMode={true} />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-5 space-y-6">
       {/* 1. Banner chào mừng cá nhân hóa */}
       <OverviewWelcomeBanner session={operator} />
 
-      {/* Thanh chuyển đổi Tab phẳng (Segmented control) dành riêng cho Phòng TCNS & Admin */}
-      {isTcnsOrAdmin && <OverviewModeTabs activeTab={activeTab} onSwitch={handleSwitchTab} />}
-
-      {isTcnsOrAdmin && activeTab === 'unit-monitor' ? (
-        <UnitMonitoringDashboard />
-      ) : (
-        <>
+      <>
           {/* 2. Dashboard trực tiếp của đơn vị (Lãnh đạo đơn vị + thành viên đơn vị đều thấy) */}
           <UnitOverviewDashboard unitCode={activeUnit.code} role={operator?.role || 'staff'} />
 
@@ -261,8 +269,7 @@ export default function HomePage() {
               </div>
             </div>
           </section>
-        </>
-      )}
+      </>
     </div>
   );
 }

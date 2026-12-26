@@ -40,6 +40,27 @@ const BGH_SIDEBAR_GROUPS: NavGroupDef[] = [
   }
 ];
 
+const ADMIN_SIDEBAR_GROUPS: NavGroupDef[] = [
+  {
+    groupTitle: 'Điều hành & thẩm định',
+    items: [
+      { href: '/', label: 'Tổng quan toàn trường', icon: Home },
+      { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart },
+      { href: '/admin/tham-dinh', label: 'Thẩm định cấp trường', icon: ShieldCheck },
+      { href: '/phieu-don-vi', label: 'Quản lý phiếu công việc', icon: ClipboardCheck },
+      { href: '/nghiep-vu-don-vi', label: 'Hồ sơ & bảng tính đơn vị', icon: Building2 }
+    ]
+  },
+  {
+    groupTitle: 'Cá nhân & hệ thống',
+    items: [
+      { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
+      { href: '/admin', label: 'Quản trị hệ thống', icon: Settings },
+      { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
+    ]
+  }
+];
+
 const SIDEBAR_GROUPS: NavGroupDef[] = [
   {
     groupTitle: 'Tổng quan',
@@ -93,7 +114,7 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
   const [activeQueryTab, setActiveQueryTab] = useState<string>('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [techDocExpanded, setTechDocExpanded] = useState<boolean>(false);
-  const sidebarGroups = currentRole === 'bgh' ? BGH_SIDEBAR_GROUPS : SIDEBAR_GROUPS;
+  const sidebarGroups = currentRole === 'bgh' ? BGH_SIDEBAR_GROUPS : currentRole === 'admin' ? ADMIN_SIDEBAR_GROUPS : SIDEBAR_GROUPS;
 
   useEffect(() => {
     if (pathname.startsWith('/huong-dan')) setTechDocExpanded(true);
@@ -137,6 +158,10 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
   }, [pathname]);
 
   const isItemActive = (href: string) => {
+    if (currentRole === 'admin') {
+      if (href === '/') return pathname === '/';
+      if (href === '/nghiep-vu-don-vi') return pathname.startsWith('/nghiep-vu-don-vi') || pathname === '/bang-tinh' || pathname === '/danh-muc-san-pham';
+    }
     if (href === '/') return pathname === '/' && activeQueryTab !== 'unit-monitor';
     if (href === '/?tab=unit-monitor') return pathname === '/' && activeQueryTab === 'unit-monitor';
     if (href === '/admin/tham-dinh') return pathname.startsWith('/admin/tham-dinh');
@@ -162,20 +187,10 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
         {!collapsed && (
           <div className="flex items-center gap-2 pl-1">
             <span className="w-2 h-2 rounded-full bg-[#006cee]" />
-            <span className="text-xs font-bold uppercase tracking-wider text-[#004776]">
-              Menu nghiệp vụ
-            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#004776]">Menu nghiệp vụ</span>
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Mở rộng menu điều hướng' : 'Thu gọn menu điều hướng'}
-          title={collapsed ? 'Mở rộng menu điều hướng' : 'Thu gọn menu điều hướng'}
-          className="p-2 rounded-lg border border-[#e2ecf7] text-[#476885] hover:text-[#004776] hover:bg-[#f4f7fb] cursor-pointer shrink-0 transition-colors"
-        >
+        <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Mở rộng menu điều hướng' : 'Thu gọn menu điều hướng'} title={collapsed ? 'Mở rộng menu điều hướng' : 'Thu gọn menu điều hướng'} className="p-2 rounded-lg border border-[#e2ecf7] text-[#476885] hover:text-[#004776] hover:bg-[#f4f7fb] cursor-pointer shrink-0 transition-colors">
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
       </div>
@@ -183,27 +198,16 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
       {/* Danh sách các nhóm nghiệp vụ chính */}
       <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {sidebarGroups.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.roles || item.roles.includes(currentRole)
-          );
+          const visibleItems = group.items.filter((item) => !item.roles || item.roles.includes(currentRole));
           if (visibleItems.length === 0) return null;
           const isGroupOpen = !collapsedGroups[group.groupTitle];
 
           return (
             <div key={group.groupTitle} className="space-y-1">
               {!collapsed && (
-                <button
-                  type="button"
-                  aria-expanded={isGroupOpen}
-                  onClick={() => toggleGroup(group.groupTitle)}
-                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[#f4f7fb] flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#20446c]/85 cursor-pointer transition-colors"
-                >
+                <button type="button" aria-expanded={isGroupOpen} onClick={() => toggleGroup(group.groupTitle)} className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[#f4f7fb] flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#20446c]/85 cursor-pointer transition-colors">
                   <span className="truncate text-left">{group.groupTitle}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#476885] shrink-0 transition-transform duration-150 ${
-                      isGroupOpen ? 'rotate-0' : '-rotate-90'
-                    }`}
-                  />
+                  <ChevronDown className={`w-3.5 h-3.5 text-[#476885] shrink-0 transition-transform duration-150 ${isGroupOpen ? 'rotate-0' : '-rotate-90'}`} />
                 </button>
               )}
 

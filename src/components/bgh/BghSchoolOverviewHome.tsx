@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { ArrowUpDown, Download, RefreshCw, Search } from 'lucide-react';
 import { fetchBghAnalyticsClient, getCachedBghAnalytics } from '@/services/bgh/bgh-client-cache';
 import { SchoolReviewProgressBar, SchoolReviewProgressStats } from '@/components/workbooks/SchoolReviewProgressBar';
+import { BghOverviewMobileCards } from '@/components/bgh/BghOverviewMobileCards';
 import { TableRowsSkeleton } from '@/components/ui/Skeleton';
 import { UNIT_GROUPS } from '@/configs/hcmute-units';
 import { formatNumber } from '@/components/analytics/charts/ChartCard';
@@ -28,11 +30,12 @@ function computeReviewProgress(units: AnalyticsUnitRow[]): SchoolReviewProgressS
   return { totalUnits, chuaGui, daGuiTcns, dangThamDinh, canBoSung, datVaKhoa, approvedPercent };
 }
 
-export function BghSchoolOverviewHome() {
+export function BghSchoolOverviewHome({ isAdminMode = false }: { isAdminMode?: boolean } = {}) {
   const [payload, setPayload] = useState<AnalyticsPayload | null>(() => getCachedBghAnalytics(false));
   const [loading, setLoading] = useState(() => !getCachedBghAnalytics(false));
   const [error, setError] = useState('');
   const [groupFilter, setGroupFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortField>('unitCode');
   const [asc, setAsc] = useState(true);
@@ -56,6 +59,13 @@ export function BghSchoolOverviewHome() {
     const q = normalizeSearchText(query);
     const list = units.filter((u) => {
       if (groupFilter !== 'ALL' && u.group !== groupFilter) return false;
+      if (statusFilter === 'STEP_SUBMITTED') {
+        if (u.reviewStatus !== 'cho_tham_dinh' && u.reviewStatus !== 'da_gui_lai') return false;
+      } else if (statusFilter === 'STEP_APPROVED') {
+        if (u.reviewStatus !== 'dat_yeu_cau' && u.reviewStatus !== 'da_khoa') return false;
+      } else if (statusFilter !== 'ALL' && u.reviewStatus !== statusFilter) {
+        return false;
+      }
       return !q || normalizeSearchText(`${u.unitCode} ${u.unitNameVi} ${u.groupLabel}`).includes(q);
     });
     return [...list].sort((a, b) => {
@@ -66,7 +76,7 @@ export function BghSchoolOverviewHome() {
       const av = Number(a[sortKey] ?? 0), bv = Number(b[sortKey] ?? 0);
       return asc ? av - bv : bv - av;
     });
-  }, [units, groupFilter, query, sortKey, asc]);
+  }, [units, groupFilter, statusFilter, query, sortKey, asc]);
 
   const totals = useMemo(() => {
     let missions = 0, tasks = 0, vtvls = 0, converted = 0, current = 0, needed = 0;
@@ -83,7 +93,7 @@ export function BghSchoolOverviewHome() {
     else { setSortKey(k); setAsc(k === 'unitCode'); }
   };
 
-  const totalLabel = groupFilter === 'ALL' && !query.trim()
+  const totalLabel = groupFilter === 'ALL' && statusFilter === 'ALL' && !query.trim()
     ? `Tổng cộng toàn trường (${filteredUnits.length} đơn vị)`
     : `Tổng cộng (${filteredUnits.length} đơn vị đang lọc)`;
 
@@ -100,13 +110,8 @@ export function BghSchoolOverviewHome() {
 
   const renderSortHeader = (k: SortField, label: string, align: 'left' | 'right' = 'right') => (
     <th className={`bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 font-semibold align-middle whitespace-normal leading-snug shadow-[inset_0_-1px_0_#dbe4ef] ${align === 'left' ? 'text-left' : 'text-right'}`}>
-      <button
-        type="button"
-        onClick={() => toggleSort(k)}
-        className={`w-full inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${align === 'left' ? 'justify-start text-left' : 'justify-end text-right'} ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#004776]'}`}
-      >
-        <span className="leading-snug">{label}</span>
-        <ArrowUpDown className="w-3 h-3 opacity-70 shrink-0" />
+      <button type="button" onClick={() => toggleSort(k)} className={`w-full inline-flex items-center gap-1 cursor-pointer hover:text-[#006cee] ${align === 'left' ? 'justify-start text-left' : 'justify-end text-right'} ${sortKey === k ? 'text-[#006cee] font-bold' : 'text-[#004776]'}`}>
+        <span className="leading-snug">{label}</span><ArrowUpDown className="w-3 h-3 opacity-70 shrink-0" />
       </button>
     </th>
   );
@@ -122,11 +127,25 @@ export function BghSchoolOverviewHome() {
             <h2 className="text-base sm:text-lg font-bold text-[#0072BC]">Tiến độ thẩm định hồ sơ toàn trường</h2>
             <p className="text-xs text-[#476885]">Tổng hợp trực tiếp trạng thái thẩm định Đề án Vị trí việc làm của các đơn vị thuộc HCM-UTE</p>
           </div>
-          <button type="button" onClick={() => void loadData(true)} disabled={loading} className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] cursor-pointer disabled:opacity-50 transition-colors shrink-0">
-            <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${loading ? 'animate-spin' : ''}`} /><span>Làm mới</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-semibold tabular-nums">
+            <span className="text-[#476885]">Đã gửi: <strong className="text-[#004776]">{reviewProgress.totalUnits - reviewProgress.chuaGui}/{reviewProgress.totalUnits}</strong></span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#e8fbf2] border border-[#a7f3d0] text-[#13653f]">{reviewProgress.approvedPercent}% đạt &amp; khóa</span>
+            {statusFilter !== 'ALL' && (
+              <button type="button" onClick={() => setStatusFilter('ALL')} className="h-9 px-3 rounded-[10px] bg-[#eef5ff] hover:bg-[#dbeafe] text-xs font-semibold text-[#006cee] cursor-pointer transition-colors">
+                Xóa lọc bước
+              </button>
+            )}
+            <button type="button" onClick={() => void loadData(true)} disabled={loading} className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-[10px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-xs font-semibold text-[#004776] cursor-pointer disabled:opacity-50 transition-colors">
+              <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${loading ? 'animate-spin' : ''}`} /><span>Làm mới</span>
+            </button>
+          </div>
         </div>
-        <SchoolReviewProgressBar progress={reviewProgress} />
+        <SchoolReviewProgressBar
+          progress={reviewProgress}
+          hideHeader={true}
+          activeFilter={statusFilter}
+          onSelectFilter={(st) => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
+        />
       </section>
 
       {/* 2. Bảng tổng quan VTVL từng đơn vị */}
@@ -162,65 +181,21 @@ export function BghSchoolOverviewHome() {
           <div className="p-4"><TableRowsSkeleton rows={8} /></div>
         ) : (
           <>
-            {/* Chế độ thẻ dọc trên điện thoại (< 768px) — không cần cuộn ngang */}
-            <div className="md:hidden divide-y divide-[#e2e8f0]">
-              <div className="p-3.5 bg-[#dfeeff] border-b border-[#9fc4ee] border-l-[3px] border-l-[#0072BC] space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-extrabold text-[#004776]">{totalLabel}</span>
-                  <span className="font-bold text-[#13653f] shrink-0">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-[11px] tabular-nums">
-                  <div><span className="text-[#476885] block">Nhiệm vụ</span><strong className="text-xs text-[#004776]">{formatNumber(totals.missions)}</strong></div>
-                  <div><span className="text-[#476885] block">Công việc</span><strong className="text-xs text-[#004776]">{formatNumber(totals.tasks)}</strong></div>
-                  <div><span className="text-[#476885] block">VTVL áp dụng</span><strong className="text-xs text-[#004776]">{formatNumber(totals.vtvls)}</strong></div>
-                  <div><span className="text-[#476885] block">Người quy đổi</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.converted)}</strong></div>
-                  <div><span className="text-[#476885] block">Hiện có (D1)</span><strong className="text-xs text-[#004776]">{formatNumber(totals.current)}</strong></div>
-                  <div><span className="text-[#476885] block">Nhu cầu 2026</span><strong className="text-xs text-[#0060b6]">{formatNumber(totals.needed)}</strong></div>
-                </div>
-              </div>
-              {filteredUnits.length === 0 ? (
-                <div className="py-8 px-4 text-center text-xs text-[#476885]">Không có đơn vị nào khớp điều kiện lọc.</div>
-              ) : (
-                filteredUnits.map((u) => {
-                  const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
-                  return (
-                    <div key={u.unitCode} className="p-3.5 space-y-2 hover:bg-[#f8fbff]">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs leading-snug min-w-0">
-                          <span className="font-bold text-[#0072BC]">[{u.unitCode}]</span>{' '}
-                          <span className="font-semibold text-[#004776]">{u.unitNameVi}</span>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#20446c] shrink-0">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st?.color || '#cbd5e1' }} />
-                          <span>{u.reviewStatusLabel}</span>
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 pt-1 border-t border-[#f1f5f9] text-[11px] tabular-nums">
-                        <div><span className="text-[#476885] block">Nhiệm vụ</span><strong className="text-[#004776]">{formatNumber(u.missionCount)}</strong></div>
-                        <div><span className="text-[#476885] block">Công việc</span><strong className="text-[#004776]">{formatNumber(u.taskCount)}</strong></div>
-                        <div><span className="text-[#476885] block">VTVL</span><strong className="text-[#004776]">{formatNumber(u.vtvlCount)}</strong></div>
-                        <div><span className="text-[#476885] block">Quy đổi</span><strong className="text-[#20446c]">{formatNumber(u.staffConvertedPp2 || 0)}</strong></div>
-                        <div><span className="text-[#476885] block">Hiện có (D1)</span><strong className="text-[#004776]">{formatNumber(u.staffCurrent)}</strong></div>
-                        <div><span className="text-[#476885] block">Nhu cầu 2026</span><strong className="text-[#0072BC]">{formatNumber(u.staffNeeded)}</strong></div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+            <BghOverviewMobileCards filteredUnits={filteredUnits} totalLabel={totalLabel} reviewProgress={reviewProgress} totals={totals} isAdminMode={isAdminMode} />
 
             {/* Chế độ bảng cố định 100% bề ngang trên Tablet & Desktop (>= 768px) — không cuộn ngang */}
             <div className="hidden md:block w-full">
               <table className="w-full table-fixed text-[11px] lg:text-xs border-collapse">
                 <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[10.5%]" />
-                  <col className="w-[10.5%]" />
-                  <col className="w-[9.5%]" />
-                  <col className="w-[10.5%]" />
-                  <col className="w-[9.5%]" />
-                  <col className="w-[11.5%]" />
-                  <col className="w-[14%]" />
+                  <col className={isAdminMode ? 'w-[21%]' : 'w-[24%]'} />
+                  <col className={isAdminMode ? 'w-[9.5%]' : 'w-[10.5%]'} />
+                  <col className={isAdminMode ? 'w-[9.5%]' : 'w-[10.5%]'} />
+                  <col className={isAdminMode ? 'w-[8.5%]' : 'w-[9.5%]'} />
+                  <col className={isAdminMode ? 'w-[9.5%]' : 'w-[10.5%]'} />
+                  <col className={isAdminMode ? 'w-[8.5%]' : 'w-[9.5%]'} />
+                  <col className={isAdminMode ? 'w-[10%]' : 'w-[11.5%]'} />
+                  <col className={isAdminMode ? 'w-[10.5%]' : 'w-[14%]'} />
+                  {isAdminMode && <col className="w-[13%]" />}
                 </colgroup>
                 <thead className="md:sticky md:top-16 z-[14] text-[#004776]">
                   <tr>
@@ -232,6 +207,9 @@ export function BghSchoolOverviewHome() {
                     {renderSortHeader('staffCurrent', 'Số nhân sự hiện có')}
                     {renderSortHeader('staffNeeded', 'Nhu cầu năm 2026 (C3.NhuCau)')}
                     <th className="bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 text-left font-semibold text-[#004776] align-middle whitespace-normal leading-snug shadow-[inset_0_-1px_0_#dbe4ef]">Tiến độ thẩm định</th>
+                    {isAdminMode && (
+                      <th className="bg-[#f8fbff] py-2.5 px-1.5 lg:px-2 text-right font-semibold text-[#004776] align-middle whitespace-normal leading-snug shadow-[inset_0_-1px_0_#dbe4ef]">Thao tác nhanh</th>
+                    )}
                   </tr>
                   <tr className="font-extrabold text-[#004776]">
                     <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 border-l-[3px] border-l-[#0072BC] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">{totalLabel}</td>
@@ -242,17 +220,34 @@ export function BghSchoolOverviewHome() {
                     <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.current)}</td>
                     <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right tabular-nums text-[#0060b6] shadow-[inset_0_-1px_0_#9fc4ee]">{formatNumber(totals.needed)}</td>
                     <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-left font-bold text-[#13653f] break-words leading-snug shadow-[inset_0_-1px_0_#9fc4ee]">{reviewProgress.datVaKhoa}/{reviewProgress.totalUnits} đạt ({reviewProgress.approvedPercent}%)</td>
+                    {isAdminMode && (
+                      <td className="bg-[#dfeeff] py-2.5 px-1.5 lg:px-2 text-right shadow-[inset_0_-1px_0_#9fc4ee]">
+                        <Link href="/admin/tham-dinh" className="text-[11px] font-bold text-[#006cee] hover:underline whitespace-nowrap">
+                          Thẩm định cấp trường →
+                        </Link>
+                      </td>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#eef2f7] bg-white text-[#004776]">
                   {filteredUnits.length === 0 ? (
-                    <tr><td colSpan={8} className="py-8 text-center text-[#476885]">Không có đơn vị nào khớp điều kiện lọc.</td></tr>
+                    <tr><td colSpan={isAdminMode ? 9 : 8} className="py-8 text-center text-[#476885]">Không có đơn vị nào khớp điều kiện lọc.</td></tr>
                   ) : (
                     filteredUnits.map((u) => {
                       const st = REVIEW_STATUS_ORDER.find((s) => s.key === u.reviewStatus);
+                      const uc = encodeURIComponent(u.unitCode);
                       return (
                         <tr key={u.unitCode} className="hover:bg-[#f5f9ff] transition-colors">
-                          <td className="py-2 px-1.5 lg:px-2 break-words leading-snug"><span className="font-bold text-[#0072BC]">[{u.unitCode}]</span> <span className="font-medium text-[#004776]">{u.unitNameVi}</span></td>
+                          <td className="py-2 px-1.5 lg:px-2 break-words leading-snug">
+                            {isAdminMode ? (
+                              <Link href={`/nghiep-vu-don-vi?unitCode=${uc}`} className="group">
+                                <span className="font-bold text-[#0072BC] group-hover:underline">[{u.unitCode}]</span>{' '}
+                                <span className="font-medium text-[#004776] group-hover:text-[#006cee]">{u.unitNameVi}</span>
+                              </Link>
+                            ) : (
+                              <><span className="font-bold text-[#0072BC]">[{u.unitCode}]</span> <span className="font-medium text-[#004776]">{u.unitNameVi}</span></>
+                            )}
+                          </td>
                           <td className="py-2 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(u.missionCount)}</td>
                           <td className="py-2 px-1.5 lg:px-2 text-right tabular-nums">{formatNumber(u.taskCount)}</td>
                           <td className="py-2 px-1.5 lg:px-2 text-right tabular-nums font-semibold">{formatNumber(u.vtvlCount)}</td>
@@ -264,6 +259,21 @@ export function BghSchoolOverviewHome() {
                               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st?.color || '#cbd5e1' }} /><span>{u.reviewStatusLabel}</span>
                             </span>
                           </td>
+                          {isAdminMode && (
+                            <td className="py-2 px-1.5 lg:px-2 text-right">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                                <Link href={`/admin/tham-dinh?unitCode=${uc}`} className="inline-flex items-center h-6 px-2 rounded-[6px] bg-[#eef5ff] hover:bg-[#006cee] text-[#006cee] hover:text-white text-[11px] font-semibold transition-colors whitespace-nowrap">
+                                  Thẩm định
+                                </Link>
+                                <Link href={`/bang-tinh?unit=${uc}`} className="inline-flex items-center h-6 px-1.5 rounded-[6px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[#004776] text-[11px] font-medium transition-colors whitespace-nowrap">
+                                  10 biểu
+                                </Link>
+                                <Link href={`/phieu-don-vi?unitCode=${uc}`} className="inline-flex items-center h-6 px-1.5 rounded-[6px] border border-[#cbd5e1] bg-white hover:bg-[#eef5ff] text-[#004776] text-[11px] font-medium transition-colors whitespace-nowrap">
+                                  Phiếu
+                                </Link>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       );
                     })

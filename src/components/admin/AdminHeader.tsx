@@ -2,19 +2,41 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, FileSpreadsheet, LogOut, Network } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileSpreadsheet, Network, RefreshCw, ShieldCheck } from 'lucide-react';
 import { PageHeaderActions } from '@/components/layout/PageHeaderContext';
 import { AdminReadOnlySwitch } from './AdminReadOnlySwitch';
 
 interface AdminHeaderProps {
   isLeader?: boolean;
-  onLogout: () => void;
+  migrationSummary?: string | null;
+  statsError?: string | null;
+  isRefreshing?: boolean;
+  onRefresh?: () => void;
   onOpenOrgTree?: () => void;
 }
 
-export function AdminHeader({ isLeader = false, onLogout, onOpenOrgTree }: AdminHeaderProps) {
+export function AdminHeader({
+  isLeader = false,
+  migrationSummary,
+  statsError,
+  isRefreshing = false,
+  onRefresh,
+  onOpenOrgTree
+}: AdminHeaderProps) {
   const actionButtons = (
     <div className="flex flex-wrap items-center gap-2 min-w-0">
+      {!isLeader && migrationSummary && (
+        <span className="hidden xl:inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] bg-[#ecfdf5] border border-[#a7f3d0] text-[11px] font-semibold text-[#13653f] whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span>{migrationSummary}</span>
+        </span>
+      )}
+      {statsError && (
+        <span title={statsError} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-[8px] bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 whitespace-nowrap">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden sm:inline">Thiếu số liệu tổng hợp</span>
+        </span>
+      )}
       {!isLeader && <AdminReadOnlySwitch />}
       {onOpenOrgTree && (
         <button
@@ -27,23 +49,26 @@ export function AdminHeader({ isLeader = false, onLogout, onOpenOrgTree }: Admin
           <span>Sơ đồ VTVL</span>
         </button>
       )}
-
       <Link
         href="/bang-tinh"
-        className="h-9 inline-flex items-center justify-center gap-1.5 px-3 text-xs font-semibold text-[#004776] bg-[#f8fafc] hover:bg-[#eef5ff] border border-[#cbd5e1] rounded-[9px] transition-colors cursor-pointer whitespace-nowrap"
+        className="h-9 inline-flex items-center justify-center gap-1.5 px-3 text-xs font-semibold text-[#004776] bg-white hover:bg-[#eef5ff] border border-[#cbd5e1] rounded-[9px] transition-colors cursor-pointer whitespace-nowrap"
       >
         <FileSpreadsheet className="w-4 h-4 text-[#0072BC] shrink-0" />
         <span>Bảng tính 10 biểu</span>
       </Link>
-
-      <button
-        type="button"
-        onClick={onLogout}
-        className="h-9 inline-flex items-center justify-center gap-1.5 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-[9px] transition-colors cursor-pointer whitespace-nowrap"
-      >
-        <LogOut className="w-4 h-4 shrink-0" />
-        <span>Thoát quản trị</span>
-      </button>
+      {onRefresh && (
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          aria-label="Làm mới số liệu quản trị"
+          title="Làm mới số liệu quản trị"
+          className="h-9 inline-flex items-center justify-center gap-1.5 px-2.5 text-xs font-semibold text-[#004776] bg-white hover:bg-[#eef5ff] border border-[#cbd5e1] rounded-[9px] transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 text-[#006cee] ${isRefreshing ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Làm mới</span>
+        </button>
+      )}
     </div>
   );
 
@@ -51,20 +76,20 @@ export function AdminHeader({ isLeader = false, onLogout, onOpenOrgTree }: Admin
     <>
       <PageHeaderActions>{actionButtons}</PageHeaderActions>
 
-      <div className="flex lg:hidden pb-4 border-b border-[#e2e8f0] flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-[10px] bg-[#eef5ff] flex items-center justify-center text-[#004776] shrink-0">
+      <div className="flex lg:hidden pb-3 border-b border-[#e2e8f0] flex-col md:flex-row md:items-center justify-between gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-[9px] bg-[#eef5ff] flex items-center justify-center text-[#0072BC] shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-bold text-[#0072BC] tracking-tight leading-snug">
-                {isLeader ? 'Quản trị tài khoản đơn vị' : 'Trung tâm quản trị VTVL'}
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 shrink-0">
-                {isLeader ? 'Lãnh đạo đơn vị' : 'Quyền Admin'}
+          <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+            <h1 className="page-title font-bold text-[#0072BC] tracking-tight leading-snug">
+              {isLeader ? 'Quản trị tài khoản đơn vị' : 'Quản trị hệ thống'}
+            </h1>
+            {!isLeader && migrationSummary && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ecfdf5] text-[#13653f]">
+                <CheckCircle2 className="w-3 h-3" /><span>{migrationSummary}</span>
               </span>
-            </div>
+            )}
           </div>
         </div>
         {actionButtons}

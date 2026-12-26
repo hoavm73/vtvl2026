@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FileSpreadsheet, UserCheck, Building2, AlertCircle, Users, BarChart3, History, Package, GitCompareArrows
 } from 'lucide-react';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { AdminHeader } from '@/components/admin/AdminHeader';
-import { AdminStatusStrip } from '@/components/admin/AdminStatusStrip';
 import { AdminSessionsTab } from '@/components/admin/AdminSessionsTab';
 import { AdminAccountsTab } from '@/components/admin/AdminAccountsTab';
 import { AdminSessionControlTab } from '@/components/admin/AdminSessionControlTab';
@@ -18,9 +17,9 @@ import { AdminSyncDriftTab } from '@/components/admin/AdminSyncDriftTab';
 import { UnitMonitoringDashboard } from '@/components/overview/UnitMonitoringDashboard';
 import { UnitOrgTreeModal } from '@/components/admin/UnitOrgTreeModal';
 import { AdminSkeletonLoading } from '@/components/admin/AdminSkeletonLoading';
+import { useSetPageBreadcrumbs } from '@/components/layout/PageHeaderContext';
 import { getCurrentOperatorSession } from '@/services/telemetry/operator-session';
 import { loginAsAdminSession } from '@/services/auth/admin-auth-client';
-import { performFullLogout } from '@/services/auth/google-auth';
 import { getAdminUnits } from '@/services/units/unit-management';
 import { syncContextQueryParams } from '@/services/context/workbook-context';
 
@@ -32,21 +31,44 @@ function parseAdminTab(raw: string | null): AdminTabKey {
   return 'overview';
 }
 
+const TAB_TITLES: Record<AdminTabKey, string> = {
+  overview: 'Theo dõi đơn vị',
+  sessions: 'Phiên & bảng biểu',
+  accounts: 'Tài khoản & phân quyền',
+  units: 'Đơn vị',
+  'session-control': 'Khóa & phân quyền phiên',
+  products: 'Danh mục sản phẩm',
+  'sync-drift': 'Đối soát A2/B1',
+  'system-logs': 'Nhật ký hệ thống'
+};
+
 export default function AdminPage() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [currentRole, setCurrentRole] = useState<'admin' | 'unit_leader' | 'staff'>('admin');
   const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
-
   const [sessionCount, setSessionCount] = useState<number | null>(null);
   const [accountCount, setAccountCount] = useState<number | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
-  const [activeUnitCode, setActiveUnitCode] = useState('Chưa kích hoạt');
-  const [unitCount, setUnitCount] = useState(51);
+  const [unitCount, setUnitCount] = useState(38);
   const [migrationSummary, setMigrationSummary] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isOrgTreeModalOpen, setIsOrgTreeModalOpen] = useState(false);
+
+  const isLeader = currentRole === 'unit_leader';
+  const breadcrumbs = useMemo(
+    () =>
+      isAuthenticated
+        ? [
+            { label: 'Tổng quan', href: '/' },
+            { label: isLeader ? 'Quản trị tài khoản đơn vị' : 'Quản trị hệ thống', href: isLeader ? undefined : '/admin' },
+            ...(isLeader ? [] : [{ label: TAB_TITLES[activeTab], icon: 'settings' as const }])
+          ]
+        : null,
+    [isAuthenticated, isLeader, activeTab]
+  );
+  useSetPageBreadcrumbs(breadcrumbs);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -70,13 +92,10 @@ export default function AdminPage() {
         router.replace('/?notice=forbidden_staff_admin');
         return;
       }
-
       const headers: Record<string, string> = {};
       let adminToken = '';
       if (typeof window !== 'undefined') {
-        try {
-          adminToken = sessionStorage.getItem('hcmute_vtvl_admin_token') || '';
-        } catch { /* ignore */ }
+        try { adminToken = sessionStorage.getItem('hcmute_vtvl_admin_token') || ''; } catch { /* ignore */ }
       }
       if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
       else if (cur?.accessToken) headers.Authorization = `Bearer ${cur.accessToken}`;
@@ -85,30 +104,22 @@ export default function AdminPage() {
       const authQuery = cur?.email ? `?email=${encodeURIComponent(cur.email)}` : '';
       const authRes = await fetch(`/api/admin/auth${authQuery}`, { headers, cache: 'no-store' });
       if (!authRes.ok) {
-        setIsAuthenticated(false);
-        setAuthError(null);
-        return;
+        setIsAuthenticated(false); setAuthError(null); return;
       }
-
       const authJson = await authRes.json();
       if (!authJson.authenticated) {
-        setIsAuthenticated(false);
-        setAuthError(null);
-        return;
+        setIsAuthenticated(false); setAuthError(null); return;
       }
 
-      const isLeader = authJson.role === 'unit_leader' || cur?.role === 'unit_leader';
-      const role = isLeader ? 'unit_leader' : 'admin';
+      const leaderRole = authJson.role === 'unit_leader' || cur?.role === 'unit_leader';
+      const role = leaderRole ? 'unit_leader' : 'admin';
       setCurrentRole(role);
       setIsAuthenticated(true);
       setAuthError(null);
 
-      let activeSession = cur;
       if (role === 'admin' && cur?.email !== 'tcns@hcmute.edu.vn' && cur?.role !== 'admin') {
-        activeSession = loginAsAdminSession();
+        loginAsAdminSession();
       }
-
-      setActiveUnitCode(activeSession ? `[${activeSession.unitCode}] ${activeSession.email}` : 'Chưa kích hoạt');
       setUnitCount(getAdminUnits().length);
       setStatsError(null);
 
@@ -142,8 +153,8 @@ export default function AdminPage() {
   }, [router]);
 
   useEffect(() => {
-    checkAuthAndLoadStats();
-    const handleUpdate = () => checkAuthAndLoadStats();
+    void checkAuthAndLoadStats();
+    const handleUpdate = () => void checkAuthAndLoadStats();
     window.addEventListener('vtvl-operator-changed', handleUpdate);
     window.addEventListener('vtvl-units-updated', handleUpdate);
     return () => {
@@ -164,12 +175,6 @@ export default function AdminPage() {
     setIsRefreshing(false);
   };
 
-  const handleLogout = async () => {
-    setIsAuthenticated(false);
-    setSessionCount(0);
-    await performFullLogout('/login?redirect=/admin&admin=true');
-  };
-
   if (isAuthenticated === null) return <AdminSkeletonLoading />;
 
   if (authError) {
@@ -180,12 +185,8 @@ export default function AdminPage() {
             <AlertCircle className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-[#004776]">Không thể xác minh quyền quản trị</h3>
-          <p className="text-xs text-[#64748b] mt-1">{authError}</p>
-          <button
-            type="button"
-            onClick={checkAuthAndLoadStats}
-            className="w-full py-2.5 px-4 bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-xs"
-          >
+          <p className="text-xs text-[#476885] mt-1">{authError}</p>
+          <button type="button" onClick={checkAuthAndLoadStats} className="w-full py-2.5 px-4 bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-bold rounded-xl transition-all cursor-pointer">
             Thử lại
           </button>
         </div>
@@ -208,88 +209,74 @@ export default function AdminPage() {
 
   const sessBadge = sessionCount === null ? '…' : sessionCount;
   const accBadge = accountCount === null ? '…' : accountCount;
-  const isLeader = currentRole === 'unit_leader';
-  const tabs: { key: AdminTabKey; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = isLeader
-    ? [{ key: 'accounts', label: `Quản trị tài khoản đơn vị (${accBadge})`, shortLabel: `Tài khoản ĐV (${accBadge})`, icon: Users }]
+  const tabs: { key: AdminTabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = isLeader
+    ? [{ key: 'accounts', label: `Tài khoản đơn vị (${accBadge})`, icon: Users }]
     : [
-        { key: 'overview', label: '1. Tổng quan theo dõi ĐV', shortLabel: 'Tổng quan', icon: BarChart3 },
-        { key: 'sessions', label: `2. Phiên & Bảng biểu (${sessBadge})`, shortLabel: `Hồ sơ (${sessBadge})`, icon: FileSpreadsheet },
-        { key: 'accounts', label: `3. Tài khoản & Phân quyền (${accBadge})`, shortLabel: `Tài khoản (${accBadge})`, icon: Users },
-        { key: 'units', label: `4. Đơn vị (${unitCount})`, shortLabel: `Đơn vị (${unitCount})`, icon: Building2 },
-        { key: 'session-control', label: '5. Quản trị phiên', shortLabel: 'Phiên', icon: UserCheck },
-        { key: 'system-logs', label: '6. Nhật ký hệ thống', shortLabel: 'Nhật ký', icon: History },
-        { key: 'products', label: '7. Danh mục sản phẩm', shortLabel: 'Sản phẩm', icon: Package },
-        { key: 'sync-drift', label: '8. Đối soát A2/B1 ↔ Phiếu', shortLabel: 'Đối soát', icon: GitCompareArrows }
+        { key: 'overview', label: 'Theo dõi đơn vị', icon: BarChart3 },
+        { key: 'sessions', label: `Phiên & bảng biểu (${sessBadge})`, icon: FileSpreadsheet },
+        { key: 'accounts', label: `Tài khoản & phân quyền (${accBadge})`, icon: Users },
+        { key: 'units', label: `Đơn vị (${unitCount})`, icon: Building2 },
+        { key: 'session-control', label: 'Khóa & phân quyền phiên', icon: UserCheck },
+        { key: 'products', label: 'Danh mục sản phẩm', icon: Package },
+        { key: 'sync-drift', label: 'Đối soát A2/B1', icon: GitCompareArrows },
+        { key: 'system-logs', label: 'Nhật ký hệ thống', icon: History }
       ];
 
   return (
-    <div className="w-full max-w-full min-w-0 bg-[#f8fafc] py-4 sm:py-6 px-3 sm:px-6 overflow-x-hidden">
-      <div className="max-w-[1680px] mx-auto w-full min-w-0 space-y-4">
-        <header className="space-y-3 min-w-0">
-          <AdminHeader
-            isLeader={isLeader}
-            onLogout={handleLogout}
-            onOpenOrgTree={isLeader ? undefined : () => setIsOrgTreeModalOpen(true)}
-          />
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4">
+      <AdminHeader
+        isLeader={isLeader}
+        migrationSummary={migrationSummary}
+        statsError={statsError}
+        isRefreshing={isRefreshing}
+        onRefresh={handleManualRefresh}
+        onOpenOrgTree={isLeader ? undefined : () => setIsOrgTreeModalOpen(true)}
+      />
 
-          <AdminStatusStrip
-            isLeader={isLeader}
-            sessionCount={sessionCount}
-            accountCount={accountCount}
-            activeUnitCode={activeUnitCode}
-            unitCount={unitCount}
-            migrationSummary={migrationSummary}
-            statsError={statsError}
-            isRefreshing={isRefreshing}
-            onRefresh={handleManualRefresh}
-          />
-
-          <div className="sm:hidden">
-            <label htmlFor="admin-mobile-view-select" className="sr-only">Chế độ xem quản trị</label>
-            <select
-              id="admin-mobile-view-select"
-              aria-label="Chế độ xem quản trị"
-              value={activeTab}
-              onChange={(e) => selectAdminTab(e.target.value as AdminTabKey)}
-              className="w-full min-h-[44px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white text-sm font-bold text-[#004776]"
-            >
-              {tabs.map((tab) => (<option key={tab.key} value={tab.key}>{tab.label}</option>))}
-            </select>
-          </div>
-
-          <div role="tablist" aria-label="Phân hệ quản trị" className="hidden sm:flex w-full max-w-full min-w-0 border-b border-[#e2e8f0] items-center gap-1 overflow-x-auto no-scrollbar">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.key;
-              return (
-                <button key={tab.key} type="button" role="tab" aria-selected={isActive} onClick={() => selectAdminTab(tab.key)} className={`h-11 inline-flex items-center gap-2 text-[13px] font-bold transition-colors cursor-pointer border-b-[1.8px] px-4 whitespace-nowrap shrink-0 ${isActive ? 'text-[#004776] border-[#FD8C73]' : 'text-[#476885] border-transparent hover:text-[#004776]'}`}>
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </header>
-
-        <div className="w-full max-w-full min-w-0">
-          {activeTab === 'overview' && !isLeader && <UnitMonitoringDashboard />}
-          {activeTab === 'sessions' && !isLeader && <AdminSessionsTab />}
-          {activeTab === 'accounts' && <AdminAccountsTab />}
-          {activeTab === 'units' && !isLeader && <AdminUnitsTab />}
-          {activeTab === 'session-control' && !isLeader && <AdminSessionControlTab />}
-          {activeTab === 'system-logs' && !isLeader && <AdminSystemLogsTab />}
-          {activeTab === 'products' && !isLeader && <AdminProductCatalogTab />}
-          {activeTab === 'sync-drift' && !isLeader && <AdminSyncDriftTab />}
-        </div>
-
-        {!isLeader && (
-          <UnitOrgTreeModal
-            isOpen={isOrgTreeModalOpen}
-            onClose={() => setIsOrgTreeModalOpen(false)}
-            defaultUnitCode={getCurrentOperatorSession()?.unitCode || 'CNTT'}
-          />
-        )}
+      <div className="sm:hidden">
+        <label htmlFor="admin-mobile-view-select" className="sr-only">Chế độ xem quản trị</label>
+        <select
+          id="admin-mobile-view-select"
+          aria-label="Chế độ xem quản trị"
+          value={activeTab}
+          onChange={(e) => selectAdminTab(e.target.value as AdminTabKey)}
+          className="w-full min-h-[42px] px-3 rounded-[10px] border border-[#cbd5e1] bg-white text-sm font-bold text-[#004776]"
+        >
+          {tabs.map((tab) => (<option key={tab.key} value={tab.key}>{tab.label}</option>))}
+        </select>
       </div>
+
+      <div role="tablist" aria-label="Phân hệ quản trị" className="hidden sm:flex md:sticky md:top-16 z-[18] bg-[#f8fbff]/95 backdrop-blur-xs w-full max-w-full min-w-0 border-b border-[#e2e8f0] items-center gap-1 overflow-x-auto no-scrollbar">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button key={tab.key} type="button" role="tab" aria-selected={isActive} onClick={() => selectAdminTab(tab.key)} className={`h-11 inline-flex items-center gap-1.5 text-[13px] font-bold transition-colors cursor-pointer border-b-[1.8px] px-3.5 whitespace-nowrap shrink-0 ${isActive ? 'text-[#004776] border-[#FD8C73]' : 'text-[#476885] border-transparent hover:text-[#004776]'}`}>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="w-full max-w-full min-w-0">
+        {activeTab === 'overview' && !isLeader && <UnitMonitoringDashboard />}
+        {activeTab === 'sessions' && !isLeader && <AdminSessionsTab />}
+        {activeTab === 'accounts' && <AdminAccountsTab />}
+        {activeTab === 'units' && !isLeader && <AdminUnitsTab />}
+        {activeTab === 'session-control' && !isLeader && <AdminSessionControlTab />}
+        {activeTab === 'system-logs' && !isLeader && <AdminSystemLogsTab />}
+        {activeTab === 'products' && !isLeader && <AdminProductCatalogTab />}
+        {activeTab === 'sync-drift' && !isLeader && <AdminSyncDriftTab />}
+      </div>
+
+      {!isLeader && (
+        <UnitOrgTreeModal
+          isOpen={isOrgTreeModalOpen}
+          onClose={() => setIsOrgTreeModalOpen(false)}
+          defaultUnitCode={getCurrentOperatorSession()?.unitCode || 'CNTT'}
+        />
+      )}
     </div>
   );
 }

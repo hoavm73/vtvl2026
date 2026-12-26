@@ -125,7 +125,7 @@ export default function AdminThamDinhPage() {
   }
 
   return (
-    <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4">
       <PageHeaderActions>
         <Link href="/admin" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#cbd5e1] bg-white hover:bg-[#f8fafc] text-xs font-semibold text-[#004776] whitespace-nowrap">
           <span>Quản trị hệ thống</span>

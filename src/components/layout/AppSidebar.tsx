@@ -61,42 +61,33 @@ const ADMIN_SIDEBAR_GROUPS: NavGroupDef[] = [
   }
 ];
 
-const SIDEBAR_GROUPS: NavGroupDef[] = [
+const LEADER_SIDEBAR_GROUPS: NavGroupDef[] = [
   {
-    groupTitle: 'Tổng quan',
+    groupTitle: 'Đơn vị của tôi',
     items: [
-      { href: '/', label: 'Trang chủ tổng quan', icon: Home },
-      { href: '/thong-ke-dieu-hanh', label: 'Thống kê điều hành', icon: PieChart, roles: ['admin'] },
-      { href: '/?tab=unit-monitor', label: 'Theo dõi đơn vị', icon: BarChart3, roles: ['admin'] }
+      { href: '/', label: 'Tổng quan đơn vị', icon: Home },
+      { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck },
+      { href: '/nghiep-vu-don-vi', label: 'Hồ sơ & bảng tính 10 biểu', icon: Building2 }
     ]
   },
   {
-    groupTitle: 'Nghiệp vụ cá nhân',
+    groupTitle: 'Cá nhân & tài khoản',
     items: [
-      { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText }
+      { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
+      { href: '/admin', label: 'Tài khoản đơn vị', icon: Settings },
+      { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
     ]
-  },
+  }
+];
+
+const STAFF_SIDEBAR_GROUPS: NavGroupDef[] = [
   {
-    groupTitle: 'Nghiệp vụ đơn vị',
+    groupTitle: 'Nghiệp vụ kê khai',
     items: [
-      { href: '/nghiep-vu-don-vi', label: 'Hồ sơ đơn vị', icon: Building2, roles: ['admin', 'unit_leader'] },
-      { href: '/bang-tinh', label: 'Bảng tính 10 biểu', icon: FileSpreadsheet },
-      { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck, roles: ['admin', 'unit_leader'] },
-      { href: '/nghiep-vu-don-vi?tab=org-tree', label: 'Sơ đồ VTVL dự kiến', icon: Network },
-      { href: '/nghiep-vu-don-vi?tab=workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 },
-      { href: '/danh-muc-san-pham', label: 'Danh mục sản phẩm chuẩn', icon: Package }
-    ]
-  },
-  {
-    groupTitle: 'Kiểm tra & thẩm định TCNS',
-    items: [
-      { href: '/admin/tham-dinh', label: 'Thẩm định cấp trường', icon: ShieldCheck, roles: ['admin'] }
-    ]
-  },
-  {
-    groupTitle: 'Quản trị & tra cứu',
-    items: [
-      { href: '/admin', label: 'Quản trị hệ thống', icon: Settings, roles: ['admin', 'unit_leader'] },
+      { href: '/', label: 'Tổng quan đơn vị', icon: Home },
+      { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
+      { href: '/bang-tinh', label: 'Bảng tính 10 biểu đơn vị', icon: FileSpreadsheet },
+      { href: '/danh-muc-san-pham', label: 'Danh mục sản phẩm chuẩn', icon: Package },
       { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
     ]
   }
@@ -114,7 +105,14 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
   const [activeQueryTab, setActiveQueryTab] = useState<string>('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [techDocExpanded, setTechDocExpanded] = useState<boolean>(false);
-  const sidebarGroups = currentRole === 'bgh' ? BGH_SIDEBAR_GROUPS : currentRole === 'admin' ? ADMIN_SIDEBAR_GROUPS : SIDEBAR_GROUPS;
+  const sidebarGroups =
+    currentRole === 'bgh'
+      ? BGH_SIDEBAR_GROUPS
+      : currentRole === 'admin'
+        ? ADMIN_SIDEBAR_GROUPS
+        : currentRole === 'unit_leader'
+          ? LEADER_SIDEBAR_GROUPS
+          : STAFF_SIDEBAR_GROUPS;
 
   useEffect(() => {
     if (pathname.startsWith('/huong-dan')) setTechDocExpanded(true);
@@ -158,19 +156,14 @@ export function AppSidebar({ collapsed, session, onToggle }: AppSidebarProps) {
   }, [pathname]);
 
   const isItemActive = (href: string) => {
-    if (currentRole === 'admin') {
-      if (href === '/') return pathname === '/';
-      if (href === '/nghiep-vu-don-vi') return pathname.startsWith('/nghiep-vu-don-vi') || pathname === '/bang-tinh' || pathname === '/danh-muc-san-pham';
-    }
-    if (href === '/') return pathname === '/' && activeQueryTab !== 'unit-monitor';
-    if (href === '/?tab=unit-monitor') return pathname === '/' && activeQueryTab === 'unit-monitor';
+    if (href === '/') return pathname === '/';
     if (href === '/admin/tham-dinh') return pathname.startsWith('/admin/tham-dinh');
     if (href === '/admin') return pathname === '/admin';
-    if (href === '/nghiep-vu-don-vi?tab=org-tree') return pathname.startsWith('/nghiep-vu-don-vi') && activeQueryTab === 'org-tree';
-    if (href === '/nghiep-vu-don-vi?tab=workforce-chart') return pathname.startsWith('/nghiep-vu-don-vi') && activeQueryTab === 'workforce-chart';
-    if (href === '/nghiep-vu-don-vi') return pathname.startsWith('/nghiep-vu-don-vi') && activeQueryTab !== 'org-tree' && activeQueryTab !== 'workforce-chart';
+    if (href === '/nghiep-vu-don-vi') {
+      return pathname.startsWith('/nghiep-vu-don-vi') || pathname === '/bang-tinh' || pathname === '/danh-muc-san-pham';
+    }
+    if (href === '/bang-tinh') return pathname === '/bang-tinh' || pathname.startsWith('/nghiep-vu-don-vi');
     if (href === '/phieu-don-vi') return pathname === '/phieu-don-vi';
-    if (href === '/bang-tinh') return pathname === '/bang-tinh';
     if (href === '/phieu-cong-viec') return pathname === '/phieu-cong-viec';
     return pathname.startsWith(href);
   };

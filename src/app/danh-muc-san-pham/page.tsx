@@ -31,7 +31,7 @@ export default function DanhMucSanPhamPage() {
   }
 
   return (
-    <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 min-w-0">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 min-w-0">
       <AdminProductCatalogTab canManage={session.role === 'admin'} />
     </div>
   );

@@ -218,7 +218,7 @@ export default function NghiepVuDonViPage() {
   );
 
   return (
-    <div className="w-full max-w-[1360px] mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 print:p-0 print:m-0 print:max-w-none print:space-y-0">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 print:p-0 print:m-0 print:max-w-none print:space-y-0">
       <PageHeaderActions>{headerActionControls}</PageHeaderActions>
 
       <header className="flex lg:hidden flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e8f0] pb-3 print:hidden">
@@ -245,7 +245,7 @@ export default function NghiepVuDonViPage() {
         </select>
       </div>
 
-      <nav role="tablist" aria-label="Phân hệ hồ sơ đơn vị" className="hidden sm:flex items-center gap-1 border-b border-[#e2e8f0] overflow-x-auto no-scrollbar print:hidden">
+      <nav role="tablist" aria-label="Phân hệ hồ sơ đơn vị" className="hidden sm:flex md:sticky md:top-16 z-[18] bg-[#f8fbff]/95 backdrop-blur-xs items-center gap-1 border-b border-[#e2e8f0] overflow-x-auto no-scrollbar print:hidden">
         {visibleTabs.map((t) => {
           const Icon = t.icon;
           const active = effectiveTab === t.key;

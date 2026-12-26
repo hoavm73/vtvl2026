@@ -208,8 +208,8 @@ export default function StaffWorkTicketsPage() {
   const isTicketInputLocked = Boolean(session.role !== 'admin' && (isSystemReadOnly || (session.role === 'staff' && systemLocks.ticketInput.staff) || (session.role === 'unit_leader' && systemLocks.ticketInput.unit_leader)));
 
   return (
-    <div className="min-h-screen bg-[#f8fbff] text-[#004776] p-3 sm:p-6 print:p-0 print:m-0 print:bg-white print:min-h-0">
-      <div className={`max-w-[1440px] mx-auto space-y-4 print:space-y-0 print:max-w-none print:w-full ${(printTicket || detailTicket) ? 'print:hidden' : ''}`}>
+    <div className="min-h-screen bg-[#f8fbff] text-[#004776] px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 print:p-0 print:m-0 print:bg-white print:min-h-0">
+      <div className={`w-full space-y-4 print:space-y-0 print:max-w-none print:w-full ${(printTicket || detailTicket) ? 'print:hidden' : ''}`}>
         <StaffPortalHeaderBanner
           unitCode={session.unitCode} unitNameVi={unitNameVi}
           onCreateNew={() => { setEditingTicket(null); selectTab('create'); }}

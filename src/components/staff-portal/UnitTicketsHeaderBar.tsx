@@ -116,7 +116,7 @@ export function UnitTicketsHeaderBar({
         {actionControls}
       </header>
 
-      <nav role="tablist" aria-label="Bộ lọc xử lý phiếu đơn vị" className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-[#e2e8f0] overflow-x-auto no-scrollbar">
+      <nav role="tablist" aria-label="Bộ lọc xử lý phiếu đơn vị" className="md:sticky md:top-16 z-[18] bg-[#f8fbff]/95 backdrop-blur-xs flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-[#e2e8f0] overflow-x-auto no-scrollbar">
         <button type="button" role="tab" aria-selected={mode === 'all'} onClick={() => onSelectMode('all')} className={`inline-flex items-center gap-2 px-3.5 py-3 text-[13px] font-bold border-b-[1.8px] transition-colors whitespace-nowrap cursor-pointer ${mode === 'all' ? 'border-[#FD8C73] text-[#006cee]' : 'border-transparent text-[#476b8e] hover:text-[#004776]'}`}>
           <Users className="w-4 h-4 shrink-0" /><span>Toàn bộ phiếu đơn vị ({scopedCount})</span>
         </button>

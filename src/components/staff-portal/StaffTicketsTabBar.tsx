@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, Building2, Edit3, FileSpreadsheet,
-  Handshake, LogOut, Network, Plus, PlusCircle, User
+  Handshake, Network, Plus, PlusCircle, User
 } from 'lucide-react';
 import { findHcmuteUnit } from '@/configs/hcmute-units';
 import { StaffWorkTicket } from '@/types/staff-ticket';
@@ -16,21 +16,19 @@ interface StaffPortalHeaderBannerProps {
   unitCode: string;
   unitNameVi: string;
   onCreateNew: () => void;
-  onLogout: () => void;
+  onLogout?: () => void;
 }
 
 export function StaffPortalHeaderBanner({
   unitCode,
   unitNameVi,
-  onCreateNew,
-  onLogout
+  onCreateNew
 }: StaffPortalHeaderBannerProps) {
   const unitInfo = findHcmuteUnit(unitCode);
 
   useSetPageBreadcrumbs([
     { label: 'Tổng quan', href: '/' },
-    { label: 'Nghiệp vụ cá nhân' },
-    { label: 'Phiếu khảo sát khối lượng công việc cá nhân', icon: 'file' }
+    { label: `Phiếu công việc cá nhân [${unitInfo.code}]`, icon: 'file' }
   ]);
 
   const actionControls = (
@@ -45,19 +43,10 @@ export function StaffPortalHeaderBanner({
       <button
         type="button"
         onClick={onCreateNew}
-        className="h-9 px-3.5 rounded-[9px] bg-[#0072BC] hover:bg-[#004776] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+        className="h-9 px-3.5 rounded-[9px] bg-[#006cee] hover:bg-[#005ecc] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
       >
         <Plus className="w-4 h-4" />
         <span>Tạo phiếu mới</span>
-      </button>
-      <button
-        type="button"
-        onClick={onLogout}
-        aria-label="Đăng xuất"
-        className="h-9 w-9 rounded-[9px] text-xs font-medium text-[#476b8e] hover:text-[#f4212e] hover:bg-red-50 inline-flex items-center justify-center cursor-pointer transition-colors"
-        title="Đăng xuất"
-      >
-        <LogOut className="w-4 h-4" />
       </button>
     </div>
   );
@@ -137,7 +126,7 @@ export function StaffTicketsTabBar({
   ];
 
   return (
-    <div className="print:hidden">
+    <div className="md:sticky md:top-16 z-[18] bg-[#f8fbff]/95 backdrop-blur-xs print:hidden">
       <div className="sm:hidden pb-2 space-y-2">
         <label htmlFor="mobile-ticket-view-mode" className="block text-xs font-semibold text-[#20446c]">
           Chế độ xem phiếu cá nhân

@@ -46,17 +46,20 @@ const ADMIN_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.Compone
   { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
 ];
 
-const MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; roles?: ('admin' | 'bgh' | 'unit_leader' | 'staff')[] }[] = [
-  { href: '/', label: 'Tổng quan hệ thống', icon: Home },
+const LEADER_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { href: '/', label: 'Tổng quan đơn vị', icon: Home },
+  { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck },
+  { href: '/nghiep-vu-don-vi', label: 'Hồ sơ & bảng tính 10 biểu', icon: Building2 },
   { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
-  { href: '/nghiep-vu-don-vi', label: 'Hồ sơ đơn vị', icon: Building2, roles: ['admin', 'unit_leader'] },
-  { href: '/bang-tinh', label: 'Bảng tính 10 biểu', icon: FileSpreadsheet },
-  { href: '/phieu-don-vi', label: 'Quản lý phiếu đơn vị', icon: ClipboardCheck, roles: ['admin', 'unit_leader'] },
-  { href: '/nghiep-vu-don-vi?tab=org-tree', label: 'Sơ đồ VTVL dự kiến', icon: Network },
-  { href: '/nghiep-vu-don-vi?tab=workforce-chart', label: 'Biểu đồ cơ cấu nhân lực', icon: BarChart3 },
+  { href: '/admin', label: 'Tài khoản đơn vị', icon: Settings },
+  { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
+];
+
+const STAFF_MOBILE_NAV_ITEMS: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { href: '/', label: 'Tổng quan đơn vị', icon: Home },
+  { href: '/phieu-cong-viec', label: 'Phiếu công việc cá nhân', icon: FileText },
+  { href: '/bang-tinh', label: 'Bảng tính 10 biểu đơn vị', icon: FileSpreadsheet },
   { href: '/danh-muc-san-pham', label: 'Danh mục sản phẩm chuẩn', icon: Package },
-  { href: '/admin/tham-dinh', label: 'Thẩm định cấp trường', icon: ShieldCheck, roles: ['admin'] },
-  { href: '/admin', label: 'Quản trị hệ thống', icon: Settings, roles: ['admin', 'unit_leader'] },
   { href: '/huong-dan', label: 'Hướng dẫn nghiệp vụ', icon: BookOpen }
 ];
 
@@ -85,7 +88,9 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
       ? BGH_MOBILE_NAV_ITEMS
       : currentRole === 'admin'
         ? ADMIN_MOBILE_NAV_ITEMS
-        : MOBILE_NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(currentRole));
+        : currentRole === 'unit_leader'
+          ? LEADER_MOBILE_NAV_ITEMS
+          : STAFF_MOBILE_NAV_ITEMS;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -223,23 +228,17 @@ export function Header({ sidebarCollapsed = false }: { sidebarCollapsed?: boolea
                   {mobileNavItems.map((item) => {
                     const Icon = item.icon;
                     const currentTab = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('tab') || '') : '';
-                    const active = currentRole === 'admin' && item.href === '/nghiep-vu-don-vi'
+                    const active = item.href === '/nghiep-vu-don-vi'
                       ? pathname.startsWith('/nghiep-vu-don-vi') || pathname === '/bang-tinh' || pathname === '/danh-muc-san-pham'
                       : item.href === '/bang-tinh'
-                        ? pathname === '/bang-tinh'
-                        : item.href === '/nghiep-vu-don-vi?tab=org-tree'
-                          ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'org-tree'
-                          : item.href === '/nghiep-vu-don-vi?tab=workforce-chart'
-                            ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab === 'workforce-chart'
-                            : item.href === '/nghiep-vu-don-vi'
-                              ? pathname.startsWith('/nghiep-vu-don-vi') && currentTab !== 'org-tree' && currentTab !== 'workforce-chart'
-                              : item.href === '/admin/tham-dinh'
-                                ? pathname.startsWith('/admin/tham-dinh')
-                                : item.href === '/admin'
-                                  ? pathname === '/admin'
-                                  : item.href === '/'
-                                    ? pathname === '/'
-                                    : pathname.startsWith(item.href);
+                        ? pathname === '/bang-tinh' || pathname.startsWith('/nghiep-vu-don-vi')
+                        : item.href === '/admin/tham-dinh'
+                          ? pathname.startsWith('/admin/tham-dinh')
+                          : item.href === '/admin'
+                            ? pathname === '/admin'
+                            : item.href === '/'
+                              ? pathname === '/'
+                              : pathname.startsWith(item.href);
                     return (
                       <Link
                         key={item.href}

@@ -84,11 +84,12 @@ function buildRoadmapWorkbook(wb: XLSX.WorkBook, scopedUnits: AnalyticsUnitRow[]
   const unitMap = new Map(effectiveUnits.map((u) => [u.unitCode, u]));
   const unitSet = new Set<string>();
   let vtvlCount = 0;
-  const sum = { d1: 0, c3: 0, y27: 0, y28: 0, y29: 0, y30: 0, y31: 0 };
+  const sum = { d1: 0, pp2: 0, c3: 0, y27: 0, y28: 0, y29: 0, y30: 0, y31: 0 };
   for (const r of rows) {
     unitSet.add(r.unitCode);
     if (!r.isEmptyUnit) vtvlCount++;
     sum.d1 += r.d1_2026;
+    sum.pp2 += r.pp2_2026;
     sum.c3 += r.c3_2026;
     sum.y27 += r.d2_2027 ?? 0;
     sum.y28 += r.d2_2028 ?? 0;
@@ -99,32 +100,32 @@ function buildRoadmapWorkbook(wb: XLSX.WorkBook, scopedUnits: AnalyticsUnitRow[]
 
   const headers = [
     'Mã đơn vị', 'Tên đơn vị', 'Khối đơn vị', 'Mã VTVL', 'Tên vị trí việc làm',
-    'Hiện có 2026 (D1)', 'Nhu cầu 2026 (C3)', 'Chênh lệch 2026 (D1 − C3)',
+    'Hiện có 2026 (D1)', 'Người quy đổi PP2', 'Nhu cầu 2026 (C3)', 'Chênh lệch 2026 (D1 − C3)',
     'Nhu cầu 2027 (D2)', 'Nhu cầu 2028 (D2)', 'Nhu cầu 2029 (D2)', 'Nhu cầu 2030 (D2)', 'Nhu cầu 2031 (D2)'
   ];
   const grouped = groupYearlyRowsByUnit(rows, 'unitCode', true);
   const body: Array<Array<string | number | null>> = [
     [
       'TỔNG CỘNG', `${unitSet.size} đơn vị`, '', `${vtvlCount} vị trí`, '',
-      r2(sum.d1), r2(sum.c3), r2(sum.d1 - sum.c3),
+      r2(sum.d1), r2(sum.pp2), r2(sum.c3), r2(sum.d1 - sum.c3),
       r2(sum.y27), r2(sum.y28), r2(sum.y29), r2(sum.y30), r2(sum.y31)
     ]
   ];
   for (const g of grouped) {
     const u = unitMap.get(g.unitCode);
     if (g.isEmptyUnit) {
-      body.push([g.unitCode, g.unitNameVi, u?.groupLabel || '', 'Chưa kê khai', '', null, null, null, null, null, null, null, null]);
+      body.push([g.unitCode, g.unitNameVi, u?.groupLabel || '', 'Chưa kê khai', '', null, null, null, null, null, null, null, null, null]);
       continue;
     }
     body.push([
       g.unitCode, g.unitNameVi, u?.groupLabel || '', `Tổng đơn vị (${g.vtvlCount} vị trí)`, '',
-      g.d1_2026, g.c3_2026, r2(g.d1_2026 - g.c3_2026),
+      g.d1_2026, g.pp2_2026, g.c3_2026, r2(g.d1_2026 - g.c3_2026),
       g.d2_2027, g.d2_2028, g.d2_2029, g.d2_2030, g.d2_2031
     ]);
     for (const r of g.rows) {
       body.push([
         '', '', u?.groupLabel || '', r.maVtvl, r.tenVtvl || r.maVtvl,
-        r.d1_2026, r.c3_2026, r2(r.d1_2026 - r.c3_2026),
+        r.d1_2026, r.pp2_2026, r.c3_2026, r2(r.d1_2026 - r.c3_2026),
         r.d2_2027, r.d2_2028, r.d2_2029, r.d2_2030, r.d2_2031
       ]);
     }

@@ -6,6 +6,7 @@ export interface AnalyticsVtvlRow {
   name: string;
   group: 'ql' | 'cm' | 'ht' | 'pv';
   laborType?: string;
+  convertedPp2?: number;
   needed: number;
   current: number;
   b1Hours: number;

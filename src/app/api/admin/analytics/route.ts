@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       });
     };
 
-    const cacheKey = includeSheets ? 'api:bgh-analytics:v7:full' : 'api:bgh-analytics:v7:lite';
+    const cacheKey = includeSheets ? 'api:bgh-analytics:v8:full' : 'api:bgh-analytics:v8:lite';
     const payload = forceRefresh
       ? await computeFresh(includeSheets)
       : await cacheGetOrSet(cacheKey, ['tickets', 'workbooks', 'units', 'overview-stats'], 60000, () => computeFresh(includeSheets), { forceSingleFlight: true });

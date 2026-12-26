@@ -9,6 +9,7 @@ export interface YearlyMatrixRow {
   pl1Code: string;
   isEmptyUnit?: boolean;
   d1_2026: number;
+  pp2_2026: number;
   c3_2026: number;
   d2_2027: number | null;
   d2_2028: number | null;
@@ -21,6 +22,7 @@ export type YearlySortField =
   | 'unitCode'
   | 'maVtvl'
   | 'd1_2026'
+  | 'pp2_2026'
   | 'c3_2026'
   | 'd2_2027'
   | 'd2_2028'
@@ -34,6 +36,7 @@ export interface YearlyUnitGroup {
   isEmptyUnit: boolean;
   vtvlCount: number;
   d1_2026: number;
+  pp2_2026: number;
   c3_2026: number;
   d2_2027: number | null;
   d2_2028: number | null;
@@ -61,6 +64,7 @@ export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRo
           tenVtvl: name,
           pl1Code: pl1 || code,
           d1_2026: 0,
+          pp2_2026: 0,
           c3_2026: 0,
           d2_2027: null,
           d2_2028: null,
@@ -75,9 +79,10 @@ export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRo
     };
 
     for (const v of u.vtvlRows || []) {
-      if (!v.code || (!v.inC1 && v.current === 0 && v.needed === 0)) continue;
+      if (!v.code || (!v.inC1 && v.current === 0 && v.needed === 0 && (v.convertedPp2 ?? 0) === 0)) continue;
       const row = ensureRow(v.code, v.pl1Code || v.code, v.name);
       row.d1_2026 = r2(v.current);
+      row.pp2_2026 = r2(v.convertedPp2 ?? 0);
       row.c3_2026 = r2(v.needed);
     }
 
@@ -101,6 +106,7 @@ export function buildYearlyMatrixRows(units: AnalyticsUnitRow[]): YearlyMatrixRo
         pl1Code: '',
         isEmptyUnit: true,
         d1_2026: 0,
+        pp2_2026: 0,
         c3_2026: 0,
         d2_2027: null,
         d2_2028: null,
@@ -131,11 +137,12 @@ export function groupYearlyRowsByUnit(
   for (const [unitCode, unitRows] of byUnit.entries()) {
     const validRows = unitRows.filter((r) => !r.isEmptyUnit);
     const isEmptyUnit = validRows.length === 0;
-    let d1 = 0, c3 = 0, y27 = 0, y28 = 0, y29 = 0, y30 = 0, y31 = 0;
+    let d1 = 0, pp2 = 0, c3 = 0, y27 = 0, y28 = 0, y29 = 0, y30 = 0, y31 = 0;
     let has27 = false, has28 = false, has29 = false, has30 = false, has31 = false;
 
     for (const r of validRows) {
       d1 += r.d1_2026;
+      pp2 += r.pp2_2026;
       c3 += r.c3_2026;
       if (r.d2_2027 !== null) { y27 += r.d2_2027; has27 = true; }
       if (r.d2_2028 !== null) { y28 += r.d2_2028; has28 = true; }
@@ -164,6 +171,7 @@ export function groupYearlyRowsByUnit(
       isEmptyUnit,
       vtvlCount: validRows.length,
       d1_2026: r2(d1),
+      pp2_2026: r2(pp2),
       c3_2026: r2(c3),
       d2_2027: has27 ? r2(y27) : null,
       d2_2028: has28 ? r2(y28) : null,

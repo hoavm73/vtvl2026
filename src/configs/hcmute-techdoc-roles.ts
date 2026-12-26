@@ -35,6 +35,7 @@ export function getTechDocArticleById(docId?: string | null): TechDocArticleData
 }
 
 export function getDefaultDocIdForRole(role?: string): string {
+  if (role === 'bgh') return '4.4';
   if (role === 'admin') return '4.1';
   if (role === 'unit_leader') return '3.1';
   return '2.1';

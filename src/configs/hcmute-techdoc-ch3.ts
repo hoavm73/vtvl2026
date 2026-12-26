@@ -8,7 +8,7 @@ const FLOW_LEADER: TechDocFlowNode[] = [
 ];
 
 const MERMAID_LEADER = `flowchart TD
-  A["1. Duyệt phiếu công việc & gộp B1/B2"] --> B["2. Hoàn thiện 10 biểu A1–D2 & sơ đồ VTVL"]
+  A["1. Duyệt phiếu (tự đưa vào Biểu A2 & B1)"] --> B["2. Hoàn thiện 10 biểu A1–D2 & sơ đồ VTVL"]
   B --> C{"3. Kiểm tra K_KiemTra đạt 6/6?"}
   C -- "Chưa đạt" --> A
   C -- "Đạt" --> D["4. Gửi hồ sơ lên Phòng Tổ chức - Nhân sự"]`;
@@ -29,9 +29,9 @@ export const TECHDOC_CH3: TechDocChapter = {
         entryPath: '/phieu-don-vi',
         prerequisite: 'Đăng nhập tài khoản quyền Lãnh đạo đơn vị (unit_leader) hoặc Admin.',
         coreSteps: [
-          'Mở Quản lý phiếu đơn vị → chọn tab Chờ duyệt & yêu cầu bổ sung.',
+          'Mở Quản lý phiếu đơn vị → chọn tab Chờ duyệt & Yêu cầu bổ sung (thanh 4 tab dính cố định khi cuộn).',
           'Xem chi tiết phiếu, so sánh thay đổi giữa các phiên bản và đối chiếu căn cứ kiểm chứng.',
-          'Bấm Duyệt phiếu để tự động cộng vào A2/B1 hoặc Yêu cầu bổ sung kèm lý do cụ thể.'
+          'Bấm Duyệt phiếu để hệ thống tự động đưa vào Biểu A2 & B1 hoặc chọn Yêu cầu bổ sung kèm lý do cụ thể.'
         ],
         primaryHref: '/phieu-don-vi',
         primaryLabel: 'Mở quản lý phiếu đơn vị',
@@ -55,14 +55,14 @@ export const TECHDOC_CH3: TechDocChapter = {
         },
         {
           number: 2,
-          title: 'Tác vụ 2: Thu hồi phê duyệt hoặc đồng bộ gộp B1/B2',
-          purpose: 'Xử lý kịp thời trường hợp duyệt nhầm hoặc cần điều chỉnh lại phiếu đã tổng hợp.',
+          title: 'Tác vụ 2: Thu hồi phê duyệt và kiểm tra đồng bộ Biểu A2 & B1',
+          purpose: 'Xử lý kịp thời trường hợp cần mở khóa lại phiếu đã duyệt để viên chức cập nhật phiên bản mới.',
           steps: [
-            'Mở tab Đã duyệt & gộp B1/B2 để rà soát các phiếu đã chốt.',
-            'Khi cần sửa, bấm Thu hồi duyệt trên chi tiết phiếu để tự động trừ phần giờ đã cộng khỏi A2/B1.',
-            'Dùng nút Gộp phiếu vào B1/B2 để bảo đảm toàn bộ phiếu đã duyệt khớp 100% với bảng tính.'
+            'Mở tab Đã duyệt & đưa vào Biểu A2 & B1 để rà soát toàn bộ các phiếu đã tự động tổng hợp.',
+            'Khi cần sửa lại, bấm Thu hồi duyệt trên chi tiết phiếu để hệ thống tự động gỡ phần giờ tương ứng khỏi A2/B1.',
+            'Sau khi viên chức sửa và nộp lại bản v2, bấm Duyệt phiếu để tự động cập nhật lại vào Biểu A2 & B1.'
           ],
-          result: 'Trạng thái phiếu và dữ liệu bảng tính B1/B2 luôn đồng bộ nhất quán.',
+          result: 'Trạng thái phiếu và dữ liệu bảng tính A2, B1 luôn đồng bộ tức thì 100%.',
           actionHref: '/phieu-don-vi?tab=approved',
           actionLabel: 'Xem phiếu đã duyệt'
         }
@@ -79,33 +79,33 @@ export const TECHDOC_CH3: TechDocChapter = {
       id: '3.2',
       chapterId: 'ch-3',
       chapterLabel: '3. Vai trò 2: Lãnh đạo đơn vị',
-      title: '3.2 Đối chiếu bảng tính tổng hợp và 10 biểu A1–D2',
-      description: 'Hoàn thiện A1, C1, B1, B2, C2, C3, D1, D2, xem Sơ đồ VTVL dự kiến và Biểu đồ cơ cấu nhân lực.',
-      intro: 'Bảng tính 10 biểu lưu trữ toàn bộ số liệu đề án của đơn vị và liên kết trực tiếp tới Sơ đồ VTVL dự kiến và Biểu đồ cơ cấu nhân lực dưới mục Nghiệp vụ đơn vị.',
+      title: '3.2 Hồ sơ đơn vị 7 tab và bảng tính 10 biểu A1–D2',
+      description: 'Thao tác tập trung trên không gian Hồ sơ & bảng tính 10 biểu toàn màn hình (7 tab dính): hoàn thiện A1–D2, Sơ đồ VTVL dự kiến và Biểu đồ cơ cấu nhân lực.',
+      intro: 'Mục Hồ sơ & bảng tính 10 biểu (/nghiep-vu-don-vi) hợp nhất toàn bộ 7 tab nghiệp vụ cấp đơn vị trên một thanh điều hướng dính duy nhất: Tổng quan đơn vị, Bảng tính 10 biểu, Phiếu đơn vị, Sơ đồ VTVL dự kiến, Biểu đồ cơ cấu nhân lực, Lịch sử & khôi phục và Kiểm tra trước khi gửi.',
       quickAction: {
-        entryPath: '/bang-tinh & /nghiep-vu-don-vi',
-        prerequisite: 'Các phiếu công việc chính của đơn vị đã được duyệt.',
+        entryPath: '/nghiep-vu-don-vi & /bang-tinh',
+        prerequisite: 'Các phiếu công việc chính của đơn vị đã được duyệt và đưa vào Biểu A2 & B1.',
         coreSteps: [
-          'Mở Bảng tính 10 biểu để rà soát lần lượt Biểu A1, A2, B1, B2, C1–C3, D1, D2.',
-          'Cập nhật danh sách nhân sự tại 30/9/2026 trên D1 (mỗi người 1 dòng) và dự báo 5 năm trên D2.',
-          'Kiểm tra Sơ đồ VTVL dự kiến và Biểu đồ cơ cấu nhân lực để đối chiếu trực quan.'
+          'Mở Hồ sơ & bảng tính 10 biểu → tab Bảng tính 10 biểu (hoặc bấm Mở bảng tính toàn trang trên Header).',
+          'Rà soát C1, C2, C3 (Người quy đổi PP2 & Nhu cầu 2026), danh sách nhân sự hiện có trên D1 và lộ trình 5 năm 2027–2031 trên D2.',
+          'Chuyển ngay sang tab Sơ đồ VTVL dự kiến và tab Biểu đồ cơ cấu nhân lực trên cùng thanh tab để đối chiếu trực quan.'
         ],
-        primaryHref: '/bang-tinh?sheet=A1',
-        primaryLabel: 'Mở bảng tính 10 biểu',
+        primaryHref: '/nghiep-vu-don-vi',
+        primaryLabel: 'Mở hồ sơ & bảng tính 10 biểu',
         secondaryHref: '/nghiep-vu-don-vi?tab=org-tree',
         secondaryLabel: 'Xem sơ đồ VTVL dự kiến'
       },
       tasks: [
         {
           number: 1,
-          title: 'Tác vụ 1: Rà soát C1 và phân bổ nhân lực D1, D2',
-          purpose: 'Khớp nối giữa nhu cầu vị trí việc làm quy đổi (C2, C3) và nhân lực hiện có/dự kiến (D1, D2).',
+          title: 'Tác vụ 1: Rà soát C1, C3 (PP2) và phân bổ nhân lực D1, D2 (2027–2031)',
+          purpose: 'Khớp nối giữa Người quy đổi PP2, Người cần bố trí năm 2026 (C3), nhân sự hiện có (D1) và dự báo 5 năm (D2).',
           steps: [
-            'Mở Biểu A1 và C1 để đối soát tên nhiệm vụ, tên VTVL cụ thể và bậc nghề nghiệp (1–5).',
-            'Kiểm tra số người cần thiết ở C2, C3 và nhập nhân sự thực tế tại D1_NhanLuc.',
-            'Điền kế hoạch biên chế giai đoạn 2026–2030 tại D2 rồi bấm Lưu & tiếp.'
+            'Mở Biểu A1 và C1 để đối soát tên nhiệm vụ, tên VTVL cụ thể và quỹ giờ chuẩn PP2 (1.904h hoặc 1.760h).',
+            'Kiểm tra cột Người quy đổi PP2 và Người cần bố trí ở Biểu C3, đối chiếu danh sách nhân sự thực tế tại D1_NhanLuc.',
+            'Hoàn thiện phương án nhu cầu nhân sự từng năm giai đoạn 2027–2031 tại Biểu D2 rồi bấm Lưu biểu.'
           ],
-          result: 'Đầy đủ 10 biểu hợp lệ và cân đối tổng quỹ giờ 1.904 giờ/người/năm.',
+          result: 'Đầy đủ 10 biểu hợp lệ, khớp số liệu đưa lên bảng Lộ trình nhân sự 2026–2031 toàn Trường.',
           actionHref: '/bang-tinh?sheet=D1',
           actionLabel: 'Mở Biểu D1_NhanLuc'
         },
@@ -114,11 +114,11 @@ export const TECHDOC_CH3: TechDocChapter = {
           title: 'Tác vụ 2: Xem Sơ đồ VTVL dự kiến và Biểu đồ cơ cấu nhân lực',
           purpose: 'Phát hiện sớm VTVL chưa có người phụ trách hoặc mất cân đối tỷ trọng giữa 4 nhóm VTVL.',
           steps: [
-            'Chọn Sơ đồ VTVL dự kiến tại nhóm Nghiệp vụ đơn vị để xem cây cơ cấu vị trí của đơn vị.',
-            'Chọn tiếp Biểu đồ cơ cấu nhân lực để xem tỷ lệ biên chế hiện có so với nhu cầu đề xuất.',
-            'Quay lại Bảng tính 10 biểu chỉnh sửa ngay nếu phát hiện chênh lệch chỉ tiêu.'
+            'Tại trang Hồ sơ & bảng tính 10 biểu, bấm tab Sơ đồ VTVL dự kiến để xem cây phân cấp vị trí và đầu việc.',
+            'Bấm tiếp tab Biểu đồ cơ cấu nhân lực để đối chiếu trực quan nhân sự hiện có (D1) so với nhu cầu đề xuất (C3/D2).',
+            'Chuyển về tab Bảng tính 10 biểu chỉnh sửa ngay nếu phát hiện chênh lệch chỉ tiêu.'
           ],
-          result: 'Sơ đồ và biểu đồ khớp 100% số liệu bảng tính chuẩn bị cho báo cáo đề án.',
+          result: 'Sơ đồ và biểu đồ khớp 100% số liệu bảng tính chuẩn bị cho bước kiểm tra gửi Phòng TCNS.',
           actionHref: '/nghiep-vu-don-vi?tab=workforce-chart',
           actionLabel: 'Xem biểu đồ nhân lực'
         }

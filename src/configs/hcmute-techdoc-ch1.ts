@@ -1,17 +1,18 @@
 import { TechDocChapter, TechDocFlowNode } from './hcmute-techdoc-types';
 
 const FLOW_OVERVIEW: TechDocFlowNode[] = [
-  { id: 'f1', label: '1. Đăng nhập @hcmute.edu.vn', sublabel: 'Xác nhận đơn vị và kỳ báo cáo', tone: 'main', targetDocId: '1.1', systemHref: '/login' },
-  { id: 'f2', label: '2. Vai trò 1: Kê khai phiếu', sublabel: 'Lập Biểu B1, B2_CT cá nhân', tone: 'main', targetDocId: '2.1', systemHref: '/phieu-cong-viec' },
-  { id: 'f3', label: '3. Vai trò 2: Lãnh đạo duyệt', sublabel: 'Duyệt, gộp và rà soát 10 biểu', tone: 'decision', targetDocId: '3.1', systemHref: '/phieu-don-vi' },
-  { id: 'f4', label: '4. Vai trò 3: TCNS thẩm định', sublabel: 'Tổng hợp trình Ban Giám hiệu', tone: 'done', targetDocId: '4.1', systemHref: '/admin/tham-dinh' }
+  { id: 'f1', label: '1. Đăng nhập @hcmute.edu.vn', sublabel: 'Xác nhận đơn vị & vai trò', tone: 'main', targetDocId: '1.1', systemHref: '/login' },
+  { id: 'f2', label: '2. Cán bộ kê khai phiếu', sublabel: 'Lập phiếu công việc cá nhân', tone: 'main', targetDocId: '2.1', systemHref: '/phieu-cong-viec' },
+  { id: 'f3', label: '3. Lãnh đạo đơn vị duyệt', sublabel: 'Tự gộp A2/B1 & rà soát 10 biểu', tone: 'decision', targetDocId: '3.1', systemHref: '/phieu-don-vi' },
+  { id: 'f4', label: '4. TCNS thẩm định & BGH', sublabel: 'Thẩm định 38 đơn vị & điều hành', tone: 'done', targetDocId: '4.4', systemHref: '/thong-ke-dieu-hanh' }
 ];
 
 const FLOW_MERMAID = `flowchart TD
-  A["1. Đăng nhập @hcmute.edu.vn"] --> B["2. Cán bộ kê khai B1, B2_CT"]
+  A["1. Đăng nhập @hcmute.edu.vn"] --> B["2. Cán bộ kê khai phiếu công việc"]
   B --> C{"3. Lãnh đạo đơn vị xét duyệt"}
-  C -- "Bổ sung" --> B
-  C -- "Đạt" --> D["4. Tổng hợp A1–D2 gửi Phòng Tổ chức - Nhân sự"]`;
+  C -- "Yêu cầu bổ sung" --> B
+  C -- "Đạt (tự đưa vào A2 & B1)" --> D["4. Hoàn thiện 10 biểu A1–D2 gửi Phòng TCNS"]
+  D --> E["5. Thẩm định cấp trường & Thống kê Ban Giám hiệu"]`;
 
 export const TECHDOC_CH1: TechDocChapter = {
   id: 'ch-1',
@@ -23,15 +24,15 @@ export const TECHDOC_CH1: TechDocChapter = {
       chapterId: 'ch-1',
       chapterLabel: '1. Khởi động và tổng quan',
       title: '1.1 Đăng nhập và tổng quan hệ thống',
-      description: 'Đăng nhập bằng tài khoản @hcmute.edu.vn, chọn kỳ thống kê 01/10/2025–30/9/2026 và làm quen cấu trúc 5 phân hệ.',
-      intro: 'Hệ thống Vị trí việc làm 360 giúp viên chức, Lãnh đạo đơn vị và Phòng Tổ chức - Nhân sự thực hiện thống nhất đề án vị trí việc làm của Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE).',
+      description: 'Đăng nhập bằng tài khoản @hcmute.edu.vn, làm quen giao diện tối giản toàn màn hình theo từng vai trò và thanh tài khoản cố định đáy Sidebar.',
+      intro: 'Hệ thống Vị trí việc làm 360 giúp viên chức, Lãnh đạo đơn vị, Phòng Tổ chức - Nhân sự và Ban Giám hiệu thực hiện thống nhất Đề án Vị trí việc làm của Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE) trên 38 đơn vị hoạt động thuộc 6 khối đơn vị.',
       quickAction: {
         entryPath: '/login → /',
-        prerequisite: 'Có tài khoản công vụ @hcmute.edu.vn thuộc danh sách 39 đơn vị HCM-UTE.',
+        prerequisite: 'Có tài khoản công vụ @hcmute.edu.vn thuộc danh sách 38 đơn vị hoạt động hoặc Ban Giám hiệu HCM-UTE.',
         coreSteps: [
           'Đăng nhập bằng tài khoản Google công vụ @hcmute.edu.vn hoặc mật khẩu nội bộ.',
-          'Kiểm tra đúng đơn vị công tác và kỳ thống kê 01/10/2025–30/9/2026.',
-          'Chọn phân hệ phù hợp với vai trò trên thanh menu bên trái.'
+          'Kiểm tra thông tin tài khoản, đơn vị và vai trò ghim cố định ở góc dưới bên trái thanh Sidebar.',
+          'Theo dõi ngay trang chủ Tổng quan được cá nhân hóa gọn 1 màn hình theo đúng vai trò đang đăng nhập.'
         ],
         primaryHref: '/',
         primaryLabel: 'Mở trang chủ tổng quan',
@@ -41,28 +42,28 @@ export const TECHDOC_CH1: TechDocChapter = {
       tasks: [
         {
           number: 1,
-          title: 'Tác vụ 1: Đăng nhập và kiểm tra đơn vị công tác',
-          purpose: 'Bảo đảm phiên làm việc gắn đúng email công vụ, đúng vai trò và đúng đơn vị trong 39 đơn vị HCM-UTE.',
+          title: 'Tác vụ 1: Đăng nhập và kiểm tra cụm tài khoản đáy Sidebar',
+          purpose: 'Bảo đảm phiên làm việc gắn đúng email công vụ, đúng vai trò và đúng đơn vị trong 38 đơn vị HCM-UTE.',
           steps: [
             'Truy cập kekhaivtvl.hcmute.edu.vn và bấm Đăng nhập bằng Google (@hcmute.edu.vn).',
-            'Kiểm tra tên đơn vị hiển thị tại thanh đầu trang hoặc mục Hồ sơ đơn vị.',
-            'Liên hệ Phòng Tổ chức - Nhân sự nếu tài khoản hiển thị sai đơn vị hoặc vai trò.'
+            'Quan sát góc dưới bên trái Sidebar (hoặc góc phải Header trên di động) để kiểm tra tên đơn vị và nhãn vai trò.',
+            'Liên hệ Phòng Tổ chức - Nhân sự nếu tài khoản hiển thị sai đơn vị hoặc cần phân quyền Lãnh đạo/Thư ký đơn vị.'
           ],
-          result: 'Phiên đăng nhập hợp lệ được duy trì an toàn trong 7 ngày với đúng quyền hạn.',
+          result: 'Phiên đăng nhập hợp lệ được duy trì an toàn trên PostgreSQL với đúng quyền hạn.',
           note: 'Không sử dụng email cá nhân ngoài tên miền @hcmute.edu.vn.',
           actionHref: '/login',
           actionLabel: 'Đi tới trang đăng nhập'
         },
         {
           number: 2,
-          title: 'Tác vụ 2: Chọn kỳ thống kê và theo dõi tổng quan',
-          purpose: 'Thống nhất mốc thời gian thu thập sản lượng công việc từ 01/10/2025 đến 30/9/2026.',
+          title: 'Tác vụ 2: Khai thác trang chủ Tổng quan tối giản theo vai trò',
+          purpose: 'Hiển thị tập trung đúng số liệu và lối tắt cần thiết trên khung toàn màn hình không cuộn ngang.',
           steps: [
-            'Tại trang Tổng quan, kiểm tra nhãn kỳ thống kê mặc định 01/10/2025–30/9/2026.',
-            'Quan sát 4 chỉ số trọng yếu: đơn vị trực thuộc, vị trí việc làm, vị trí áp dụng và phiếu chờ duyệt.',
-            'Mở tab Theo dõi đơn vị để xem chi tiết tiến độ 39 Khoa, Phòng, Viện, Trung tâm.'
+            'Với Cán bộ và Lãnh đạo đơn vị: Xem ngay 5 chỉ số KPI của đơn vị mình, thanh tiến độ thẩm định 4 bước và 4 nút lối tắt nghiệp vụ.',
+            'Với Phòng TCNS và Ban Giám hiệu: Xem thanh Tiến độ thẩm định toàn trường (bấm trực tiếp từng bước để lọc) và Bảng tổng quan VTVL 38 đơn vị cố định 100% bề ngang.',
+            'Sử dụng thanh Breadcrumb và cụm nút hành động góc phải Header để chuyển nhanh giữa các màn hình.'
           ],
-          result: 'Quý Thầy/Cô nắm bắt tiến độ toàn Trường và điều hướng nhanh sang nghiệp vụ cần làm.',
+          result: 'Quý Thầy/Cô nắm bắt ngay trạng thái hồ sơ và đi thẳng vào tác vụ trọng tâm chỉ với 1 lần nhấp.',
           actionHref: '/',
           actionLabel: 'Xem trang tổng quan'
         }
@@ -79,38 +80,38 @@ export const TECHDOC_CH1: TechDocChapter = {
       id: '1.2',
       chapterId: 'ch-1',
       chapterLabel: '1. Khởi động và tổng quan',
-      title: '1.2 Ba nhóm vai trò và phân quyền 360',
-      description: 'Phân định rõ phạm vi dữ liệu và quyền thao tác của Cán bộ/giảng viên, Lãnh đạo đơn vị và Phòng Tổ chức - Nhân sự.',
-      intro: 'Hệ thống áp dụng kiểm soát truy cập theo vai trò (RBAC) trên cả giao diện và PostgreSQL nhằm bảo vệ bản nháp cá nhân và tính toàn vẹn số liệu đơn vị.',
+      title: '1.2 Bốn nhóm vai trò và phân quyền 360',
+      description: 'Phân định rõ menu điều hướng tối giản và quyền thao tác của Cán bộ – Giảng viên, Lãnh đạo đơn vị, Phòng Tổ chức - Nhân sự và Ban Giám hiệu.',
+      intro: 'Hệ thống áp dụng kiểm soát truy cập theo 4 vai trò (RBAC) đồng bộ từ giao diện Sidebar tới API và PostgreSQL, vừa tối giản mục thừa trên menu vừa giữ nguyên 100% tính năng nghiệp vụ.',
       quickAction: {
-        entryPath: 'Menu nghiệp vụ (5 nhóm)',
-        prerequisite: 'Tài khoản được cấp một trong các vai trò staff, unit_leader hoặc admin.',
+        entryPath: 'Menu nghiệp vụ tối giản theo 4 vai trò',
+        prerequisite: 'Tài khoản được cấp một trong bốn vai trò: staff, unit_leader, admin hoặc bgh.',
         coreSteps: [
-          'Vai trò 1 (Cán bộ, giảng viên): Kê khai, sửa và nộp phiếu công việc của bản thân.',
-          'Vai trò 2 (Lãnh đạo đơn vị): Duyệt phiếu trong đơn vị, gộp B1/B2 và kiểm tra 10 biểu A1–D2.',
-          'Vai trò 3 (Phòng Tổ chức - Nhân sự): Thẩm định 39 đơn vị, quản trị và tổng hợp trình Ban Giám hiệu.'
+          'Cán bộ – Giảng viên (5 mục): Tổng quan đơn vị, Phiếu công việc cá nhân, Bảng tính 10 biểu đơn vị, Danh mục sản phẩm chuẩn, Hướng dẫn nghiệp vụ.',
+          'Lãnh đạo đơn vị (6 mục / 2 nhóm): Tổng quan đơn vị, Quản lý phiếu đơn vị, Hồ sơ & bảng tính 10 biểu (7 tab) | Phiếu cá nhân, Tài khoản đơn vị, Hướng dẫn nghiệp vụ.',
+          'Phòng TCNS (8 mục / 2 nhóm) & Ban Giám hiệu (5 mục điều hành chỉ đọc): Thống kê điều hành toàn trường, Thẩm định cấp trường, Tra cứu phiếu, Sơ đồ VTVL và Cơ cấu nhân lực.'
         ],
         primaryHref: '/phieu-cong-viec',
         primaryLabel: 'Mở nghiệp vụ cá nhân',
         secondaryHref: '/nghiep-vu-don-vi',
-        secondaryLabel: 'Mở nghiệp vụ đơn vị'
+        secondaryLabel: 'Mở hồ sơ & bảng tính đơn vị'
       },
       tasks: [
         {
           number: 1,
-          title: 'Tác vụ 1: Nhận diện phạm vi thao tác từng vai trò',
-          purpose: 'Giúp Quý Thầy/Cô thực hiện đúng phần việc được phân công mà không nhầm phân hệ.',
+          title: 'Tác vụ 1: Nhận diện menu tối giản và phạm vi dữ liệu từng vai trò',
+          purpose: 'Giúp Quý Thầy/Cô thao tác gọn sạch, không bị rối bởi các mục menu trùng lặp hoặc ngoài thẩm quyền.',
           steps: [
-            'Mở thanh menu trái, xác định nhóm Nghiệp vụ cá nhân, Nghiệp vụ đơn vị và Kiểm tra TCNS.',
-            'Với bản nháp cá nhân, chỉ chủ sở hữu và quản trị viên được xem trước khi nộp.',
-            'Với Bảng tính 10 biểu, cán bộ xem chỉ đọc; Lãnh đạo và Tổ thư ký mới được sửa và lưu.'
+            'Cán bộ (staff): Kê khai phiếu cá nhân; bản nháp được bảo mật riêng tư, xem chỉ đọc Bảng tính 10 biểu của đơn vị.',
+            'Lãnh đạo đơn vị (unit_leader): Duyệt phiếu (tự động đưa vào A2 & B1), chỉnh sửa 10 biểu, quản lý tài khoản đơn vị và gửi thẩm định TCNS.',
+            'Quản trị viên TCNS (admin) & Ban Giám hiệu (bgh): TCNS có toàn quyền thẩm định, quản trị 8 tab hệ thống; Ban Giám hiệu truy cập 5 phân hệ điều hành toàn trường ở chế độ chỉ xem an toàn.'
           ],
-          result: 'Dữ liệu cá nhân và hồ sơ đơn vị tách bạch, rõ trách nhiệm phê duyệt.',
+          result: 'Mỗi vai trò có không gian làm việc tinh gọn, rõ trách nhiệm và bảo toàn tuyệt đối dữ liệu gốc.',
           actionHref: '/',
           actionLabel: 'Xem menu điều hướng'
         }
       ],
-      diagramCaption: 'Phân cấp quyền hạn 3 nhóm vai trò VTVL 360',
+      diagramCaption: 'Phân cấp quyền hạn 4 nhóm vai trò trên VTVL 360',
       mermaidCode: FLOW_MERMAID,
       flowNodes: FLOW_OVERVIEW,
       troubleshooting: [
@@ -158,7 +159,7 @@ export const TECHDOC_CH1: TechDocChapter = {
       mermaidCode: FLOW_MERMAID,
       flowNodes: FLOW_OVERVIEW,
       troubleshooting: [
-        { situation: 'Tình huống 1: Đã duyệt phiếu nhưng A2/B1 chưa tăng giờ', cause: 'Chưa đồng bộ gộp phiếu hoặc đang xem bản cache cũ.', solution: 'Mở Quản lý phiếu đơn vị → tab Đã duyệt & gộp B1/B2 rồi bấm Gộp phiếu vào B1/B2.' },
+        { situation: 'Tình huống 1: Đã duyệt phiếu nhưng muốn kiểm tra dòng đã vào A2/B1 chưa', cause: 'Hệ thống tự động đưa phiếu vào Biểu A2 & B1 ngay khi bấm Duyệt phiếu.', solution: 'Mở Quản lý phiếu đơn vị → tab Đã duyệt & đưa vào Biểu A2 & B1 để kiểm tra nhãn trạng thái xanh.' },
         { situation: 'Tình huống 2: Lệch tổng giờ giữa Biểu B1 và Biểu D1', cause: 'Chưa phân bổ đủ tỷ trọng thời gian nhân sự trên D1.', solution: 'Kiểm tra lại từng dòng nhân sự ở D1_NhanLuc bảo đảm khớp quỹ giờ đơn vị.' }
       ]
     },
@@ -171,16 +172,16 @@ export const TECHDOC_CH1: TechDocChapter = {
       intro: 'Quý Thầy/Cô chọn đúng nhóm vai trò công tác hiện tại để thực hiện nhanh quy trình mà không mất thời gian tìm kiếm.',
       quickAction: {
         entryPath: 'Chọn đúng vai trò công tác',
-        prerequisite: 'Xác định vai trò chính là Cán bộ kê khai, Lãnh đạo/Thư ký đơn vị hay Phòng TCNS.',
+        prerequisite: 'Xác định vai trò chính là Cán bộ kê khai, Lãnh đạo đơn vị, Phòng TCNS hay Ban Giám hiệu.',
         coreSteps: [
-          'Cán bộ, giảng viên: Đọc Chương 2 và mở ngay Phiếu công việc cá nhân.',
-          'Lãnh đạo / Tổ thư ký: Đọc Chương 3 để duyệt phiếu và hoàn thiện 10 biểu.',
-          'Phòng Tổ chức - Nhân sự: Đọc Chương 4 để theo dõi và thẩm định 39 đơn vị.'
+          'Cán bộ, giảng viên: Đọc Chương 2 (bài 2.1) và mở ngay Phiếu công việc cá nhân.',
+          'Lãnh đạo / Tổ thư ký đơn vị: Đọc Chương 3 (bài 3.1) để duyệt phiếu và hoàn thiện 10 biểu tại Hồ sơ & bảng tính 10 biểu.',
+          'Phòng TCNS & Ban Giám hiệu: Đọc Chương 4 (bài 4.1 cho TCNS, bài 4.4 cho Ban Giám hiệu) để thẩm định và xem Thống kê điều hành.'
         ],
         primaryHref: '/huong-dan?doc=2.1',
-        primaryLabel: 'Xem hướng dẫn Vai trò 1',
-        secondaryHref: '/huong-dan?doc=3.1',
-        secondaryLabel: 'Xem hướng dẫn Vai trò 2'
+        primaryLabel: 'Hướng dẫn Cán bộ & Lãnh đạo',
+        secondaryHref: '/huong-dan?doc=4.4',
+        secondaryLabel: 'Hướng dẫn Ban Giám hiệu'
       },
       tasks: [
         {
@@ -189,15 +190,15 @@ export const TECHDOC_CH1: TechDocChapter = {
           purpose: 'Đưa Quý Thầy/Cô tới đúng màn hình nghiệp vụ ngay lập tức.',
           steps: [
             'Mở bài 2.1 nếu Quý Thầy/Cô kê khai đầu việc cá nhân kỳ 2025–2026.',
-            'Mở bài 3.1 nếu Quý Thầy/Cô duyệt phiếu và kiểm tra hồ sơ Khoa, Phòng.',
-            'Mở bài 4.1 nếu Quý Thầy/Cô thẩm định hồ sơ 39 đơn vị cấp Trường.'
+            'Mở bài 3.1 nếu Quý Thầy/Cô duyệt phiếu và kiểm tra hồ sơ Khoa, Phòng, Viện, Trung tâm.',
+            'Mở bài 4.1 (Phòng TCNS) hoặc bài 4.4 (Ban Giám hiệu) để thẩm định và phân tích lộ trình nhân sự 2026–2031 toàn Trường.'
           ],
           result: 'Hoàn thành đúng quy trình từ bước đầu và hạn chế lỗi khi nộp hồ sơ.',
           actionHref: '/phieu-cong-viec',
           actionLabel: 'Bắt đầu thao tác ngay'
         }
       ],
-      diagramCaption: 'Điều hướng nhanh tới quy trình 3 vai trò HCM-UTE',
+      diagramCaption: 'Điều hướng nhanh tới quy trình 4 vai trò HCM-UTE',
       mermaidCode: FLOW_MERMAID,
       flowNodes: FLOW_OVERVIEW,
       troubleshooting: [

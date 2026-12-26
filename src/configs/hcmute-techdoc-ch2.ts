@@ -29,14 +29,14 @@ export const TECHDOC_CH2: TechDocChapter = {
         entryPath: '/phieu-cong-viec',
         prerequisite: 'Đã đăng nhập @hcmute.edu.vn và đơn vị đã thiết lập danh mục A1, C1.',
         coreSteps: [
-          'Mở Nghiệp vụ cá nhân → Phiếu công việc cá nhân → tab Tạo phiếu công việc.',
-          'Chọn Mã nhiệm vụ (A1), Mã VTVL chính (C1), nhập Tên công việc và Mô tả sản phẩm đầu ra.',
+          'Mở Menu nghiệp vụ → Phiếu công việc cá nhân (thanh 4 tab dính cố định khi cuộn) hoặc bấm + Tạo phiếu mới trên Header.',
+          'Chọn Mã nhiệm vụ (A1), Mã VTVL chính (C1), nhập Tên công việc và Mô tả sản phẩm đầu ra (có thể tra cứu Danh mục sản phẩm chuẩn).',
           'Gắn Mã VTVL phối hợp (nếu có sự tham gia từ vị trí hoặc đơn vị khác).'
         ],
         primaryHref: '/phieu-cong-viec',
         primaryLabel: 'Mở phiếu công việc cá nhân',
-        secondaryHref: '/bang-tinh?sheet=B1',
-        secondaryLabel: 'Xem bảng tính đơn vị'
+        secondaryHref: '/danh-muc-san-pham',
+        secondaryLabel: 'Danh mục sản phẩm chuẩn'
       },
       tasks: [
         {

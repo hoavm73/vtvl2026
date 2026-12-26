@@ -1,10 +1,10 @@
 import { TechDocChapter, TechDocFlowNode } from './hcmute-techdoc-types';
 
 const FLOW_DIAGRAM_ALL: TechDocFlowNode[] = [
-  { id: 'c5-1', label: '1. Khởi động & phân quyền', sublabel: 'Mục 1.1 · Đăng nhập', tone: 'main', targetDocId: '1.1', systemHref: '/login' },
-  { id: 'c5-2', label: '2. Kê khai B1, B2_CT', sublabel: 'Mục 2.1 · Vai trò 1', tone: 'main', targetDocId: '2.1', systemHref: '/phieu-cong-viec' },
-  { id: 'c5-3', label: '3. Duyệt & 10 biểu A1–D2', sublabel: 'Mục 3.1 · Vai trò 2', tone: 'decision', targetDocId: '3.1', systemHref: '/phieu-don-vi' },
-  { id: 'c5-4', label: '4. Thẩm định 39 đơn vị', sublabel: 'Mục 4.1 · Vai trò 3', tone: 'done', targetDocId: '4.1', systemHref: '/admin/tham-dinh' }
+  { id: 'c5-1', label: '1. Khởi động & 4 vai trò', sublabel: 'Mục 1.2 · Phân quyền RBAC', tone: 'main', targetDocId: '1.2', systemHref: '/login' },
+  { id: 'c5-2', label: '2. Kê khai phiếu cá nhân', sublabel: 'Mục 2.1 · Cán bộ, giảng viên', tone: 'main', targetDocId: '2.1', systemHref: '/phieu-cong-viec' },
+  { id: 'c5-3', label: '3. Duyệt & 10 biểu A1–D2', sublabel: 'Mục 3.1 · Lãnh đạo đơn vị', tone: 'decision', targetDocId: '3.1', systemHref: '/phieu-don-vi' },
+  { id: 'c5-4', label: '4. Thẩm định & điều hành BGH', sublabel: 'Mục 4.1 & 4.4 · TCNS & BGH', tone: 'done', targetDocId: '4.4', systemHref: '/thong-ke-dieu-hanh' }
 ];
 
 const MERMAID_FULL = `flowchart TD
@@ -26,7 +26,7 @@ export const TECHDOC_CH5_TO_6: TechDocChapter[] = [
         chapterId: 'ch-5',
         chapterLabel: '5. Sơ đồ quy trình và biểu mẫu',
         title: '5.1 Tổng hợp sơ đồ khối quy trình nghiệp vụ',
-        description: 'Bản đồ luồng nghiệp vụ khép kín 3 vai trò; hỗ trợ thu phóng và bấm vào từng khối để mở bài hướng dẫn tương ứng.',
+        description: 'Bản đồ luồng nghiệp vụ khép kín 4 vai trò; hỗ trợ thu phóng và bấm vào từng khối để mở bài hướng dẫn tương ứng.',
         intro: 'Sơ đồ khối tổng hợp giúp Quý Thầy/Cô theo dõi trực quan toàn bộ chu trình từ khâu lập phiếu công việc đến lúc trình Ban Giám hiệu phê duyệt Đề án VTVL.',
         quickAction: {
           entryPath: '/huong-dan?doc=5.1',
@@ -90,9 +90,9 @@ export const TECHDOC_CH5_TO_6: TechDocChapter[] = [
             title: 'Tác vụ 1: Phân biệt chức năng từng nhóm biểu mẫu chuẩn',
             purpose: 'Thao tác đúng sheet, tránh sửa đè vào các ô tính công thức tổng hợp.',
             steps: [
-              'Biểu A1 và C1 là danh mục gốc; Biểu A2 và B1 nhận số liệu gộp từ phiếu cá nhân (B2_CT).',
-              'Biểu C2, C3 tự động tính số người làm việc cần thiết theo chuẩn 1.904 giờ/năm.',
-              'Biểu D1, D2 đối chiếu nhân sự hiện có ngày 30/9/2026 và kế hoạch 5 năm; K_KiemTra kiểm soát chéo.'
+            'Biểu A1 và C1 là danh mục gốc; Biểu A2 và B1 nhận số liệu tự động ngay khi Lãnh đạo đơn vị duyệt phiếu cá nhân.',
+              'Biểu C2, C3 tự động tính Người quy đổi PP2 theo quỹ giờ chuẩn (1.904h hoặc 1.760h) và xác định Người cần bố trí năm 2026.',
+              'Biểu D1, D2 đối chiếu nhân sự hiện có năm 2026 và lộ trình nhu cầu 5 năm 2027–2031; K_KiemTra kiểm soát chéo 6 chỉ tiêu.'
             ],
             result: 'Hồ sơ Excel và cơ sở dữ liệu PostgreSQL luôn nhất quán 100%.',
             actionHref: '/bang-tinh',
@@ -126,9 +126,9 @@ export const TECHDOC_CH5_TO_6: TechDocChapter[] = [
           entryPath: '/nghiep-vu-don-vi?tab=check',
           prerequisite: 'Đơn vị đã duyệt xong phiếu và nhập đủ 10 biểu.',
           coreSteps: [
-            '100% phiếu hợp lệ đã duyệt và gộp vào B1/B2 (không còn phiếu chờ duyệt tồn đọng).',
-            'Biểu D1 khớp nhân sự ngày 30/9/2026 và không có viên chức vượt quỹ 1.904 giờ/năm.',
-            'Tab Kiểm tra trước khi gửi đạt 6/6 chỉ tiêu, lỗi Phải sửa bằng 0.'
+            '100% phiếu hợp lệ đã được duyệt và tự động đưa vào Biểu A2 & B1 (không còn phiếu chờ duyệt tồn đọng).',
+            'Biểu D1 khớp nhân sự thực tế năm 2026, Biểu D2 nhập đủ phương án nhu cầu giai đoạn 2027–2031.',
+            'Tab Kiểm tra trước khi gửi đạt 6/6 chỉ tiêu, số mục cảnh báo Phải sửa bằng 0.'
           ],
           primaryHref: '/nghiep-vu-don-vi?tab=check',
           primaryLabel: 'Mở kiểm tra K_KiemTra',
@@ -155,7 +155,7 @@ export const TECHDOC_CH5_TO_6: TechDocChapter[] = [
         flowNodes: FLOW_DIAGRAM_ALL,
         troubleshooting: [
           { situation: 'Tình huống 1: Còn phiếu của viên chức nằm ở trạng thái Nháp', cause: 'Viên chức quên bấm Lưu và nộp sau khi soạn.', solution: 'Nhắc viên chức mở lại phiếu Nháp và bấm Lưu và nộp.' },
-          { situation: 'Tình huống 2: Bỏ trống số liệu dự báo 2026–2030', cause: 'Mới hoàn thiện nhân sự hiện tại ở D1 nhưng chưa nhập Biểu D2.', solution: 'Mở tab D2 trong Bảng tính 10 biểu để bổ sung phương án 5 năm và lưu lại.' }
+          { situation: 'Tình huống 2: Bỏ trống số liệu lộ trình dự báo 2027–2031', cause: 'Mới hoàn thiện nhân sự hiện có năm 2026 ở D1 nhưng chưa nhập Biểu D2.', solution: 'Mở tab D2 trong Bảng tính 10 biểu để bổ sung phương án 5 năm (2027–2031) và lưu lại.' }
         ]
       },
       {

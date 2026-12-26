@@ -65,7 +65,7 @@ export function TechDocShell() {
   };
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 flex items-start gap-6 print:p-0 print:max-w-none">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 flex items-start gap-6 print:p-0 print:max-w-none">
       {/* Drawer di động (< lg) — trên Desktop dùng trực tiếp cây trong Menu nghiệp vụ bên trái */}
       <TechDocSidebar
         chapters={TECHDOC_CHAPTERS}
